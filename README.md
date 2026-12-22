@@ -13,4 +13,4 @@ The full specification is in [DAAKBOOK.md](DAAKBOOK.md).
 
 - Upscaling models: ESRGAN slim from [UpscalerJS](https://github.com/thekevinscott/UpscalerJS) by Kevin Scott, MIT licence (`public/models/LICENSE.txt`)
 - TensorFlow.js, Apache 2.0
-- Fonts through Fontsource: Yatra One, Mukta, Rozha One, Oswald, Caveat, Kalam and Gochi Hand (SIL Open Font Licence), Special Elite (Apache 2.0)
+- Fonts through Fontsource: Yatra One, Mukta, Rozha One, Oswald, Caveat, Kalam and Gochi Hand (SIL Open Font Licence), and Manrope on the landing page (`src/welcome/fonts/LICENSE.txt`), Special Elite (Apache 2.0)

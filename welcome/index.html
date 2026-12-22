@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Daakbook: turn your photos into stamps to keep</title>
+    <meta name="description" content="Punch a stamp out of any photo, stick it in a slambook or build a collection, and save it in up to 4K. No sign up. Your photos stay on your device." />
+    <meta name="robots" content="noindex" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Turn your photos into stamps to keep" />
+    <meta property="og:description" content="Punch a stamp out of any photo, stick it in a slambook or build a collection. Your photos stay on your device." />
+    <meta property="og:image" content="https://daakbook.vercel.app/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#b2cdd3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2b4257" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/welcome/welcome.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header>
+      <a class="mark" href="#top">Daakbook</a>
+      <nav aria-label="This page">
+        <a href="#how">How it works</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <a class="go small" href="../">Make a stamp</a>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="say">
+          <h1>Turn your photos<br />into stamps to keep</h1>
+          <p>Daakbook punches a stamp out of any picture you choose. Stick it in a slambook, start a collection, or send it to the friend who was there.</p>
+          <a class="go" href="../">Make your first stamp</a>
+          <p class="proof">No sign up. Your photos never leave your device.</p>
+        </div>
+        <div class="demo">
+          <div class="counter" id="counter">
+            <div class="card" id="card" role="img" aria-label="A picture being punched into a stamp">
+              <canvas class="stamp" id="stamp"></canvas>
+              <div class="scene" id="scene" hidden aria-hidden="true">
+                <canvas class="print" id="print"></canvas>
+                <div class="punch" id="punch">
+                  <canvas class="die" id="die"></canvas>
+                  <div class="lever" id="lever"><b></b><i><svg viewBox="0 0 40 50"><path d="M3 3h34v44H3z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 5.65" /><path d="M10 10h20v24H10zM10 40h11" fill="none" stroke="#1b2a4d" stroke-width="2.5" /></svg></i></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="strip">
+          <ol id="slots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+          <div class="strip-say">
+            <p id="count" role="status">Six pictures are waiting</p>
+            <button type="button" id="next">Punch the next one</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="why rise">
+        <h2>Your best photos are buried under screenshots</h2>
+        <p>You took the picture so you would remember. Then hundreds of others landed on top of it. A stamp makes you choose the one that matters, trim it to the good part, and put it somewhere you will look again.</p>
+      </section>
+
+      <section class="book rise">
+        <canvas id="book" role="img" aria-label="A ruled slambook page with six stamps taped onto it"></canvas>
+        <div>
+          <h2>Fill a slambook page</h2>
+          <p>Tape stamps onto ruled paper, a pink diary or a kraft album. Drag them about, write beside them, add a sticker, and save the page as one picture.</p>
+        </div>
+      </section>
+
+      <section class="set rise">
+        <div>
+          <h2>Build a collection</h2>
+          <p>Line your stamps up in a stock book, on an album page or as a full sheet. A trip, a birthday or a whole year fits on one page.</p>
+        </div>
+        <canvas id="set" role="img" aria-label="A stock book page holding six stamps in rows"></canvas>
+      </section>
+
+      <section class="looks rise">
+        <div>
+          <h2>One photo, many stamps</h2>
+          <p>Choose from five layouts, five edges and six print styles. Add a caption, a number or a postmark, or leave the picture to speak.</p>
+        </div>
+        <ul id="looks" role="img" aria-label="The same fishing boat picture printed as five different stamps"></ul>
+      </section>
+
+      <section class="how" id="how">
+        <h2>From photo to stamp in three steps</h2>
+        <ol>
+          <li><h3>Add your photos</h3><p>Pick one or a whole batch from your phone or computer.</p></li>
+          <li><h3>Watch them get punched</h3><p>The puncher clamps down, the stamp pops out, and you change anything you like.</p></li>
+          <li><h3>Save or share</h3><p>Download one stamp, all of them, or a finished page in HD, 2K or 4K.</p></li>
+        </ol>
+      </section>
+
+      <section class="line"><p id="line">Some days deserve more than a place in the camera roll. Give them a stamp.</p></section>
+
+      <section class="ask" id="questions">
+        <h2>Questions people ask</h2>
+        <div>
+          <details open><summary>Where do my photos go?</summary><p>Nowhere. Daakbook does all its work inside your browser. Your photos are not uploaded, and there is no tracking on the site.</p></details>
+          <details><summary>Do I need an account?</summary><p>No. Open Daakbook, add a photo and start.</p></details>
+          <details><summary>Will my stamps be there when I come back?</summary><p>Yes, in the same browser on the same device. Clearing your browser data removes them, so download the ones you want to keep for good.</p></details>
+          <details><summary>Can I leave out the caption and number?</summary><p>Yes. Each one is optional, and the photo grows to fill the space.</p></details>
+          <details><summary>How big are the downloads?</summary><p>HD, 2K, 4K, or the largest your device can make. You can save as PNG, JPG or WebP, and you see the exact size first.</p></details>
+          <details><summary>Does it change my original photo?</summary><p>No. The original is kept as it was, so you can crop it again whenever you like.</p></details>
+          <details><summary>Can I post a letter with one?</summary><p>No. These are keepsakes and they are not valid for postage.</p></details>
+        </div>
+      </section>
+
+      <section class="last">
+        <div>
+          <h2>Which photo comes first?</h2>
+          <p>You can delete anything you make, and nobody else sees it unless you send it.</p>
+          <a class="go" href="../">Make your first stamp</a>
+        </div>
+        <div id="fan" aria-hidden="true"></div>
+      </section>
+    </main>
+    <footer><span class="mark">Daakbook</span><p>Photos stay on your device.</p></footer>
+    <script type="module" src="/src/welcome/main.ts"></script>
+    <noscript><style>.demo, .strip, .book canvas, .set canvas, #looks { display: none; }</style></noscript>
+  </body>
+</html>

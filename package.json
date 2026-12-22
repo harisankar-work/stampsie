@@ -10,7 +10,7 @@
     "dev": "vite",
     "check": "tsc --noEmit && oxlint src tests && vitest run",
     "e2e": "playwright test",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --mode welcome",
     "preview": "vite preview"
   },
   "dependencies": {

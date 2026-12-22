@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { context } from '../core/canvas';
 import { aspect } from '../core/formats';
-import { cutHole, drawDie, drawPrint, punchLayout } from '../core/punch';
 import { wordBoxes, wordsOn, type Word } from '../core/stamp';
 import { playStage, registerStage, skip } from '../motion/ceremony';
+import { layPuncher } from '../motion/lay';
 import { sound } from '../motion/sound';
 import { duplicateSelected, fontsFor, needsUpscale, openCrop, removeSelected } from '../state/actions';
 import { movePhoto } from '../state/doc';
@@ -58,19 +57,7 @@ function Counter() {
   const lay = () => {
     const p = current(app()), m = p && mediaOf(p), el = scene.current;
     if (!p || !m || !el) return null;
-    const at = punchLayout(p.look, p.crop, m.preview, w, h), b = at.body;
-    const k = Math.max(0.25, Math.min(1, (aw - 20) / b.w, (ah - 20) / b.h)), q = Math.min(k * dpr(), 1800 / Math.max(b.w, b.h));
-    const rest = `translate(${(w / 2 - b.x - b.w / 2) * k}px,${(h / 2 - b.y - b.h / 2) * k}px) scale(${k})`;
-    const on = (c: HTMLCanvasElement) => {
-      c.width = Math.round(b.w * q); c.height = Math.round(b.h * q);
-      Object.assign(c.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
-      const x = context(c); x.setTransform(q, 0, 0, q, -b.x * q, -b.y * q);
-      return x;
-    };
-    const paper = on(print.current!);
-    drawPrint(paper, at, p.look, p.crop, m.preview, w, h); drawDie(on(die.current!), at, p.look, w, h, q);
-    el.style.transform = rest; el.style.setProperty('--u', `${Math.min(w, h)}px`);
-    return { rest, reach: b.h + (h / 2) + ah / k, cut: () => cutHole(paper, p.look, w, h, q) };
+    return layPuncher({ look: p.look, crop: p.crop, image: m.preview, w, h, room: { w: aw, h: ah }, scene: el, print: print.current!, die: die.current!, dpr: dpr() });
   };
   // The latest size is read through a ref, because the import loop asks for the stage right after a render.
   const parts = useRef(() => ({ width: w, height: h, lay }));

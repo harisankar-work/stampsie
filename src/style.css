@@ -1,14 +1,4 @@
-:root {
-  /* Inland letter: blue postal paper, printed in one ink. Red belongs to the puncher and to keyboard focus only. */
-  --paper: #b2cdd3; --fold: #a1bfc7; --bg: #f5f8f7; --ink: #1b2a4d; --on: #f5f8f7; --mute: #54617b; --line: #c3d0d5; --soft: #e3ecee; --red: #c3271d; --shade: #14233f;
-  --spring: linear(0, .32 9%, .74 19%, 1.02 30%, 1.09 38%, 1.07 47%, 1.01 63%, .995 76%, 1);
-  --out: cubic-bezier(.2, .8, .2, 1);
-  color-scheme: light dark;
-  font: 400 1rem/1.45 Mukta, system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --paper: #2b4257; --fold: #233749; --bg: #15212f; --ink: #dfeaed; --on: #15212f; --mute: #9fb2be; --line: #3a4f62; --soft: #22323f; --red: #ff7a6b; --shade: #060d18; }
-}
+@import './shared.css';
 *, ::before, ::after { box-sizing: border-box; }
 html { scroll-padding: 60px 0 100px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); overscroll-behavior-y: none; }
@@ -50,26 +40,8 @@ nav button:not([aria-current]) { font-weight: 500; }
 .counter { background: var(--paper); min-width: 0; }
 .stage { position: relative; height: clamp(300px, 50svh, 520px); display: grid; place-items: center; perspective: 1100px; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: clip; }
 .tilt { transition: transform .45s var(--out); transform-style: preserve-3d; }
-.card { display: grid; position: relative; }
-.card > * { grid-area: 1 / 1; }
-.card .stamp { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 3px 1px color-mix(in srgb, var(--shade) 28%, transparent)) drop-shadow(0 12px 16px color-mix(in srgb, var(--shade) 34%, transparent)); }
-.scene { position: relative; z-index: 1; pointer-events: none; display: grid; }
-.scene > canvas { position: absolute; will-change: transform; }
-.print { filter: drop-shadow(0 5px 8px color-mix(in srgb, var(--shade) 43%, transparent)); }
-.die { filter: drop-shadow(0 10px 12px color-mix(in srgb, var(--shade) 51%, transparent)); }
-.card .stamp.popping { z-index: 2; }
 .note { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; color: var(--ink); font-size: .875rem; pointer-events: none; padding: 0 72px; }
 .hint { pointer-events: auto; left: 50%; right: auto; transform: translateX(-50%); padding: 0 16px; min-height: 44px; width: max-content; max-width: calc(100% - 130px); line-height: 1.25; background: var(--fold); border-radius: 4px; text-decoration: underline; text-underline-offset: 3px; }
-/* The lever is hinged at its top edge and covers the stamp when it is shut. Its back is what shows while it stands open. */
-.punch { position: relative; will-change: transform; }
-.punch > canvas { position: absolute; }
-.lever { position: absolute; inset: calc(var(--u) * -.15) calc(var(--u) * -.055) calc(var(--u) * -.065); transform-origin: 50% 0; transform-style: preserve-3d; will-change: transform; }
-.lever > * { position: absolute; inset: 0; backface-visibility: hidden; border-radius: calc(var(--u) * .05) calc(var(--u) * .05) calc(var(--u) * .16) calc(var(--u) * .16); }
-.lever b { transform: rotateX(180deg); border-radius: calc(var(--u) * .16) calc(var(--u) * .16) calc(var(--u) * .05) calc(var(--u) * .05); background: linear-gradient(#0000 24%, #00000030 24% 76%, #0000 76%), linear-gradient(90deg, #7d8790, #e3e9ed 22%, #aab3ba 55%, #f4f7f9 78%, #7d8790); box-shadow: inset 0 0 0 calc(var(--u) * .014) #5d666d; }
-.lever i { display: grid; place-items: center; color: #dfeaed; background: linear-gradient(90deg, #7d8790, #f4f7f9 20%, #b7c0c7 50%, #fff 80%, #7d8790); box-shadow: inset 0 0 0 calc(var(--u) * .012) #5d666d, 0 calc(var(--u) * .03) 0 #4b545a, 0 calc(var(--u) * .06) calc(var(--u) * .06) color-mix(in srgb, var(--shade) 51%, transparent); }
-.lever i::before { content: ""; position: absolute; inset: 24% 12% 9%; border-radius: calc(var(--u) * .13); background: repeating-linear-gradient(#0000 0 calc(var(--u) * .03), #ffffff2e calc(var(--u) * .03) calc(var(--u) * .042)) 0 0 / 100% 22% no-repeat, linear-gradient(#2f4474, #1b2a4d); box-shadow: inset 0 calc(var(--u) * .012) 0 #6f86b8, inset 0 calc(var(--u) * -.02) 0 #0f1a33, 0 calc(var(--u) * .012) calc(var(--u) * .02) #0006; }
-.lever i svg { position: relative; width: 34%; height: auto; margin-top: 24%; }
-.chad { pointer-events: none; border-radius: 50%; background: #fff; z-index: 3; place-self: center; }
 .hand { position: absolute; right: 8px; bottom: 10px; width: 66px; height: 61px; z-index: 4; cursor: grab; touch-action: none; transition: transform .5s var(--spring); }
 .hand svg { width: 100%; height: 100%; display: block; overflow: visible; }
 /* The small puncher is the one at work, so it leaves the counter. It keeps its focus. */
