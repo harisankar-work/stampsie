@@ -1,13 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { context } from '../core/canvas';
 import { aspect } from '../core/formats';
 import { cutHole, drawDie, drawPrint, punchLayout } from '../core/punch';
+import { wordBoxes, wordsOn, type Word } from '../core/stamp';
 import { playStage, registerStage, skip } from '../motion/ceremony';
 import { sound } from '../motion/sound';
-import { duplicateSelected, needsUpscale, openCrop, removeSelected } from '../state/actions';
+import { duplicateSelected, fontsFor, needsUpscale, openCrop, removeSelected } from '../state/actions';
 import { movePhoto } from '../state/doc';
 import { mediaOf, stampFor } from '../state/media';
-import { app, calm, current, edit, set, useApp } from '../state/store';
+import { app, calm, current, edit, set, setLook, useApp } from '../state/store';
 import { dpr, Icon, Tool, useSize } from './kit';
 import { pickFiles } from './pick';
 
@@ -43,6 +44,10 @@ function Counter() {
   const stamp = useRef<HTMLCanvasElement>(null), scene = useRef<HTMLDivElement>(null), print = useRef<HTMLCanvasElement>(null), die = useRef<HTMLCanvasElement>(null), punch = useRef<HTMLDivElement>(null), lever = useRef<HTMLDivElement>(null);
   const { w: aw, h: ah } = useSize(area), r = aspect(photo.look, photo.crop, photo);
   const w = Math.max(40, Math.floor(Math.min(aw - 110, 620, (ah - 84) * r))), h = w / r, at = photos.findIndex((p) => p.id === photo.id);
+
+  const [word, setWord] = useState<Word | null>(null), opener = useRef<HTMLElement | null>(null);
+  const openWords = (which: Word) => { skip(); opener.current = document.activeElement as HTMLElement; setWord(which); };
+  const closeWords = () => { setWord(null); requestAnimationFrame(() => (opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>('.stage .words'))?.focus()); };
 
   useLayoutEffect(() => {
     const c = stamp.current!, s = stampFor(photo, photo.look, w * dpr());
@@ -122,22 +127,44 @@ function Counter() {
                 <div ref={lever} className="lever"><b /><i><svg viewBox="0 0 40 50"><path d="M3 3h34v44H3z" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 5.65" /><path d="M10 10h20v24H10zM10 40h11" fill="none" stroke="#1b2a4d" strokeWidth="2.5" /></svg></i></div>
               </div>
             </div>
+            {!importing && wordBoxes(photo.look, w, h).map((b, i) => (
+              <button key={i} type="button" className="word" tabIndex={-1} aria-hidden="true" title="Change this" style={{ left: b.x + b.w / 2, top: b.y + b.h / 2, '--w': `${b.w + 14}px`, '--h': `${b.h + 10}px` } as CSSProperties}
+                onPointerDown={(e) => e.stopPropagation()} onClick={() => openWords(b.word)} />
+            ))}
           </div>
         </div>
-        {photo.sample && <p className="note">These are samples</p>}
+        {photo.sample && <p className="note top">These are samples</p>}
+        {!importing && ready && <button type="button" className="note hint words" onPointerDown={(e) => e.stopPropagation()} onClick={() => openWords('caption')}>{wordsOn(photo.look).any ? 'Edit the words' : 'Add a caption or number'}</button>}
         {importing && <p className="note" role="status">{importing.total > 1 ? `Stamping ${Math.min(importing.done + 1, importing.total)} of ${importing.total}. Tap to skip.` : 'Stamping'}</p>}
         {!importing && ready && <Hint />}
         {!importing && <Hand key={photo.id} scene={scene} stamp={stamp} lay={lay} photoId={photo.id} />}
       </div>
-      <div className="tools" role="toolbar" aria-label="This stamp">
+      {word && !importing ? <WordStrip key={word} first={word} onDone={closeWords} /> : <div className="tools" role="toolbar" aria-label="This stamp">
         <Tool icon="crop" label="Crop" onClick={() => openCrop(photo.id)} />
         <Tool icon="stamp" label="Stamp it" onClick={() => void playStage(photo.id, FULL)} />
         <Tool icon="left" label="Earlier" disabled={at === 0} onClick={() => edit((d) => movePhoto(d, photo.id, -1))} />
         <Tool icon="right" label="Later" disabled={at === photos.length - 1} onClick={() => edit((d) => movePhoto(d, photo.id, 1))} />
         <Tool icon="copy" label="Duplicate" onClick={duplicateSelected} />
         <Tool icon="bin" label="Remove" onClick={removeSelected} />
-      </div>
+      </div>}
     </>
+  );
+}
+
+/** The words, typed straight onto the stamp above. Typing turns a word on; clearing it takes it off. */
+function WordStrip({ first, onDone }: { first: Word; onDone: () => void }) {
+  const l = useApp(current)!.look, start = useRef<HTMLInputElement>(null);
+  useEffect(() => { start.current?.focus(); start.current?.select(); }, []);
+  const field = (word: Word, label: string, value: string, on: boolean, max: number, change: (v: string) => void) => (
+    <input ref={word === first ? start : undefined} type="text" className={word} aria-label={label} placeholder={label} value={on ? value : ''} maxLength={max} autoComplete="off" enterKeyHint="done" onChange={(e) => { change(e.target.value); void fontsFor(); }} />
+  );
+  return (
+    <form className="tools strip" aria-label="Words on this stamp" onSubmit={(e) => { e.preventDefault(); onDone(); }} onKeyDown={(e) => { if (e.key === 'Escape') onDone(); }}>
+      {field('caption', 'Caption', l.caption, l.showCaption, 60, (caption) => setLook({ caption, showCaption: !!caption }))}
+      {field('value', 'Number', l.value, l.showValue, 6, (value) => setLook({ value, showValue: !!value }))}
+      {field('country', 'Name', l.country, l.showName, 24, (country) => setLook({ country, showName: !!country }))}
+      <button type="submit" className="gold">Done</button>
+    </form>
   );
 }
 
@@ -147,7 +174,7 @@ function Hint() {
   const id = photo?.id, version = photo?.upscaled;
   useEffect(() => { const t = setTimeout(() => { const p = current(app()); setShow(p && needsUpscale(p) ? p.id : null); }, 500); return () => clearTimeout(t); }, [id, version]);
   if (!photo || show !== photo.id || photo.upscaled || tab === 'upscale') return null;
-  return <button type="button" className="note hint" onPointerDown={(e) => e.stopPropagation()} onClick={() => set({ tab: 'upscale' })}>This photo looks small or soft. Upscale it</button>;
+  return <button type="button" className="note hint top" onPointerDown={(e) => e.stopPropagation()} onClick={() => set({ tab: 'upscale' })}>This photo looks small or soft. Upscale it</button>;
 }
 
 /** The puncher waiting on the counter. Picking it up lays the whole picture out; let go over it to punch. */

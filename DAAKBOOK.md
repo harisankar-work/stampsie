@@ -228,6 +228,7 @@ Instagram changes its sizes. Check its help pages before launch.
 | STY-3 | M | 6 print styles: Original, Faded print, Black & white, One ink, Engraved, Halftone | No moiré or zigzags in small previews |
 | STY-4 | M | Ink, paper, light, contrast, colour, sharpness | Reset returns all to zero |
 | STY-5 | M | Caption, number and name are each optional, with a switch of their own, all **off** by default; lettering | Any mix works; the photo grows into the space of what is off or empty |
+| STY-8 | M | Words can be typed straight onto the finished stamp: press a word on it, or the link under it | Live on the stamp; clearing a field takes that word off |
 | STY-6 | S | Optional postmark with place and date | Works with words on or off |
 | STY-7 | M | "Use this look on every stamp" | Captions and values are left alone |
 

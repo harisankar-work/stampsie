@@ -14,6 +14,14 @@ export function wordsOn(l: Look) {
   const name = l.showName ? l.country.trim() : '', value = l.showValue ? l.value.trim() : '', caption = l.showCaption ? l.caption.trim() : '';
   return { name, value, caption, any: !!(name || value || caption) };
 }
+export type Word = 'caption' | 'value' | 'country';
+export interface WordBox { word: Word; x: number; y: number; w: number; h: number }
+/** Where each printed word lands on a stamp of this size, found by the same code that prints them. */
+export function wordBoxes(l: Look, W: number, H: number): WordBox[] {
+  const found: WordBox[] = [], S = Math.min(W, H);
+  if (wordsOn(l).any) lettering(context(make(1, 1)), l, photoBox(l, W, H), W, H, S, S * 0.075, false, found);
+  return found;
+}
 /** Where the photo sits inside a W by H stamp. It grows into the space of words that are off. */
 export function photoBox(l: Look, W: number, H: number): Box {
   const S = Math.min(W, H), m = S * 0.075, on = wordsOn(l), bare = !on.any;
@@ -101,8 +109,16 @@ function draw(im: Drawable, l: Look, crop: Crop, width: number, seed: string): H
   return out;
 }
 
-function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: number, dark: boolean) {
+function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: number, dark: boolean, found?: WordBox[]) {
   const { value: val, name: ctry, caption: cap } = wordsOn(l), F = l.font, text = dark ? '#fff' : l.ink;
+  const put = (word: Word, t: string, px: number, py: number) => {
+    x.fillText(t, px, py);
+    if (!found || !t) return;
+    const k = x.measureText(t), T = x.getTransform(), xs: number[] = [], ys: number[] = [];
+    for (const a of [px - k.actualBoundingBoxLeft, px + k.actualBoundingBoxRight]) for (const b of [py - k.actualBoundingBoxAscent, py + k.actualBoundingBoxDescent]) { xs.push(a * T.a + b * T.c + T.e); ys.push(a * T.b + b * T.d + T.f); }
+    const left = Math.min(...xs), top = Math.min(...ys);
+    found.push({ word, x: left, y: top, w: Math.max(...xs) - left, h: Math.max(...ys) - top });
+  };
   x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = text;
   if (b.oval) {
     const r = S / 2 - S * 0.1;
@@ -110,15 +126,17 @@ function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: 
     if (l.layout === 'bleed') { x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = S * 0.02; }
     if (Math.abs(W - H) < 3) {
       fit(x, ctry, F, S * 0.075, S * 1.05); arcText(x, ctry, W / 2, H / 2, r, -Math.PI / 2, true);
+      if (ctry) found?.push({ word: 'country', x: W * 0.25, y: S * 0.04, w: W * 0.5, h: S * 0.15 });
       const low = [cap, val].filter(Boolean).join('   ');
       fit(x, low, F, S * 0.068, S * 1.05); arcText(x, low, W / 2, H / 2, r, Math.PI / 2, false);
+      if (low) found?.push({ word: cap ? 'caption' : 'value', x: W * 0.25, y: H - S * 0.19, w: W * 0.5, h: S * 0.15 });
     } else {
       x.textAlign = 'center';
       // With no name, a number beside a caption moves up to the free top, so neither has to shrink.
       const top = ctry || (cap && val);
-      fit(x, top, F, S * 0.07, W * 0.34); x.fillText(top, W / 2, S * 0.102);
+      fit(x, top, F, S * 0.07, W * 0.34); put(ctry ? 'country' : 'value', top, W / 2, S * 0.102);
       const low = [cap, ctry || !cap ? val : ''].filter(Boolean).join('   ');
-      fit(x, low, F, S * (cap ? 0.06 : 0.08), W * (cap ? 0.45 : 0.3)); x.fillText(low, W / 2, H - S * 0.1);
+      fit(x, low, F, S * (cap ? 0.06 : 0.08), W * (cap ? 0.45 : 0.3)); put(cap ? 'caption' : 'value', low, W / 2, H - S * 0.1);
     }
     x.shadowBlur = 0; x.shadowColor = 'transparent';
   } else if (l.layout === 'bleed') {
@@ -128,31 +146,31 @@ function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: 
       x.fillStyle = g; x.fillRect(0, H - S * 0.42, W, S * 0.42);
     }
     x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = S * 0.025;
-    x.textAlign = 'right'; fit(x, val, F, S * 0.19, W * 0.5); x.fillText(val, W - m * 1.2, m * 1.1 + S * 0.145);
-    x.textAlign = 'left'; fit(x, ctry, F, S * 0.088, W - m * 2.6); x.fillText(ctry, m * 1.3, H - m * 1.25 - (cap ? S * 0.065 : 0));
-    fit(x, cap, F, S * (ctry ? 0.052 : 0.07), W - m * 2.6); x.fillText(cap, m * 1.3, H - m * 1.25);
+    x.textAlign = 'right'; fit(x, val, F, S * 0.19, W * 0.5); put('value', val, W - m * 1.2, m * 1.1 + S * 0.145);
+    x.textAlign = 'left'; fit(x, ctry, F, S * 0.088, W - m * 2.6); put('country', ctry, m * 1.3, H - m * 1.25 - (cap ? S * 0.065 : 0));
+    fit(x, cap, F, S * (ctry ? 0.052 : 0.07), W - m * 2.6); put('caption', cap, m * 1.3, H - m * 1.25);
     x.shadowBlur = 0; x.shadowColor = 'transparent';
   } else if (l.layout === 'frame') {
     x.fillStyle = l.paper; x.textAlign = 'center'; x.textBaseline = 'middle';
-    fit(x, ctry, F, S * 0.078, W - 2 * m - S * 0.12); x.fillText(ctry, W / 2, m + S * 0.1);
+    fit(x, ctry, F, S * 0.078, W - 2 * m - S * 0.12); put('country', ctry, W / 2, m + S * 0.1);
     const by = b.y + b.h + S * 0.072, bw = val ? S * 0.15 : 0;
     if (val) for (const k of [m + S * 0.035, W - m - S * 0.035 - bw]) {
       x.fillStyle = l.paper; x.fillRect(k, by - S * 0.046, bw, S * 0.092);
-      x.fillStyle = text; fit(x, val, F, S * 0.078, bw * 0.84); x.fillText(val, k + bw / 2, by + S * 0.004);
+      x.fillStyle = text; fit(x, val, F, S * 0.078, bw * 0.84); put('value', val, k + bw / 2, by + S * 0.004);
     }
-    x.fillStyle = l.paper; fit(x, cap, F, S * 0.06, W - 2 * m - 2 * bw - S * 0.12); x.fillText(cap, W / 2, by + S * 0.004);
+    x.fillStyle = l.paper; fit(x, cap, F, S * 0.06, W - 2 * m - 2 * bw - S * 0.12); put('caption', cap, W / 2, by + S * 0.004);
   } else if (l.layout === 'modern') {
     x.textBaseline = 'middle'; x.save(); x.translate(m + S * 0.042, H - m); x.rotate(-Math.PI / 2);
     fit(x, ctry, F, S * 0.07, b.h * 0.52);
     const w = x.measureText(ctry).width;
-    x.fillText(ctry, 0, 0); fit(x, cap, F, S * (ctry ? 0.044 : 0.058), Math.max(1, b.h - w - S * 0.3)); x.fillText(cap, ctry ? w + S * 0.04 : 0, 0);
-    x.textAlign = 'right'; fit(x, val, F, S * 0.1, S * 0.2); x.fillText(val, b.h, 0); x.restore();
+    put('country', ctry, 0, 0); fit(x, cap, F, S * (ctry ? 0.044 : 0.058), Math.max(1, b.h - w - S * 0.3)); put('caption', cap, ctry ? w + S * 0.04 : 0, 0);
+    x.textAlign = 'right'; fit(x, val, F, S * 0.1, S * 0.2); put('value', val, b.h, 0); x.restore();
   } else {
     const by = b.y + b.h, bh = H - m - (l.layout === 'air' ? S * 0.035 : 0) - by;
     x.textBaseline = 'middle'; x.textAlign = 'right'; fit(x, val, F, S * 0.12, b.w * 0.32);
     const vw = x.measureText(val).width, mw = b.w - vw - S * 0.04;
-    x.fillText(val, b.x + b.w, by + bh * 0.58);
-    x.textAlign = 'left'; fit(x, ctry, F, S * 0.068, mw); x.fillText(ctry, b.x, by + bh * (cap ? 0.42 : 0.58));
-    fit(x, cap, F, S * (ctry ? 0.044 : 0.058), mw); x.fillText(cap, b.x, by + bh * (ctry ? 0.82 : 0.58));
+    put('value', val, b.x + b.w, by + bh * 0.58);
+    x.textAlign = 'left'; fit(x, ctry, F, S * 0.068, mw); put('country', ctry, b.x, by + bh * (cap ? 0.42 : 0.58));
+    fit(x, cap, F, S * (ctry ? 0.044 : 0.058), mw); put('caption', cap, b.x, by + bh * (ctry ? 0.82 : 0.58));
   }
 }

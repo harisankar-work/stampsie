@@ -17,7 +17,12 @@ const open = async (page: Page, still = true) => { if (still) await page.emulate
 const add = (page: Page, files: FileLike[]) => page.locator('#picker').setInputFiles(files);
 const thumbs = (page: Page) => page.locator('.thumb');
 const button = (page: Page, name: string | RegExp) => page.locator('button:visible').filter({ hasText: name }).first();
-const pick = (page: Page, name: string | RegExp) => page.getByRole('radio', { name, exact: typeof name === 'string' }).check({ force: true });
+/** The radio is invisible under its label, so the press is forced. A forced press does not wait for a sheet that is still sliding in, so wait here. */
+const pick = async (page: Page, name: string | RegExp) => {
+  const radio = page.getByRole('radio', { name, exact: typeof name === 'string' });
+  await radio.evaluate((e) => new Promise<void>((done) => { let last = NaN, same = 0; const look = () => { const y = e.getBoundingClientRect().y; same = y === last ? same + 1 : 0; last = y; if (same > 2) done(); else requestAnimationFrame(look); }; look(); }));
+  await radio.check({ force: true });
+};
 const settled = async (page: Page, n: number) => { await expect(thumbs(page)).toHaveCount(n, { timeout: 15_000 }); await expect(button(page, 'Download')).toBeEnabled(); };
 async function download(page: Page) {
   const wait = page.waitForEvent('download');
@@ -138,6 +143,22 @@ test('no words changes the file but not the design (DL-3)', async ({ page, brows
   await page.keyboard.press('Escape');
   await expect(page.getByLabel('Caption text')).toHaveValue('Goa <b>trip</b>');
   await expect(on('Caption')).toBeChecked(); await expect(on('Number')).not.toBeChecked();
+});
+
+test('words are typed onto the finished stamp, and clearing one takes it off (STY-8)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'e.jpg', 1200, 1500)]); await settled(page, 1);
+  await expect(page.locator('.word')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add a caption or number' }).click();
+  const field = (n: string) => page.locator('.strip').getByLabel(n);
+  await expect(field('Caption')).toBeFocused(); await field('Number').fill('25'); await field('Name').fill('Daakbook');
+  await expect(page.locator('.word')).toHaveCount(2); await page.keyboard.press('Enter');
+  await expect(page.locator('.strip')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Edit the words' })).toBeFocused();
+  // Press the number on the stamp itself.
+  const boxes = await page.locator('.word').evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })), right = boxes.sort((a, b) => b.x - a.x)[0]!;
+  await page.mouse.click(right.x, right.y);
+  await expect(field('Number')).toBeFocused(); await field('Number').fill('');
+  await expect(page.locator('.word')).toHaveCount(1); await page.keyboard.press('Escape');
+  await expect(page.locator('.tool', { hasText: 'Crop' })).toBeVisible();
 });
 
 test('slambook items move, resize, tilt and survive a reload (SLB-2, SAV-1)', async ({ page, browser }) => {
