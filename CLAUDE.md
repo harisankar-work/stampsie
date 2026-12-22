@@ -26,6 +26,7 @@ The name lives in `src/name.ts`, `index.html` and `README.md`.
 - No real postal authority names, logos or currency marks by default.
 - Ask before adding a runtime dependency.
 - British English in the interface. Short, plain sentences. No emoji.
+- The `landing-page-design` skill (from github.com/elayadesign/ai-design-skills, MIT) is only for a separate page that introduces Daakbook. Do not apply it to the app: the app keeps its own look, set in `src/style.css` and Part 5 of the spec.
 
 ## Working
 
