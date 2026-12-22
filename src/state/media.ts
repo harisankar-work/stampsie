@@ -1,6 +1,6 @@
-import { decode, resized } from '../core/canvas';
+import { decode, free, resized } from '../core/canvas';
 import { nativeWidth } from '../core/export';
-import { renderStamp } from '../core/stamp';
+import { renderStamp, type Keep } from '../core/stamp';
 import type { Drawable, Look, Photo, Size } from '../core/types';
 import { sharpness } from '../upscale/analyse';
 
@@ -25,15 +25,26 @@ export function sharpnessOf(p: Photo): number | null {
   return m ? (m.sharp ??= sharpness(m.preview)) : null;
 }
 
-const cache = new Map<string, HTMLCanvasElement>();
+const cache = new Map<string, HTMLCanvasElement>(), prints = new Map<string, HTMLCanvasElement>();
+/** The last few printed pictures, without paper, words or teeth. */
+const keep = (photo: string): Keep => (rest, print) => {
+  const key = photo + rest, c = prints.get(key) ?? print();
+  prints.delete(key); prints.set(key, c);
+  if (prints.size > 12) { const [old, gone] = prints.entries().next().value!; prints.delete(old); free(gone); }
+  return c;
+};
+const keyOf = (p: Photo, look: Look, w: number) => JSON.stringify([p.id, versionOf(p), w, look, p.crop]);
+const whole = (width: number) => Math.max(24, Math.round(width));
+/** Whether a stamp can be shown without drawing it. */
+export const isDrawn = (p: Photo, look: Look, width: number) => cache.has(keyOf(p, look, whole(width)));
 /** A drawn stamp for the screen, from the preview. Never draw into the result. */
 export function stampFor(p: Photo, look: Look, width: number): HTMLCanvasElement | null {
   const m = mediaOf(p);
   if (!m) return null;
-  const w = Math.max(24, Math.round(width)), key = JSON.stringify([p.id, versionOf(p), w, look, p.crop]);
+  const w = whole(width), key = keyOf(p, look, w);
   let c = cache.get(key);
   if (c) cache.delete(key);
-  else c = renderStamp(m.preview, look, p.crop, w, p.id);
+  else c = renderStamp(m.preview, look, p.crop, w, p.id, keep(`${p.id} ${versionOf(p)} `));
   cache.set(key, c);
   if (cache.size > 90) cache.delete(cache.keys().next().value!);
   return c;

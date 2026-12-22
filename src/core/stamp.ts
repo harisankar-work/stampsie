@@ -64,17 +64,20 @@ export function postmark(x: Ctx, R: number, place: string, date: string, colour 
   }
 }
 
+/** Lets the screen keep the finished picture of a stamp, so a new letter in its caption does not print the photo again. */
+export type Keep = (key: string, print: () => HTMLCanvasElement) => HTMLCanvasElement;
+
 /** Fine screens turn to zigzags when drawn small, so those are drawn at 720 px and shrunk. */
-export function renderStamp(im: Drawable, look: Look, crop: Crop, width: number, seed: string): HTMLCanvasElement {
+export function renderStamp(im: Drawable, look: Look, crop: Crop, width: number, seed: string, keep?: Keep): HTMLCanvasElement {
   if ((look.filter === 'engrave' || look.filter === 'dots') && width < 720) {
-    const big = draw(im, look, crop, 720, seed), small = resized(big, width, (width * big.height) / big.width);
+    const big = draw(im, look, crop, 720, seed, keep), small = resized(big, width, (width * big.height) / big.width);
     free(big);
     return small;
   }
-  return draw(im, look, crop, width, seed);
+  return draw(im, look, crop, width, seed, keep);
 }
 
-function draw(im: Drawable, l: Look, crop: Crop, width: number, seed: string): HTMLCanvasElement {
+function draw(im: Drawable, l: Look, crop: Crop, width: number, seed: string, keep?: Keep): HTMLCanvasElement {
   const W = Math.round(width), H = Math.round(W / aspect(l, crop, im)), S = Math.min(W, H), out = make(W, H), x = context(out);
   const b = photoBox(l, W, H), dark = isDark(l.paper), m = S * 0.075;
   x.fillStyle = l.paper; x.fillRect(0, 0, W, H);
@@ -92,11 +95,15 @@ function draw(im: Drawable, l: Look, crop: Crop, width: number, seed: string): H
     stripes(x, W, H, S * 0.06, [l.ink, l.paper, '#1d4fa8', l.paper]);
     x.restore();
   }
-  const ph = make(b.w, b.h);
-  drawCrop(context(ph, { willReadFrequently: !isPlain(l) }), crop, im, ph.width, ph.height);
-  grade(ph, l, S);
+  const print = () => {
+    const c = make(b.w, b.h);
+    drawCrop(context(c, { willReadFrequently: !isPlain(l) }), crop, im, c.width, c.height);
+    grade(c, l, S);
+    return c;
+  };
+  const ph = keep ? keep(JSON.stringify([b.w, b.h, S, crop, l.filter, l.light, l.contrast, l.saturation, l.sharpness, l.ink, l.paper]), print) : print();
   x.save(); boxPath(x, b); x.clip(); x.drawImage(ph, b.x, b.y, b.w, b.h); x.restore();
-  free(ph);
+  if (!keep) free(ph);
   if (l.layout === 'frame') { boxPath(x, b); x.strokeStyle = l.paper; x.lineWidth = S * 0.012; x.stroke(); }
   if (wordsOn(l).any) lettering(x, l, b, W, H, S, m, dark);
   if (l.postmark) {

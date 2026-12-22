@@ -61,8 +61,8 @@ export function Slider({ label, value, min, max, step = 1, unit = '', onChange }
 export const Toggle = ({ label, note, on, onChange }: { label: string; note?: string; on: boolean; onChange: (v: boolean) => void }) => (
   <label className="toggle"><span>{label}{note && <small>{note}</small>}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} /></label>
 );
-export const Field = ({ label, value, onChange, max = 40, placeholder }: { label: string; value: string; onChange: (v: string) => void; max?: number; placeholder?: string }) => (
-  <label className="field"><span>{label}</span><input type="text" value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} autoComplete="off" /></label>
+export const Field = ({ label, value, onChange, max = 40, placeholder, plain }: { label: string; /** The switch above already names it, so the label is only read aloud. */ plain?: boolean; value: string; onChange: (v: string) => void; max?: number; placeholder?: string }) => (
+  <label className="field"><span className={plain ? 'sr' : undefined}>{label}</span><input type="text" value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} autoComplete="off" /></label>
 );
 
 /** A modal: the browser traps focus, closes on Escape and gives focus back. */

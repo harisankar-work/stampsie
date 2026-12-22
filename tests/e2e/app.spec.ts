@@ -399,7 +399,55 @@ test('tool labels never touch, and a settings tab brings its settings into sight
     expect(at).toHaveLength(6); expect(at.at(-1)![1]).toBeLessThanOrEqual(width);
     for (let i = 1; i < at.length; i++) expect(at[i]![0], `${width}, ${i}`).toBeGreaterThan(at[i - 1]![1]!);
   }
+  await page.setViewportSize({ width: 360, height: 780 }); await button(page, 'Slambook').click(); await page.waitForTimeout(800); await page.locator('.item.stamp').first().click();
+  await expect(page.locator('.tool', { hasText: 'Take off' })).toBeInViewport({ ratio: 1 }); await button(page, 'Stamps').click();
   await page.evaluate(() => scrollTo(0, 0)); await page.getByRole('tab', { name: 'Words' }).click();
   await expect(page.getByRole('switch', { name: /^Caption/ })).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.card .stamp')).toBeInViewport({ ratio: .1 });
+});
+
+test('nothing covers the stamp, every shape can be reached in Crop, and thin writing is easy to press', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'tiny.jpg', 400, 500)]); await settled(page, 1);
+  const hint = page.getByRole('button', { name: 'Small photo. Upscale it' }); await expect(hint).toBeVisible();
+  const h = (await hint.boundingBox())!, s = (await page.locator('.card .stamp').boundingBox())!;
+  expect(h.y + h.height / 2 + 9).toBeLessThanOrEqual(s.y + 1); expect(await hint.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  await page.locator('.tool', { hasText: 'Crop' }).click();
+  await expect(page.locator('dialog .main')).toBeInViewport({ ratio: 1 });
+  const last = page.locator('.crop-side .choice').last(); await last.scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
+  expect(await last.evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.bottom - 4)); })).toBe(true);
+  await page.keyboard.press('Escape'); await button(page, 'Slambook').click(); await page.waitForTimeout(900);
+  const date = page.locator('.item.text').last(), b = (await date.boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2 - 19); await expect(date).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('large text still fits', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await open(page); await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
+  await expect(page.locator('.press')).toBeInViewport(); const p = (await page.locator('.press').boundingBox())!, bar = (await page.locator('.bar').boundingBox())!;
+  expect(p.y + p.height).toBeLessThanOrEqual(bar.y + 1);
+  const a = await photo(browser, 'l.jpg', 600, 750); await add(page, [a, a]); await settled(page, 2);
+  const apart = (sel: string) => page.locator(sel).evaluateAll((all) => { const r = all.map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }); return r.every((b, i) => !i || b.left > r[i - 1]!.right); });
+  expect(await apart('.tool span')).toBe(true); expect(await apart('nav button')).toBe(true);
+});
+
+test('typing a caption does not print the photo again', async ({ page }) => {
+  await open(page); await punch(page); await page.getByRole('tab', { name: 'Words' }).click(); await page.waitForTimeout(600);
+  await page.evaluate(() => { const w = window as unknown as { reads: number }, g = CanvasRenderingContext2D.prototype, was = g.getImageData; w.reads = 0; g.getImageData = function (...a: Parameters<typeof was>) { w.reads++; return was.apply(this, a); }; });
+  // The first drawing of the small stamps may still be going on. Wait until it has been quiet for a second.
+  const reads = () => page.evaluate(() => (window as unknown as { reads: number }).reads);
+  for (let was = -1, now = 0; was !== now; now = await reads()) { was = now; await page.waitForTimeout(1000); }
+  const before = await reads();
+  const caption = page.getByLabel('Caption text'); await caption.fill('One'); await caption.fill('Two'); await page.waitForTimeout(500);
+  await caption.fill('Three'); await page.waitForTimeout(500);
+  expect(await reads()).toBe(before);
+});
+
+test('a caption shows its own font once it has loaded, not the one it was first drawn with', async ({ page }) => {
+  await open(page); await punch(page); await page.getByRole('tab', { name: 'Words' }).click(); await page.waitForTimeout(800);
+  const shot = () => page.locator('.card .stamp').evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  for (const pen of ['Typewriter', 'Marker']) {
+    await page.getByRole('radio', { name: pen }).check(); await page.waitForTimeout(700); const first = await shot();
+    await page.getByRole('radio', { name: 'Heavy serif' }).check(); await page.getByRole('switch', { name: 'Postmark' }).check(); await page.getByRole('switch', { name: 'Postmark' }).uncheck();
+    await page.getByRole('radio', { name: pen }).check(); await page.waitForTimeout(500);
+    expect(await shot()).toBe(first); expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loading').length)).toBe(0);
+  }
 });

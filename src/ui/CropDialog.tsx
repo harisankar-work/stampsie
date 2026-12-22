@@ -33,7 +33,7 @@ export function CropDialog() {
         s[key] = snap ? target[key] : s[key] + gap * 0.28;
         moving ||= !snap;
       }
-      x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#101a2a'; x.fillRect(0, 0, aw, ah);
+      x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#121a18'; x.fillRect(0, 0, aw, ah);
       const L = (aw - s.fw) / 2, T = (ah - s.fh) / 2;
       x.translate(L, T); drawCrop(x, { ...crop, zoom: s.zoom, x: s.x, y: s.y, angle: s.angle }, m.preview, s.fw, s.fh, s.spin); x.translate(-L, -T);
       const box = { ...unit, x: L, y: T, w: s.fw, h: s.fh };

@@ -567,7 +567,7 @@ The first build had a post-box red counter with gold and white buttons and a pin
 
 These sit in `src/style.css`, over the older ones in `src/shared.css`.
 
-Selected means filled or underlined with ink, never a new colour. Corners are 4 px, like cut paper; dialogs 8 px. Check contrast before changing any of these. Ink, paper, page and tape colours for stamps are in Part 8.
+Selected means filled or underlined with ink, never a new colour. A switch that is off is hollow. In a panel, buttons are outlined; the filled one is the main step. Corners are 4 px, like cut paper; dialogs 8 px. Check contrast before changing any of these. Ink, paper, page and tape colours for stamps are in Part 8.
 
 ### Type
 

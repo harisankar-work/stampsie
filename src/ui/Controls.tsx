@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { COLLECTIONS, EDGES, FILTERS, font, FONT_NAMES, FORMATS, INKS, LAYOUTS, PAPERS, pageRatio, PEN_COLOURS, PENS, STICKERS, THEMES, WALLS } from '../core/formats';
 import { drawSticker, pageBase } from '../core/slambook';
-import type { CollectionDoc, Doc, FormatId, Item, Look, Photo, StickerItem } from '../core/types';
+import type { CollectionDoc, Doc, FontId, FormatId, Item, Look, Photo, StickerItem } from '../core/types';
 import { sound } from '../motion/sound';
 import { fontsFor, needsUpscale, openCrop, stopUpscale, upscalePhotos } from '../state/actions';
 import { lookEverywhere, patchPhoto, setItems, setPageFormat, shuffle, uid } from '../state/doc';
@@ -51,7 +51,7 @@ export function PunchControls() {
 function CropTab({ p }: { p: Photo }) {
   return (
     <>
-      <button type="button" className="main" onClick={() => openCrop(p.id)}><Icon name="crop" />Crop this photo</button>
+      <button type="button" className="quiet" onClick={() => openCrop(p.id)}><Icon name="crop" />Crop this photo</button>
       <Group title="Shape"><Choices label="Shape" options={formatOptions(true)} value={p.look.format} onChange={(f) => setLook(formatChange(p.look, f))} /></Group>
       <p className="hint-text">The full photo is always kept, so you can crop again at any time.</p>
     </>
@@ -75,18 +75,20 @@ function Design({ p }: { p: Photo }) {
     </>
   );
 }
-const fontOptions = FONT_NAMES.map(([id, name]) => ({ id, name, style: { fontFamily: font(id, 1).slice(4) } }));
+/** These faces are drawn small, so their names are set larger to be read. */
+const SMALL: Partial<Record<FontId, string>> = { caveat: '1.3rem', gochi: '1.2rem', kalam: '1.1rem' };
+const fontOptions = FONT_NAMES.map(([id, name]) => ({ id, name, style: { fontFamily: font(id, 1).slice(4), fontSize: SMALL[id] } }));
 function Words({ p }: { p: Photo }) {
   const l = p.look, change = (c: Partial<Look>) => { setLook(c); void fontsFor(); };
   return (
     <>
       <p className="hint-text">Everything here is optional. The photo fills the space of anything you leave off.</p>
       <Toggle label="Caption" on={l.showCaption} onChange={(showCaption) => change({ showCaption })} />
-      {l.showCaption && <Field label="Caption text" value={l.caption} onChange={(caption) => change({ caption })} placeholder="Goa, with everyone" />}
+      {l.showCaption && <Field plain label="Caption text" value={l.caption} onChange={(caption) => change({ caption })} placeholder="Goa, with everyone" />}
       <Toggle label="Number" on={l.showValue} onChange={(showValue) => change({ showValue })} />
-      {l.showValue && <Field label="Number to print" value={l.value} onChange={(value) => change({ value })} max={6} />}
+      {l.showValue && <Field plain label="Number to print" value={l.value} onChange={(value) => change({ value })} max={6} />}
       <Toggle label="Name" note="Like the country on a real stamp" on={l.showName} onChange={(showName) => change({ showName })} />
-      {l.showName && <Field label="Name to print" value={l.country} onChange={(country) => change({ country })} max={24} />}
+      {l.showName && <Field plain label="Name to print" value={l.country} onChange={(country) => change({ country })} max={24} />}
       {(l.showCaption || l.showValue || l.showName) && <Group title="Lettering"><Choices label="Lettering" options={fontOptions} value={l.font} onChange={(f) => change({ font: f })} /></Group>}
       <Toggle label="Postmark" on={l.postmark} onChange={(postmark) => change({ postmark, ...(postmark && !l.date ? { date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase() } : {}) })} />
       {l.postmark && <div className="pair"><Field label="Place" value={l.place} onChange={(place) => change({ place })} max={20} placeholder="KOCHI" /><Field label="Date" value={l.date} onChange={(date) => change({ date })} max={14} /></div>}
@@ -99,9 +101,9 @@ function Print({ p }: { p: Photo }) {
   return (
     <>
       <Group title="Print style"><LookCards p={p} field="filter" options={FILTERS} label="Print style" /></Group>
-      <Group title="Colour">
+      <Group title="Light and colour">
         {SLIDERS.map(([k, name]) => <Slider key={k} label={name} min={k === 'sharpness' ? 0 : -60} max={60} value={l[k]} onChange={(v) => setLook({ [k]: v })} />)}
-        <button type="button" className="quiet" disabled={!touched} onClick={() => setLook({ light: 0, contrast: 0, saturation: 0, sharpness: 0 })}>Reset colour</button>
+        <button type="button" className="quiet" disabled={!touched} onClick={() => setLook({ light: 0, contrast: 0, saturation: 0, sharpness: 0 })}>Reset light and colour</button>
       </Group>
       <Everywhere p={p} />
     </>
@@ -179,7 +181,7 @@ export function SlambookControls() {
         </Group>
       )}
       <div className="pair">
-        <button type="button" className="main" onClick={() => { edit(shuffle); sound('stick'); }}><Icon name="shuffle" />Shuffle</button>
+        <button type="button" className="quiet" onClick={() => { edit(shuffle); sound('stick'); }}><Icon name="shuffle" />Shuffle</button>
         <button type="button" className="quiet" onClick={() => { add({ id: uid(), kind: 'text', text: 'Write here', font: 'caveat', colour: pen, size: 60, rotation: -0.04, ...middle(s.format) }); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#writing')?.select()); }}><Icon name="text" />Add writing</button>
       </div>
       <Group title="Page">

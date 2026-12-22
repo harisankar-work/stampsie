@@ -46,12 +46,15 @@ function watch() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); skip(); } });
   addEventListener('pagehide', save);
 }
-/** Loads the fonts the document uses, for the letters it uses, then draws again. */
+let faces = -1;
+/** Loads the fonts the document uses, for the letters it uses. Stamps are drawn again only when another font has arrived. */
 export async function fontsFor() {
   const { photos, slambook } = app().doc, texts = slambook.items.flatMap((i) => (i.kind === 'text' ? [i] : []));
   const words = [...photos.flatMap((p) => [p.look.country, p.look.caption, p.look.value, p.look.place]), ...texts.map((t) => t.text), app().doc.collection.title].join('');
   await loadFonts([...photos.map((p) => p.look.font), ...texts.map((t) => t.font), 'oswald', 'yatra', 'caveat'], [...new Set(`Aa${words}`)].join(''));
-  clearStamps(); redraw();
+  const loaded = [...document.fonts].filter((f) => f.status === 'loaded').length;
+  if (loaded === faces) return;
+  faces = loaded; clearStamps(); redraw();
 }
 
 // ---------- import ----------

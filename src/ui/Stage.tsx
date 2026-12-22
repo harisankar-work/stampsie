@@ -7,6 +7,7 @@ import { duplicateSelected, fontsFor, needsUpscale, openCrop, removeSelected } f
 import { movePhoto } from '../state/doc';
 import { mediaOf, stampFor } from '../state/media';
 import { app, calm, current, edit, goStep, set, setLook, useApp } from '../state/store';
+import { isSmall } from '../upscale/plan';
 import { PunchBar, useBench, Window } from './Bench';
 import { dpr, Icon, Tool, useSize, showSettings } from './kit';
 import { pickFiles } from './pick';
@@ -99,7 +100,7 @@ function Counter() {
               <canvas ref={print} className="print" aria-hidden="true" />
               <div ref={punch} className="punch" aria-hidden="true">
                 <canvas ref={die} className="die" />
-                <div ref={lever} className="lever"><b /><i><svg viewBox="0 0 40 50"><path d="M3 3h34v44H3z" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 5.65" /><path d="M10 10h20v24H10zM10 40h11" fill="none" stroke="#1b2a4d" strokeWidth="2.5" /></svg></i></div>
+                <div ref={lever} className="lever"><b /><i><svg viewBox="0 0 40 50"><path d="M3 3h34v44H3z" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 5.65" /><path d="M10 10h20v24H10zM10 40h11" fill="none" stroke="#1d2b28" strokeWidth="2.5" /></svg></i></div>
               </div>
               {bench.waiting && <Window bench={bench} zoom={photo.crop.zoom} />}
             </div>
@@ -151,5 +152,5 @@ function Hint() {
   const id = photo?.id, version = photo?.upscaled;
   useEffect(() => { const t = setTimeout(() => { const p = current(app()); setShow(p && needsUpscale(p) ? p.id : null); }, 500); return () => clearTimeout(t); }, [id, version]);
   if (!photo || show !== photo.id || photo.upscaled || tab === 'upscale') return null;
-  return <button type="button" className="note hint top" onPointerDown={(e) => e.stopPropagation()} onClick={() => { set({ tab: 'upscale' }); showSettings(); }}>This photo looks small or soft. Upscale it</button>;
+  return <button type="button" className="note hint top" onPointerDown={(e) => e.stopPropagation()} onClick={() => { set({ tab: 'upscale' }); showSettings(); }}>{isSmall(photo) ? 'Small' : 'Soft'} photo. Upscale it</button>;
 }
