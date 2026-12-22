@@ -59,14 +59,19 @@ nav button[aria-current] { color: #a3142a; }
 .card .stamp.popping { z-index: 2; }
 .note { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; color: #fff; font-size: .875rem; pointer-events: none; padding: 0 72px; }
 .hint { pointer-events: auto; left: 50%; right: auto; transform: translateX(-50%); padding: 0 16px; min-height: 44px; width: max-content; max-width: calc(100% - 130px); line-height: 1.25; background: var(--deep); border-radius: 12px; text-decoration: underline; text-underline-offset: 3px; }
-.stamper { pointer-events: none; position: relative; z-index: 2; will-change: transform; display: grid; place-items: center; }
-.stamper::before { content: ""; position: absolute; inset: -3% -4%; border-radius: calc(var(--u) * .05); background: repeating-linear-gradient(94deg, #0000 0 9px, #5a2a1022 9px 11px, #0000 11px 23px), linear-gradient(#d99a56, #a9632c); box-shadow: inset 0 0 0 calc(var(--u) * .014) #7a421b, inset 0 calc(var(--u) * .03) 0 #f0be82, 0 calc(var(--u) * .055) 0 #6e3914, 0 calc(var(--u) * .085) 0 #c4202b, 0 calc(var(--u) * .14) calc(var(--u) * .09) #30040899; }
-.stamper svg { position: relative; width: calc(var(--u) * .5); height: calc(var(--u) * .78); margin-top: calc(var(--u) * -.3); overflow: visible; }
+/* The lever is hinged at its top edge and covers the stamp when it is shut. Its back is what shows while it stands open. */
+.punch { position: relative; will-change: transform; }
+.punch > canvas { position: absolute; }
+.lever { position: absolute; inset: calc(var(--u) * -.15) calc(var(--u) * -.055) calc(var(--u) * -.065); transform-origin: 50% 0; transform-style: preserve-3d; will-change: transform; }
+.lever > * { position: absolute; inset: 0; backface-visibility: hidden; border-radius: calc(var(--u) * .05) calc(var(--u) * .05) calc(var(--u) * .16) calc(var(--u) * .16); }
+.lever b { transform: rotateX(180deg); border-radius: calc(var(--u) * .16) calc(var(--u) * .16) calc(var(--u) * .05) calc(var(--u) * .05); background: linear-gradient(#0000 24%, #00000030 24% 76%, #0000 76%), linear-gradient(90deg, #7d8790, #e3e9ed 22%, #aab3ba 55%, #f4f7f9 78%, #7d8790); box-shadow: inset 0 0 0 calc(var(--u) * .014) #5d666d; }
+.lever i { display: grid; place-items: center; color: #7a4b00; background: linear-gradient(90deg, #7d8790, #f4f7f9 20%, #b7c0c7 50%, #fff 80%, #7d8790); box-shadow: inset 0 0 0 calc(var(--u) * .012) #5d666d, 0 calc(var(--u) * .03) 0 #4b545a, 0 calc(var(--u) * .06) calc(var(--u) * .06) #30040899; }
+.lever i::before { content: ""; position: absolute; inset: 24% 12% 9%; border-radius: calc(var(--u) * .13); background: repeating-linear-gradient(#0000 0 calc(var(--u) * .03), #a8740038 calc(var(--u) * .03) calc(var(--u) * .042)) 0 0 / 100% 22% no-repeat, linear-gradient(#ffd868, #f2ad0c); box-shadow: inset 0 calc(var(--u) * .012) 0 #fff3c4, inset 0 calc(var(--u) * -.02) 0 #c98a00, 0 calc(var(--u) * .012) calc(var(--u) * .02) #0006; }
+.lever i svg { position: relative; width: 34%; height: auto; margin-top: 24%; }
 .chad { pointer-events: none; border-radius: 50%; background: #fff; z-index: 3; place-self: center; }
-.hand { position: absolute; right: 8px; bottom: 10px; width: 56px; height: 84px; z-index: 4; cursor: grab; touch-action: none; transition: transform .5s var(--spring); }
-.hand svg { width: 46px; height: 70px; display: block; margin: 0 auto; position: relative; z-index: 1; overflow: visible; }
-.hand i { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 20px; border-radius: 5px; background: linear-gradient(#d99a56, #a9632c); box-shadow: inset 0 0 0 1px #7a421b, 0 4px 0 #6e3914, 0 6px 0 #ffb0a8, 0 9px 8px #30040888; }
-/* The small stamper is the one at work, so it leaves the counter. It keeps its focus. */
+.hand { position: absolute; right: 8px; bottom: 10px; width: 66px; height: 61px; z-index: 4; cursor: grab; touch-action: none; transition: transform .5s var(--spring); }
+.hand svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* The small puncher is the one at work, so it leaves the counter. It keeps its focus. */
 .stage:has(.scene:not([hidden])) .hand:not(.held) { opacity: 0; pointer-events: none; }
 .hand:hover { transform: translateY(-6px) rotate(-4deg); }
 .hand.held { transition: none; cursor: grabbing; filter: drop-shadow(0 22px 14px #30040877); }

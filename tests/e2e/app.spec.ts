@@ -177,21 +177,21 @@ test('works and says so when storage is blocked (SAV-4)', async ({ page, browser
   await add(page, [await photo(browser, 'n.jpg', 500, 600)]); await settled(page, 1);
 });
 
-test('the punch covers the whole picture, the stamp pops out, and ten photos stay under about 6 seconds (ANI-1, ANI-3)', async ({ page, browser }, info) => {
+test('the puncher covers the whole picture, the stamp pops out, and ten photos stay under about 6 seconds (ANI-1, ANI-3)', async ({ page, browser }, info) => {
   const a = await photo(browser, 'z.jpg', 1600, 900);
   await open(page, false); await page.waitForTimeout(500);
   await add(page, [a]);
-  const tool = page.locator('.stamper'), stamp = page.locator('.card .stamp');
+  const tool = page.locator('.lever'), stamp = page.locator('.card .stamp');
   await expect(tool).toBeVisible();
-  // Hold the press at impact. The punch must cover the print, and the press must cover the stamp, or the swap shows.
-  await page.waitForFunction(() => { const an = document.querySelector('.stamper')!.getAnimations()[0]; if (!an) return false; an.pause(); an.currentTime = Number(an.effect!.getTiming().duration) - 0.01; return true; });
+  // Hold the lever at the bite. The puncher must cover the print, and the lever must cover the stamp, or the swap shows.
+  await page.waitForFunction(() => { const an = document.querySelector('.lever')!.getAnimations().at(-1); if (!an || Number(an.effect!.getTiming().duration) < 50) return false; an.pause(); an.currentTime = Number(an.effect!.getComputedTiming().endTime) - 0.01; for (const q of ['.punch', '.print']) for (const p of document.querySelector(q)!.getAnimations()) p.finish(); return true; });
   const spare = await page.evaluate(() => {
     const r = (q: string) => document.querySelector(q)!.getBoundingClientRect(), gap = (o: DOMRect, i: DOMRect) => Math.min(i.left - o.left, i.top - o.top, o.right - i.right, o.bottom - i.bottom);
-    return [gap(r('.die'), r('.print')), gap(r('.stamper'), r('.card .stamp')), gap(r('.stage'), r('.die'))];
+    return [gap(r('.die'), r('.print')), gap(r('.lever'), r('.card .stamp')), gap(r('.stage'), r('.die'))];
   });
   for (const s of spare) expect(s).toBeGreaterThan(-1);
   await page.screenshot({ path: info.outputPath('impact.png') });
-  await tool.evaluate((t) => t.getAnimations()[0]!.play());
+  await tool.evaluate((t) => t.getAnimations().at(-1)!.play());
   await expect(page.locator('.stamp.popping')).toBeVisible();
   await expect(page.locator('.scene')).toBeHidden(); await expect(stamp).toBeVisible(); await settled(page, 1);
   const t0 = Date.now();
@@ -199,14 +199,14 @@ test('the punch covers the whole picture, the stamp pops out, and ten photos sta
   expect(Date.now() - t0).toBeLessThan(9000);   // room for a slow test machine
 });
 
-test('the stamper can be picked up and pressed through the picture', async ({ page }) => {
+test('the puncher can be picked up and pressed through the picture', async ({ page }) => {
   await open(page, false); await page.waitForTimeout(900);
   const hand = page.locator('.hand'), h = (await hand.boundingBox())!, c = (await page.locator('.card').boundingBox())!;
   await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
   await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 8 });
   await expect(page.locator('.print')).toBeVisible();
   await page.mouse.up();
-  await expect(page.locator('.stamper')).toBeVisible(); await expect(page.locator('.scene')).toBeHidden();
+  await expect(page.locator('.lever')).toBeVisible(); await expect(page.locator('.scene')).toBeHidden();
   await expect(page.locator('.card .stamp')).toBeVisible(); await expect(hand).toBeVisible();
 });
 

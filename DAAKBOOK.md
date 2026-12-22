@@ -147,7 +147,7 @@ Cut any of these if they get in the way: postmark, stickers, engraved and halfto
 
 ### Reading to confirm
 
-The stamper could also be something the person **drags onto the photo themselves**. The automatic version was chosen because it needs no extra step for ten photos. Both now exist: the automatic version plays on import, and a stamper waiting on the stage can be dragged onto the photo.
+The stamper could also be something the person **drags onto the photo themselves**. The automatic version was chosen because it needs no extra step for ten photos. Both now exist: the automatic version plays on import, and a small puncher waiting on the stage can be dragged onto the photo.
 
 ### For later
 
@@ -248,7 +248,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 
 | ID | Pri | Requirement | Accept when |
 |---|---|---|---|
-| ANI-1 | M | On import, the whole picture lands, a punch lines up over all of it and presses through, and the stamp pops out of the hole | Matches Part 5 |
+| ANI-1 | M | On import, the whole picture lands, a postage stamp puncher clamps over all of it and punches through, and the stamp pops out of the hole | Matches Part 5 |
 | ANI-2 | M | Thump on impact, peel on lift; a sound switch that is remembered | No audio files, no autoplay errors |
 | ANI-3 | M | Many photos speed up; tap to skip | 10 photos take no more than about 6 seconds |
 | ANI-4 | S | "Stamp it" replays it; Crop > Done plays a short version | |
@@ -539,7 +539,7 @@ Resize to 1000 px, take the variance of the Laplacian on grey values. Below 60 =
 
 ### Idea
 
-An Indian post office counter: post-box red, a wooden stamper with a brass collar, white perforated paper. The stamp is always the brightest thing on screen.
+An Indian post office counter: post-box red, a teal enamel and steel stamp puncher, white perforated paper. The stamp is always the brightest thing on screen.
 
 ### Colour
 
@@ -586,17 +586,17 @@ Crop and Download are dialogs that open from any view. They trap focus, close wi
 
 ### The stamping moment
 
-Full length about 2600 ms for one photo. Several photos: `5000 / count`, between 480 and 1500 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 1800 ms.
+Full length about 2800 ms for one photo. Several photos: `4500 / count`, between 450 and 1500 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 1900 ms.
 
 | Order | What happens |
 |---|---|
 | 1 | The whole picture slides onto the counter as a paper print, scaled so that all of it fits |
-| 2 | The punch, a wooden plate with a brass die in the stamp's shape, drops in a little crooked and nudges square over the whole picture. The part to be cut shows through its window |
-| 3 | The wooden press comes down through the window: thump, 18 ms vibration where supported. The hole is cut and the finished stamp placed in it while hidden |
-| 4 | Press and punch lift away together, with the peel sound. The stamp is still sitting in the picture |
+| 2 | The puncher, an enamelled body with a steel die in the stamp's shape and its lever open, drops in a little crooked and nudges square over the whole picture. The part to be cut shows through its window |
+| 3 | The lever swings down and snaps shut: thump and bite, short vibration where supported. The hole is cut and the finished stamp placed in it while hidden |
+| 4 | The lever springs open, then the puncher lifts away. The stamp is still sitting in the picture |
 | 5 | The stamp pops up out of its hole, with a pop and paper dots, then grows to full size. The rest of the picture drops off the counter |
 
-The stamp's own picture lines up exactly with the print around it (`core/punch.ts`), crop, tilt and zoom included. The punch must cover the whole print and the press must cover the whole stamp on impact, or the swap is visible. Animate only transform and opacity. A tap on the stage finishes it at once. Dragging the small stamper starts at step 3: the picture and punch are already laid out when it is picked up.
+The stamp's own picture lines up exactly with the print around it (`core/punch.ts`), crop, tilt and zoom included. The puncher must cover the whole print and the shut lever must cover the whole stamp, or the swap is visible. Animate only transform and opacity. A tap on the stage finishes it at once. Picking up the small puncher lays the whole picture out; letting go over it clamps the puncher on and carries on from step 3.
 
 ### Other movement
 
@@ -613,7 +613,7 @@ Made with Web Audio, no files. Unlock audio on the first tap or key press.
 
 | Sound | Recipe |
 |---|---|
-| Thump | Sine 170 to 46 Hz over 0.2 s, low-passed noise at 1500 Hz, short 420 to 190 Hz knock |
+| Thump | Sine 170 to 46 Hz over 0.2 s, low-passed noise at 1500 Hz, short 420 to 190 Hz knock, two band-passed clicks at 3400 and 2400 Hz |
 | Peel | High-passed noise at 2600 Hz, 0.16 s, quiet |
 | Pop | Sine 190 to 620 Hz over 0.09 s, band-passed noise at 1300 Hz |
 | Stick | Band-passed noise at 2100 Hz, 240 to 130 Hz tone, 0.06 s |

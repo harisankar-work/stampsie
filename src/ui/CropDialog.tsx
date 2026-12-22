@@ -76,7 +76,7 @@ export function CropDialog() {
   const done = () => {
     edit((d) => patchPhoto(d, photo.id, { crop, look }));
     close();
-    if (app().view === 'stamps') requestAnimationFrame(() => void playStage(photo.id, 1800));
+    if (app().view === 'stamps') requestAnimationFrame(() => void playStage(photo.id, 1900));
   };
   const { slackX, slackY } = cropMath(crop, photo, fw, fh);
   return (

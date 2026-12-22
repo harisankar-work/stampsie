@@ -80,7 +80,7 @@ async function run(files: File[]) {
     }
   };
   void work(); void work();
-  const each = total === 1 ? 2600 : Math.max(480, Math.min(1500, 5000 / total));
+  const each = total === 1 ? 2800 : Math.max(450, Math.min(1500, 4500 / total));
   let shown = 0, skipped = false;
   for (const [i, r] of ready.entries()) {
     const got = await r;

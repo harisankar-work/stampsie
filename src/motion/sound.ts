@@ -24,7 +24,7 @@ export function sound(kind: 'thump' | 'peel' | 'stick' | 'pop') {
   // Until the first tap the browser forbids audio, so do not make a context then.
   if (!on || !audio || audio.state !== 'running') return;
   const a = audio, t = a.currentTime + 0.005;
-  if (kind === 'thump') { tone(a, t, 170, 46, 0.2, 0.8); noise(a, t, 0.09, 'lowpass', 1500, 0.75); tone(a, t + 0.012, 420, 190, 0.05, 0.16); noise(a, t + 0.1, 0.05, 'lowpass', 700, 0.25); }
+  if (kind === 'thump') { tone(a, t, 170, 46, 0.2, 0.8); noise(a, t, 0.09, 'lowpass', 1500, 0.75); tone(a, t + 0.012, 420, 190, 0.05, 0.16); noise(a, t, 0.035, 'bandpass', 3400, 0.55); noise(a, t + 0.07, 0.03, 'bandpass', 2400, 0.4); }
   if (kind === 'peel') noise(a, t, 0.16, 'highpass', 2600, 0.16);
   if (kind === 'pop') { tone(a, t, 190, 620, 0.09, 0.4); noise(a, t, 0.04, 'bandpass', 1300, 0.25); }
   if (kind === 'stick') { noise(a, t, 0.05, 'bandpass', 2100, 0.5); tone(a, t, 240, 130, 0.06, 0.2); }

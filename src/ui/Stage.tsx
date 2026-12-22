@@ -12,17 +12,16 @@ import { dpr, Icon, Tool, useSize } from './kit';
 import { pickFiles } from './pick';
 
 const FULL = 2600;
-/** Gradient ids must differ: a gradient inside a hidden stamper does not paint the visible one. */
-export const StamperArt = ({ id }: { id: string }) => (
-  <svg viewBox="0 0 100 156" aria-hidden="true">
-    <defs>
-      <linearGradient id={`wood-${id}`}><stop offset="0" stopColor="#7a3d17" /><stop offset=".35" stopColor="#d98d4c" /><stop offset="1" stopColor="#6b3212" /></linearGradient>
-      <linearGradient id={`brass-${id}`}><stop offset="0" stopColor="#9a6a10" /><stop offset=".35" stopColor="#ffe59a" /><stop offset="1" stopColor="#8a5b0c" /></linearGradient>
-    </defs>
-    <ellipse cx="54" cy="142" rx="46" ry="15" fill="#4a210a66" />
-    <path d="M20 134q0-12 14-16h32q14 4 14 16a30 10 0 0 1-60 0z" fill={`url(#brass-${id})`} />
-    <path d="M38 120c4-20-8-34-13-50h50c-5 16-17 30-13 50a12 5 0 0 1-24 0z" fill={`url(#wood-${id})`} />
-    <ellipse cx="50" cy="42" rx="38" ry="36" fill={`url(#wood-${id})`} /><ellipse cx="38" cy="26" rx="13" ry="9" fill="#ffd9a6" opacity=".6" />
+/** The puncher waiting on the counter, seen from the side with its lever up. */
+const PuncherArt = () => (
+  <svg viewBox="0 0 100 92" aria-hidden="true">
+    <defs><linearGradient id="enamel" x2="0" y2="1"><stop offset="0" stopColor="#2a9aa3" /><stop offset="1" stopColor="#0a565d" /></linearGradient><linearGradient id="steel" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#87919a" /></linearGradient></defs>
+    <ellipse cx="50" cy="86" rx="48" ry="6" fill="#30040866" />
+    <path d="M20 46 88 8q8-3 10 4 1 5-5 8L30 58z" fill="url(#steel)" stroke="#5d666d" />
+    <path d="M58 25 86 9q10-5 13 3 2 7-6 11L67 38q-7 3-11-3t2-10z" fill="#ffc42e" stroke="#a87400" strokeWidth="1.5" />
+    <path d="M56 40v18M64 36v22" stroke="#e8edf0" strokeWidth="4" strokeLinecap="round" />
+    <path d="M6 76V50q0-14 14-14h8q10 0 12 10l2 8h46q8 0 8 8v2H34v6h64v8q0 6-6 6H12q-6 0-6-8z" fill="url(#enamel)" stroke="#07383d" strokeWidth="2" />
+    <circle cx="23" cy="50" r="6" fill="url(#steel)" stroke="#07383d" strokeWidth="1.5" />
   </svg>
 );
 
@@ -41,7 +40,7 @@ export function Stage() {
 function Counter() {
   const photo = useApp(current)!, photos = useApp((s) => s.doc.photos), tick = useApp((s) => s.mediaTick), importing = useApp((s) => s.importing), ready = useApp((s) => s.ready);
   const area = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), tilt = useRef<HTMLDivElement>(null);
-  const stamp = useRef<HTMLCanvasElement>(null), scene = useRef<HTMLDivElement>(null), print = useRef<HTMLCanvasElement>(null), die = useRef<HTMLCanvasElement>(null), tool = useRef<HTMLDivElement>(null);
+  const stamp = useRef<HTMLCanvasElement>(null), scene = useRef<HTMLDivElement>(null), print = useRef<HTMLCanvasElement>(null), die = useRef<HTMLCanvasElement>(null), punch = useRef<HTMLDivElement>(null), lever = useRef<HTMLDivElement>(null);
   const { w: aw, h: ah } = useSize(area), r = aspect(photo.look, photo.crop, photo);
   const w = Math.max(40, Math.floor(Math.min(aw - 110, 620, (ah - 84) * r))), h = w / r, at = photos.findIndex((p) => p.id === photo.id);
 
@@ -50,7 +49,7 @@ function Counter() {
     if (s) { c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); }
   }, [photo, w, tick]);
 
-  /** Lays the whole picture on the counter with the punch over it, sized to fit the stage. */
+  /** Lays the whole picture on the counter with the puncher over it, sized to fit the stage. */
   const lay = () => {
     const p = current(app()), m = p && mediaOf(p), el = scene.current;
     if (!p || !m || !el) return null;
@@ -66,7 +65,7 @@ function Counter() {
     const paper = on(print.current!);
     drawPrint(paper, at, p.look, p.crop, m.preview, w, h); drawDie(on(die.current!), at, p.look, w, h, q);
     el.style.transform = rest; el.style.setProperty('--u', `${Math.min(w, h)}px`);
-    return { rest, punch: () => cutHole(paper, p.look, w, h, q) };
+    return { rest, reach: b.h + (h / 2) + ah / k, cut: () => cutHole(paper, p.look, w, h, q) };
   };
   // The latest size is read through a ref, because the import loop asks for the stage right after a render.
   const parts = useRef(() => ({ width: w, height: h, lay }));
@@ -76,7 +75,7 @@ function Counter() {
       if (current(app())?.id !== id || !box.current) return null;
       const { width, height, lay } = parts.current(), laid = lay();
       if (!laid) return null;
-      return { ...laid, box: box.current, scene: scene.current!, print: print.current!, die: die.current!, tool: tool.current!, stamp: stamp.current!, width, height };
+      return { ...laid, box: box.current, scene: scene.current!, print: print.current!, punch: punch.current!, lever: lever.current!, stamp: stamp.current!, width, height };
     });
     return () => registerStage(null);
   }, []);
@@ -118,8 +117,10 @@ function Counter() {
             <canvas ref={stamp} className="stamp" />
             <div ref={scene} className="scene" hidden aria-hidden="true">
               <canvas ref={print} className="print" />
-              <canvas ref={die} className="die" />
-              <div ref={tool} className="stamper" hidden><StamperArt id="press" /></div>
+              <div ref={punch} className="punch">
+                <canvas ref={die} className="die" />
+                <div ref={lever} className="lever"><b /><i><svg viewBox="0 0 40 50"><path d="M3 3h34v44H3z" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 5.65" /><path d="M10 10h20v24H10zM10 40h11" fill="none" stroke="#ffd04f" strokeWidth="2.5" /></svg></i></div>
+              </div>
             </div>
           </div>
         </div>
@@ -149,12 +150,12 @@ function Hint() {
   return <button type="button" className="note hint" onPointerDown={(e) => e.stopPropagation()} onClick={() => set({ tab: 'upscale' })}>This photo looks small or soft. Upscale it</button>;
 }
 
-/** The stamper waiting on the counter. Picking it up lays the punch over the picture; let go over it to press. */
+/** The puncher waiting on the counter. Picking it up lays the whole picture out; let go over it to punch. */
 function Hand({ scene, stamp, lay, photoId }: { scene: React.RefObject<HTMLDivElement | null>; stamp: React.RefObject<HTMLCanvasElement | null>; lay: () => unknown; photoId: string }) {
   const ref = useRef<HTMLButtonElement>(null), grab = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null), dragged = useRef(false);
-  const show = (photo: boolean) => { if (scene.current) scene.current.hidden = !photo; if (stamp.current) stamp.current.style.visibility = photo ? 'hidden' : ''; };
+  const show = (photo: boolean) => { if (scene.current) { scene.current.hidden = !photo; scene.current.querySelector<HTMLElement>('.punch')!.style.visibility = photo ? 'hidden' : ''; } if (stamp.current) stamp.current.style.visibility = photo ? 'hidden' : ''; };
   const over = () => {
-    const a = ref.current!.getBoundingClientRect(), b = scene.current!.querySelector('.die')!.getBoundingClientRect(), x = a.left + a.width / 2, y = a.bottom - a.height * 0.25;
+    const a = ref.current!.getBoundingClientRect(), b = scene.current!.querySelector('.print')!.getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2;
     return x > b.left && x < b.right && y > b.top && y < b.bottom;
   };
   const end = async (e: PointerEvent, dropped: boolean) => {
@@ -167,7 +168,7 @@ function Hand({ scene, stamp, lay, photoId }: { scene: React.RefObject<HTMLDivEl
     if (!hit) show(false);
     if (hit) {
       el.style.visibility = 'hidden'; el.style.transform = '';
-      const s = a.width / b.width, k = b.width / scene.current!.offsetWidth;
+      const s = a.width / scene.current!.querySelector('.die')!.getBoundingClientRect().width, k = b.width / scene.current!.offsetWidth;
       await playStage(photoId, FULL, `translate(${(a.left + a.width / 2 - b.left - b.width / 2) / k}px,${(a.top + a.height / 2 - b.top - b.height / 2) / k}px) scale(${s})`);
       if (ref.current) { ref.current.style.visibility = ''; if (!calm()) ref.current.animate([{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
     } else { el.style.transform = ''; sound('stick'); }
@@ -187,7 +188,7 @@ function Hand({ scene, stamp, lay, photoId }: { scene: React.RefObject<HTMLDivEl
       }}
       onPointerUp={(e) => { e.stopPropagation(); void end(e, true); }} onPointerCancel={(e) => void end(e, false)}
       onClick={() => { if (dragged.current) dragged.current = false; else void playStage(photoId, FULL); }}>
-      <StamperArt id="hand" /><i />
+      <PuncherArt />
     </button>
   );
 }

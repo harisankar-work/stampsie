@@ -1,7 +1,7 @@
 import { sound } from './sound';
 
-/** What the stage hands over. `scene` holds the whole print and the punch, scaled by `rest` so that all of it fits the stage. */
-export interface StageParts { box: HTMLElement; scene: HTMLElement; print: HTMLElement; die: HTMLElement; tool: HTMLElement; stamp: HTMLCanvasElement; rest: string; punch: () => void; width: number; height: number }
+/** What the stage hands over. `scene` holds the whole print and the puncher, scaled by `rest` so that all of it fits the stage. `reach` is how far the puncher must rise to leave it. */
+export interface StageParts { box: HTMLElement; scene: HTMLElement; print: HTMLElement; punch: HTMLElement; lever: HTMLElement; stamp: HTMLCanvasElement; rest: string; cut: () => void; reach: number; width: number; height: number }
 type Prepare = (photoId: string) => Promise<StageParts | null>;
 let prepareStage: Prepare | null = null;
 export const registerStage = (f: Prepare | null) => { prepareStage = f; };
@@ -12,7 +12,7 @@ const live = new Set<Animation>();
 export function skip() { if (running) { skipping = true; for (const a of live) a.finish(); } }
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Plays the stamping moment for a photo. Resolves false when it was skipped. `from` is where a hand let go of the stamper. */
+/** Plays the stamping moment for a photo. Resolves false when it was skipped. `from` is where a hand let go of the puncher. */
 export async function playStage(photoId: string, ms: number, from?: string): Promise<boolean> {
   if (running) await running;
   const parts = document.hidden ? null : await prepareStage?.(photoId);
@@ -22,15 +22,17 @@ export async function playStage(photoId: string, ms: number, from?: string): Pro
   return running;
 }
 
+/** The lever, hinged above the window. Open, it leans back over the hinge and leaves the window clear. */
+const lever = (deg: number) => `perspective(1500px) rotateX(${deg}deg)`, OPEN = 118;
 /**
- * The punch lines up over the whole picture, presses through it, and lifts away.
+ * The puncher clamps over the whole picture, its lever snaps down and springs back, and it lifts away.
  * The stamp then pops out of the hole it left, and the rest of the picture drops off the counter.
  */
-async function ceremony({ box, scene, print, die, tool, stamp, rest, punch, width: w, height: h }: StageParts, ms: number, from?: string) {
-  const tidy = () => { stamp.style.visibility = stamp.style.filter = ''; stamp.classList.remove('popping'); scene.hidden = tool.hidden = true; };
+async function ceremony({ box, scene, print, punch, lever: arm, stamp, rest, cut, reach, width: w, height: h }: StageParts, ms: number, from?: string) {
+  const tidy = () => { stamp.style.visibility = stamp.style.filter = punch.style.visibility = ''; stamp.classList.remove('popping'); scene.hidden = true; };
   if (still()) { tidy(); sound('thump'); return; }
-  ms /= 1.21;   // the steps below add up to 1.21, so that `ms` is the whole length
-  scene.hidden = false; tool.hidden = !from; stamp.style.visibility = 'hidden';
+  ms /= 1.28;   // the steps below add up to 1.28, so that `ms` is the whole length
+  scene.hidden = false; punch.style.visibility = ''; stamp.style.visibility = 'hidden';
   const all: Animation[] = [];
   const run = (el: Element, k: Keyframe[], share: number, easing = 'ease-out', delay = 0, fill: FillMode = 'both') => {
     const a = el.animate(k, { duration: Math.max(1, ms * share), delay: ms * delay, easing, fill });
@@ -40,31 +42,34 @@ async function ceremony({ box, scene, print, die, tool, stamp, rest, punch, widt
   const step = async (a: Animation) => { if (skipping) a.finish(); await a.finished.catch(() => {}); };
   try {
     run(stamp, [{ transform: rest }, { transform: rest }], 0.001);
-    if (!from) {
+    run(arm, [{ transform: lever(OPEN) }, { transform: lever(OPEN) }], 0.001);
+    // Moves are lined up with delays and awaited only three times: each wait costs a frame or more, which adds up over ten photos.
+    const then = (a: Animation, f: () => void) => { a.finished.then(() => { if (!skipping) f(); }).catch(() => {}); };
+    let place: Animation;
+    if (from) place = run(punch, [{ transform: from }, { transform: 'translateY(-14px) rotate(-1.5deg) scale(1.05)', offset: 0.75, easing: 'ease-in' }, { transform: 'none' }], 0.24);
+    else {
       run(print, [{ transform: 'translateY(30px) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 0.13);
       // Comes in high, stops a little off, then nudges square with the picture.
-      await step(run(die, [
-        { transform: 'translate(6%,-135%) rotate(-7deg) scale(1.08)', easing: 'cubic-bezier(.2,.7,.3,1)' },
-        { transform: 'translate(3%,-5%) rotate(-2.5deg) scale(1.05)', offset: 0.62, easing: 'ease-in-out' },
+      place = run(punch, [
+        { transform: `translate(6%,${-reach}px) rotate(-7deg) scale(1.08)`, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        { transform: 'translate(4%,-6%) rotate(-2.5deg) scale(1.05)', offset: 0.62, easing: 'ease-in-out' },
         { transform: 'translate(0,-1%) scale(1.03)', offset: 0.86, easing: 'ease-in' },
         { transform: 'none' },
-      ], 0.26, 'linear', 0.07));
-      if (!skipping) sound('stick');
+      ], 0.26, 'linear', 0.07);
     }
-    tool.hidden = false;
-    await step(run(tool, from
-      ? [{ transform: from }, { transform: 'translateY(-22%) scale(1.06)', offset: 0.6, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none' }]
-      : [{ transform: 'translateY(-150%) scale(1.14)' }, { transform: 'translateY(-30%) scale(1.08)', offset: 0.55, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none' }], 0.18));
-    sound('thump'); navigator.vibrate?.(18);
-    // The press hides the window, so the picture can be cut and the finished stamp put in the hole unseen.
-    punch(); stamp.style.visibility = ''; stamp.style.filter = 'none';
+    then(place, () => sound('stick'));
+    // The lever is taken up slowly, then snaps shut.
+    await step(run(arm, [{ transform: lever(OPEN) }, { transform: lever(84), offset: 0.55, easing: 'cubic-bezier(.7,0,1,.7)' }, { transform: lever(0) }], 0.2, 'ease-in-out', from ? 0.24 : 0.33));
+    sound('thump'); navigator.vibrate?.([14, 30, 10]);
+    // The closed lever hides the window, so the picture can be cut and the finished stamp put in the hole unseen.
+    cut(); stamp.style.visibility = ''; stamp.style.filter = 'none';
     run(box, [{ transform: 'none' }, { transform: 'translateY(6px) scale(.985)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], 0.12, 'ease-out', 0, 'none');
-    await step(run(tool, [{ transform: 'none' }, { transform: 'scale(.975,.95)' }, { transform: 'none' }], 0.1));
-    if (!skipping) sound('peel');
-    const lift = (y: string) => [{ transform: 'none', opacity: 1 }, { transform: `translateY(${y}) rotate(4deg)`, opacity: 1, offset: 0.95 }, { transform: `translateY(${y}) rotate(4deg)`, opacity: 0 }];
-    const away = `${-1.35 * die.offsetHeight}px`;
-    run(tool, lift(away), 0.17, 'cubic-bezier(.5,0,.8,.6)');
-    await step(run(die, lift(away), 0.17, 'cubic-bezier(.5,0,.8,.6)', 0.02));
+    run(punch, [{ transform: 'none' }, { transform: 'scale(.97)' }, { transform: 'none' }], 0.09);
+    // The spring throws the lever open again, and the puncher lifts away.
+    const open = run(arm, [{ transform: lever(0), easing: 'cubic-bezier(.3,.6,.4,1)' }, { transform: lever(OPEN + 12), offset: 0.7, easing: 'ease-in-out' }, { transform: lever(OPEN) }], 0.14, 'linear', 0.09);
+    then(open, () => sound('peel'));
+    await step(run(punch, [{ transform: 'none' }, { transform: `translateY(${-reach}px) rotate(4deg)` }], 0.17, 'cubic-bezier(.5,0,.8,.6)', 0.23, 'forwards'));
+    punch.style.visibility = 'hidden';
     // One beat with the stamp still sitting in the picture, then out it comes.
     stamp.style.filter = ''; stamp.classList.add('popping');
     const pop = run(stamp, [

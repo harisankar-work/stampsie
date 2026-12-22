@@ -24,7 +24,7 @@ export function punchLayout(look: Look, crop: Crop, photo: Size, w: number, h: n
   }
   l -= pad; r += pad; t -= pad; d += pad;
   const xs = [l, r, l, r].map((u, i) => cx + u * cs - (i < 2 ? t : d) * sn), ys = [l, r, l, r].map((u, i) => cy + u * sn + (i < 2 ? t : d) * cs);
-  const x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
+  const x = Math.min(...xs) - pad, y = Math.min(Math.min(...ys) - pad, -S * 0.27);   // room for the hinge above the window
   return { paper: { x: l, y: t, w: r - l, h: d - t, cx, cy, angle }, body: { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y } };
 }
 
@@ -39,19 +39,27 @@ export function drawPrint(x: Ctx, { paper: p }: PunchLayout, look: Look, crop: C
 export function cutHole(x: Ctx, look: Look, w: number, h: number, q: number) {
   x.save(); x.globalCompositeOperation = 'destination-out'; x.drawImage(edgeMask(look.edge, Math.round(w * q), Math.round(h * q)), 0, 0, w, h); x.restore();
 }
-/** The body of the punch: a wooden plate over the whole print, with a brass die in the shape of the stamp. */
+/** The body of the puncher: an enamelled plate over the whole print, a steel die in the shape of the stamp, and the hinge for the lever. */
 export function drawDie(x: Ctx, { body: b }: PunchLayout, look: Look, w: number, h: number, q: number) {
-  const S = Math.min(w, h), oval = look.edge === 'round', plate = () => { x.beginPath(); x.roundRect(b.x, b.y, b.w, b.h, S * 0.06); };
-  const ring = (k: number) => { x.beginPath(); if (oval) x.ellipse(w / 2, h / 2, w / 2 + k, h / 2 + k, 0, 0, 7); else x.roundRect(-k, -k, w + 2 * k, h + 2 * k, k * 0.7); };
-  const wood = x.createLinearGradient(0, b.y, 0, b.y + b.h), brass = x.createLinearGradient(0, 0, w, h);
-  wood.addColorStop(0, '#8a4a20'); wood.addColorStop(0.5, '#6b3414'); wood.addColorStop(1, '#4a210c');
-  for (const [i, c] of ['#9a6a10', '#ffe59a', '#c9962c', '#fff0b8', '#8a5b0c'].entries()) brass.addColorStop(i / 4, c);
-  plate(); x.fillStyle = wood; x.fill();
-  x.save(); plate(); x.clip(); x.strokeStyle = '#2a100433'; x.lineWidth = S * 0.008;
-  for (let i = 1; i < 14; i++) { const y = b.y + (b.h * i) / 14; x.beginPath(); x.moveTo(b.x, y); x.bezierCurveTo(b.x + b.w * 0.3, y + S * 0.03, b.x + b.w * 0.6, y - S * 0.03, b.x + b.w, y); x.stroke(); }
-  x.restore();
-  plate(); x.strokeStyle = '#d99a5699'; x.lineWidth = S * 0.012; x.stroke();
-  const e = S * 0.045;
-  ring(e); x.fillStyle = brass; x.fill(); x.strokeStyle = '#3d1c0a'; x.lineWidth = S * 0.008; x.stroke();
+  const S = Math.min(w, h), oval = look.edge === 'round', e = S * 0.05;
+  const plate = (k: number) => { x.beginPath(); x.roundRect(b.x + k, b.y + k, b.w - 2 * k, b.h - 2 * k, S * 0.09 - k); };
+  const ring = (k: number) => { x.beginPath(); if (oval) x.ellipse(w / 2, h / 2, w / 2 + k, h / 2 + k, 0, 0, 7); else x.roundRect(-k, -k, w + 2 * k, h + 2 * k, k * 0.6); };
+  const ramp = (x0: number, y0: number, x1: number, y1: number, colours: string[]) => { const g = x.createLinearGradient(x0, y0, x1, y1); colours.forEach((c, i) => g.addColorStop(i / (colours.length - 1), c)); return g; };
+  const steel = ['#7d8790', '#f4f7f9', '#aab3ba', '#ffffff', '#87919a'];
+  plate(0); x.fillStyle = '#07383d'; x.fill();
+  plate(S * 0.012); x.fillStyle = ramp(0, b.y, 0, b.y + b.h, ['#2a9aa3', '#0f727b', '#0a565d']); x.fill();
+  plate(S * 0.03); x.strokeStyle = '#ffffff40'; x.lineWidth = S * 0.006; x.stroke();
+  const r = S * 0.022;
+  for (const cx of [b.x + S * 0.07, b.x + b.w - S * 0.07]) for (const cy of [b.y + S * 0.07, b.y + b.h - S * 0.07]) {
+    x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = ramp(cx - r, cy - r, cx + r, cy + r, ['#fff', '#7d8790']); x.fill();
+    x.beginPath(); x.moveTo(cx - r * 0.6, cy + r * 0.4); x.lineTo(cx + r * 0.6, cy - r * 0.4); x.strokeStyle = '#3a4349'; x.lineWidth = r * 0.3; x.stroke();
+  }
+  // The hinge: a steel pin between two lugs.
+  const y = -S * 0.15, t = S * 0.055;
+  x.fillStyle = ramp(0, y - t, 0, y + t, ['#5d666d', '#fff', '#8b959d', '#4b545a']);
+  x.beginPath(); x.roundRect(w * 0.06, y - t * 0.6, w * 0.88, t * 1.2, t * 0.6); x.fill();
+  for (const cx of [w * 0.05, w * 0.95]) { x.beginPath(); x.roundRect(cx - S * 0.045, y - t * 1.35, S * 0.09, t * 2.7, S * 0.02); x.fillStyle = '#07383d'; x.fill(); x.beginPath(); x.arc(cx, y, t * 0.5, 0, 7); x.fillStyle = '#e8edf0'; x.fill(); }
+  ring(e); x.fillStyle = ramp(0, 0, w, h, steel); x.fill(); x.strokeStyle = '#063036'; x.lineWidth = S * 0.01; x.stroke();
+  ring(e * 0.45); x.strokeStyle = '#5d666d88'; x.lineWidth = S * 0.004; x.stroke();
   cutHole(x, look, w, h, q);
 }
