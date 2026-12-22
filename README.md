@@ -1,16 +1,187 @@
 # Daakbook
 
-Turn photos into postage stamps, stick them on a slambook page or keep them as a collection, and save them in HD. Photos stay on your device.
+Turn photos into postage stamps, stick them on a slambook page or keep them as a collection, and save them in HD, 4K or larger. Everything happens in the browser: photos never leave the device.
 
-    npm install
-    npm run dev
+**Open it: https://daakbook.vercel.app** (the app itself is at [/app/](https://daakbook.vercel.app/app/)). No account and nothing to install.
 
-`npm run check` runs types, lint and unit tests. `npm run e2e` runs the browser tests. `npm run build` writes the site to `dist/`, which any static host can serve from the top of its address: the landing page at `/` and the app at `/app/`. `node tools/standalone.mjs` packs the build into one HTML file.
+![The landing page in light mode: a red stamp puncher over a book of stamps](docs/landing-light.png)
 
-The full specification is in [DAAKBOOK.md](DAAKBOOK.md).
+![A slambook page in the app, in dark mode, with six stamps taped to ruled paper](docs/slambook-dark.png)
 
-## Credits
+The name is not final. To change it, see [Changing the name](#changing-the-name).
+
+## Contents
+
+- [What it does](#what-it-does)
+- [How to use it](#how-to-use-it)
+- [Privacy](#privacy)
+- [Run it on your computer](#run-it-on-your-computer)
+- [How it is built](#how-it-is-built)
+- [Tests](#tests)
+- [Putting it online](#putting-it-online)
+- [What is not tested yet](#what-is-not-tested-yet)
+- [Credits and licences](#credits-and-licences)
+
+## What it does
+
+**Punch stamps.** Add one photo and it waits under an open puncher until you line it up and press Punch. Add several and they are punched for you, one after another.
+
+| Choice | Options |
+|---|---|
+| Edge | Perforated, Fine teeth, Scalloped, Straight cut, Oval |
+| Layout | Classic, Full picture, Heritage, Air mail, Modern |
+| Print style | Original, Faded print, Black & white, One ink, Engraved, Halftone |
+| Colour | 8 inks, 6 papers, and sliders for light, contrast, colour and sharpness |
+| Words | Name, number, caption and postmark. Each is optional and off at first. Type them straight onto the stamp |
+
+**Crop at any time.** Move, zoom up to 4x, straighten, turn and flip. The original photo is always kept, so a tight crop can be undone later.
+
+| Shape | Size at HD, in pixels |
+|---|---|
+| Portrait 4:5 (the default) | 1080 x 1350 |
+| Portrait 3:4 | 1080 x 1440 |
+| Square, Profile circle | 1080 x 1080 |
+| Landscape | 1080 x 566 |
+| Story / Reel | 1080 x 1920 |
+| Reel cover | 1080 x 1682 |
+| Uncropped | 1080 wide, in the photo's own shape |
+
+**Fix small or blurry photos.** Upscale 2x or 4x, or use "Fix a blurry photo". It runs on the device, shows a before and after, and can go back to the original. Where the device is too slow for it, a simpler resize and sharpen is used and the app says so.
+
+**Fill a slambook page.** Six papers (Ruled notebook, Pink diary, Kraft album, Graph paper, Night album, Inland letter), washi tape or photo corners, handwriting and eight stickers. Move, resize and tilt anything, or press Shuffle.
+
+**Build a collection.** Show the stamps as a stock book, an album page, a mint sheet or a plain wall.
+
+**Save or share.** Download one stamp, all of them in a ZIP, the slambook page or the collection.
+
+- Sizes: HD (1080 wide), 2K (1440), 4K (2160), or Max, the largest the device can make
+- Files: PNG, JPG or WebP. The exact size is shown first
+- Single stamps can have a clear or coloured background
+- "Just the stamps" leaves out all words for that download only
+
+**And the rest.** Light and dark mode, undo (at least 50 steps), sounds that can be turned off, full keyboard use, and calmer motion for people who ask their device for it.
+
+## How to use it
+
+1. Open the app. It starts with drawn sample photos to try; your first photo replaces them.
+2. Press **Add photos**, drop photos on the page, or paste one.
+3. Drag the photo until it sits right, then press **Punch**.
+4. Change the edge, layout, print style or words, if you want to.
+5. Go to **Slambook** or **Collection** to put the stamps on a page.
+6. Press **Download**, pick a size and a file type, and save.
+
+JPG, PNG and WebP work. HEIC works only where the browser can open it.
+
+### Keys
+
+| Where | Key | Does |
+|---|---|---|
+| Anywhere | Ctrl or Cmd + Z | Undo |
+| Puncher and Crop | Arrow keys | Move the photo |
+| Puncher and Crop | + and - | Zoom |
+| Slambook, with an item chosen | Arrow keys | Move it |
+| Slambook, with an item chosen | Delete or Backspace | Take it off the page |
+| Slambook, with an item chosen | Escape | Let go of it |
+
+## Privacy
+
+- Photos are opened, drawn and saved inside the browser. There is no upload and no server code.
+- There are no analytics, no accounts and no fonts loaded from other sites.
+- A strict security policy (`csp.json`) lets the page connect only to its own address.
+- Location and other camera details in a photo are not copied into the saved picture.
+- Work is kept in this browser's own storage. Clearing browser data removes it, so download anything you want to keep.
+
+The host, Vercel, still sees ordinary web requests for the page itself, as any host does.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open the address it prints. The landing page is at `/` and the app is at `/app/`.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts a local server that updates as you edit |
+| `npm run check` | Checks types and code style, and runs the unit tests |
+| `npm run e2e` | Runs the browser tests at phone and laptop sizes |
+| `npm run build` | Writes the finished site to `dist/` |
+| `npm run preview` | Serves `dist/` with the real security policy |
+| `node tools/standalone.mjs` | Packs the app, without the landing page, into one file, `dist/daakbook.html`. Run it after `npm run build` |
+
+## How it is built
+
+React, TypeScript, Vite and Zustand, with Canvas 2D for drawing, IndexedDB for saved work and TensorFlow.js for upscaling. The output is plain files; nothing runs on a server.
+
+```
+index.html          the landing page, at /
+app/index.html      the app, at /app/
+public/
+  theme.js          sets light or dark before the page is drawn
+  models/           the upscaling models
+src/
+  core/             drawing and maths: stamps, edges, crops, pages, export
+  upscale/          runs the models, with a plain fallback
+  state/            the document, undo, saving, browser history
+  motion/           the puncher, sounds, movement between views
+  ui/               the app's screens
+  welcome/          the landing page's script and styles
+tests/unit/         tests of the maths and the document
+tests/e2e/          tests in a real browser
+tools/              one-file build, model conversion
+```
+
+A few rules keep it sound:
+
+- Imports point one way: `ui` to `state` to `core`. `core` has no React.
+- The screen and the saved file are drawn by the same functions, so a download looks like what was on screen.
+- The original photo is never changed. Crops and styles are stored beside it as numbers.
+- TensorFlow.js is large, so it loads only when Upscale is opened.
+- Colours are set at the top of `src/style.css` (the app), `src/welcome/welcome.css` (the landing page) and `src/shared.css` (both).
+
+[DAAKBOOK.md](DAAKBOOK.md) is the full specification: requirements, architecture, design, plan and algorithms. [CLAUDE.md](CLAUDE.md) has the short working rules.
+
+### Changing the name
+
+Change it in `src/name.ts`, `index.html`, `app/index.html` and this file. The picture shown when a link is shared is `public/share.png`.
+
+## Tests
+
+`npm run check` runs the unit tests. `npm run e2e` builds the site and runs the browser tests in Chromium at 390 x 844 and 1280 x 800, under the real security policy. The first time, install the browser:
+
+```bash
+npx playwright install chromium
+```
+
+The browser tests reuse a server already running on port 4173, so rebuild first if you left one open. Test photos are drawn by the tests; no personal photos are kept here.
+
+## Putting it online
+
+The live site is on Vercel. Every push to `main` updates it. The main address is public; test versions from other branches need a Vercel login.
+
+Any static host works: run `npm run build` and serve `dist/` from the top of an address. Send the headers in `vercel.json` too. The security policy is written in both `vercel.json` and `csp.json`, and the two must match.
+
+Search engines are asked not to list the landing page, by the `robots` line in `index.html`. Remove that line when the site is ready to be found.
+
+## What is not tested yet
+
+- Real phones, and any browser other than Chromium
+- Screen readers
+- HEIC photos from a real camera
+
+## Credits and licences
 
 - Upscaling models: ESRGAN slim from [UpscalerJS](https://github.com/thekevinscott/UpscalerJS) by Kevin Scott, MIT licence (`public/models/LICENSE.txt`)
 - TensorFlow.js, Apache 2.0
-- Fonts through Fontsource: Yatra One, Mukta, Rozha One, Oswald, Caveat, Kalam and Gochi Hand (SIL Open Font Licence), and Manrope on the landing page (`src/welcome/fonts/LICENSE.txt`), Special Elite (Apache 2.0)
+- Fonts through Fontsource: Yatra One, Mukta, Rozha One, Oswald, Caveat, Kalam and Gochi Hand (SIL Open Font Licence), and Special Elite (Apache 2.0). Manrope on the landing page has its own licence file (`src/welcome/fonts/LICENSE.txt`)
+
+Daakbook's own code has no licence yet, so all rights are reserved.
+
+These stamps are keepsakes. They are not valid for postage.

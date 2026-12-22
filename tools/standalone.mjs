@@ -9,7 +9,7 @@ if (js.length !== 1) throw new Error('expected one script');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const models = Object.fromEntries(['slim-x2', 'slim-x4'].map((n) => [n, readFileSync(`public/models/${n}.json`, 'utf8')]));
 const shim = `const M=${JSON.stringify(models)},F=window.fetch;window.fetch=(u,o)=>{const m=/models\\/(slim-x[24])\\.json/.exec(String(u));return m?Promise.resolve(new Response(M[m[1]])):F(u,o)};`;
-const html = page.replace(/<script[^>]*src=[^>]*><\/script>/, '').replace(/<link[^>]*(stylesheet|icon)[^>]*>/g, '')
+const html = page.replace('<script src="/theme.js"></script>', () => `<script>${safe(readFileSync('public/theme.js', 'utf8'))}</script>`).replace(/<script[^>]*src=[^>]*><\/script>/g, '').replace(/<link[^>]*(stylesheet|icon)[^>]*>/g, '')
   .replace('</head>', () => `<style>${css.map(text).join('')}</style></head>`)
   .replace('</body>', () => `<script>${safe(shim)}</script><script type="module">${safe(text(js[0]))}</script></body>`);
 writeFileSync('dist/daakbook.html', html);
