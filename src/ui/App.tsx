@@ -4,7 +4,7 @@ import { setSound, soundOn } from '../motion/sound';
 import { fontsFor, importFiles, start } from '../state/actions';
 import { app, go, set, undo, useApp, type View } from '../state/store';
 import { Collection } from './Collection';
-import { CollectionControls, SlambookControls, StampControls } from './Controls';
+import { CollectionControls, PunchControls, SlambookControls, StampControls } from './Controls';
 import { CropDialog } from './CropDialog';
 import { DownloadDialog } from './DownloadDialog';
 import { Icon } from './kit';
@@ -16,7 +16,7 @@ import { Tray } from './Tray';
 const VIEWS: [View, string][] = [['stamps', 'Stamps'], ['slambook', 'Slambook'], ['collection', 'Collection']];
 
 export function App() {
-  const view = useApp((s) => s.view), dialog = useApp((s) => s.dialog), hasPhoto = useApp((s) => s.doc.photos.some((p) => p.id === s.selected)), [over, setOver] = useState(false);
+  const view = useApp((s) => s.view), lining = useApp((s) => s.view === 'stamps' && s.step === 'punch' && !s.importing), dialog = useApp((s) => s.dialog), hasPhoto = useApp((s) => s.doc.photos.some((p) => p.id === s.selected)), [over, setOver] = useState(false);
   useEffect(() => {
     void start();
     document.fonts.addEventListener('loadingdone', () => void fontsFor(), { once: true });
@@ -34,12 +34,12 @@ export function App() {
     return () => { for (const [n, f] of Object.entries(all)) removeEventListener(n, f as unknown as EventListener); };
   }, []);
   return (
-    <div className={`app ${view}`}>
+    <div className={`app ${view} ${lining ? 'lining' : ''}`}>
       <Header view={view} />
       <main>
         <h2 className="sr">{VIEWS.find(([v]) => v === view)![1]}</h2>
         <div className="counter">{view === 'stamps' ? <Stage /> : view === 'slambook' ? <Slambook /> : <Collection />}{view !== 'collection' && <Tray />}</div>
-        <aside className="controls" aria-label="Settings">{view === 'stamps' ? <StampControls /> : view === 'slambook' ? <SlambookControls /> : <CollectionControls />}</aside>
+        <aside className="controls" aria-label="Settings">{lining ? <PunchControls /> : view === 'stamps' ? <StampControls /> : view === 'slambook' ? <SlambookControls /> : <CollectionControls />}</aside>
       </main>
       <div className="bar"><Buttons /></div>
       <input id="picker" type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => { void importFiles(e.target.files ?? []); e.target.value = ''; }} />
@@ -54,8 +54,8 @@ function Buttons() {
   const busy = useApp((s) => !!s.importing || !s.ready);
   return (
     <>
-      <button type="button" className="gold" onClick={pickFiles}><Icon name="plus" />Add photos</button>
-      <button type="button" className="white" disabled={busy} onClick={() => set({ dialog: 'download' })}><Icon name="down" />Download</button>
+      <button type="button" className="white" onClick={pickFiles}><Icon name="plus" />Add photos</button>
+      <button type="button" className="gold" disabled={busy} onClick={() => set({ dialog: 'download' })}><Icon name="down" />Download</button>
     </>
   );
 }

@@ -20,7 +20,7 @@ export const start = () => (started ??= (async () => {
   let saved: Awaited<ReturnType<typeof loadDoc>> = null;
   try { saved = await loadDoc(); } catch { unsaved(); }
   const doc = saved?.doc ?? samplePhotos().reduce(addPhoto, emptyDoc());
-  set({ doc, selected: doc.photos[0]?.id ?? null });
+  set({ doc, selected: doc.photos[0]?.id ?? null, step: saved?.doc.photos.length ? 'finish' : 'punch' });
   history.reset(doc);
   const load = async (key: string, blob: Blob) => { try { addMedia(key, await prepare(blob)); redraw(); } catch { /* the photo stays blank; its blob is kept */ } };
   if (saved) for (const [key, blob] of saved.blobs) await load(key, blob);
@@ -80,14 +80,15 @@ async function run(files: File[]) {
     }
   };
   void work(); void work();
-  const each = total === 1 ? 2800 : Math.max(450, Math.min(1500, 4500 / total));
+  const each = Math.max(450, Math.min(1500, 4500 / total));
   let shown = 0, skipped = false;
   for (const [i, r] of ready.entries()) {
     const got = await r;
     if (got) {
       edit((d) => addPhoto(d, got.photo));
-      set({ selected: got.photo.id, view: 'stamps', item: null });
-      if (!skipped && (total <= 10 || shown < 8)) { await pause(0); skipped = !(await playStage(got.photo.id, each)); }
+      // One photo waits under the puncher to be lined up. Several are punched at once, and can each be lined up again later.
+      set({ selected: got.photo.id, view: 'stamps', step: total === 1 ? 'punch' : 'finish', item: null });
+      if (total > 1 && !skipped && (total <= 10 || shown < 8)) { await pause(0); skipped = !(await playStage(got.photo.id, each)); }
       shown++;
     }
     set({ importing: { done: i + 1, total } });

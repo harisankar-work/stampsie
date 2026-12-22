@@ -23,7 +23,9 @@ const pick = async (page: Page, name: string | RegExp) => {
   await radio.evaluate((e) => new Promise<void>((done) => { let last = NaN, same = 0; const look = () => { const y = e.getBoundingClientRect().y; same = y === last ? same + 1 : 0; last = y; if (same > 2) done(); else requestAnimationFrame(look); }; look(); }));
   await radio.check({ force: true });
 };
-const settled = async (page: Page, n: number) => { await expect(thumbs(page)).toHaveCount(n, { timeout: 15_000 }); await expect(button(page, 'Download')).toBeEnabled(); };
+/** One new photo waits under the puncher. Press it, to get to the finished stamp and its settings. */
+const punch = async (page: Page) => { await page.getByRole('button', { name: 'Punch', exact: true }).click(); await expect(page.locator('.tool', { hasText: 'Punch again' })).toBeVisible(); };
+const settled = async (page: Page, n: number) => { await expect(thumbs(page)).toHaveCount(n, { timeout: 15_000 }); await expect(button(page, 'Download')).toBeEnabled(); if (await page.locator('.lining .press').count()) await punch(page); };
 async function download(page: Page) {
   const wait = page.waitForEvent('download');
   await page.locator('dialog').getByRole('button', { name: 'Download' }).click();
@@ -203,7 +205,8 @@ test('works and says so when storage is blocked (SAV-4)', async ({ page, browser
 test('the puncher covers the whole picture, the stamp pops out, and ten photos stay under about 6 seconds (ANI-1, ANI-3)', async ({ page, browser }, info) => {
   const a = await photo(browser, 'z.jpg', 1600, 900);
   await open(page, false); await page.waitForTimeout(500);
-  await add(page, [a]);
+  await add(page, [a]); await expect(thumbs(page)).toHaveCount(1); await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Punch', exact: true }).click();
   const tool = page.locator('.lever'), stamp = page.locator('.card .stamp');
   await expect(tool).toBeVisible();
   // Hold the lever at the bite. The puncher must cover the print, and the lever must cover the stamp, or the swap shows.
@@ -222,15 +225,29 @@ test('the puncher covers the whole picture, the stamp pops out, and ten photos s
   expect(Date.now() - t0).toBeLessThan(9000);   // room for a slow test machine
 });
 
-test('the puncher can be picked up and pressed through the picture', async ({ page }) => {
-  await open(page, false); await page.waitForTimeout(900);
-  const hand = page.locator('.hand'), h = (await hand.boundingBox())!, c = (await page.locator('.card').boundingBox())!;
-  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
-  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 8 });
-  await expect(page.locator('.print')).toBeVisible();
-  await page.mouse.up();
-  await expect(page.locator('.lever')).toBeVisible(); await expect(page.locator('.scene')).toBeHidden();
-  await expect(page.locator('.card .stamp')).toBeVisible(); await expect(hand).toBeVisible();
+test('a photo is lined up under the puncher by finger, wheel, key and button, then punched (CROP-7)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'l.jpg', 1600, 900)]); await expect(thumbs(page)).toHaveCount(1);
+  const grab = page.locator('.grab'), print = () => page.locator('.print').evaluate((c) => { const k = c as HTMLCanvasElement; let sum = 0; for (const v of k.getContext('2d')!.getImageData(0, 0, k.width, k.height).data) sum = (sum * 31 + v) | 0; return `${k.style.left} ${k.width} ${sum}`; });
+  const seen = [await print()], b = (await grab.boundingBox())!, next = async () => { await expect.poll(print).not.toBe(seen.at(-1)); seen.push(await print()); };
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + 30, b.y + b.height / 2, { steps: 4 });
+  await next(); await page.mouse.up(); await next();
+  await grab.focus(); await page.keyboard.press('ArrowLeft'); await next();
+  await page.getByRole('button', { name: 'Zoom in' }).click(); await next();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.wheel(0, -200); await next();
+  await pick(page, 'Oval');
+  await punch(page);
+  await expect(page.locator('.card .stamp')).toBeVisible(); await expect(page.locator('.scene')).toBeHidden(); await expect(page.getByRole('radio', { name: 'Oval' })).toBeChecked();
+  await page.locator('.tool', { hasText: 'Crop' }).click(); expect(Number(await page.getByRole('slider', { name: 'Zoom' }).inputValue())).toBeGreaterThan(1.2); await page.keyboard.press('Escape');
+  await page.locator('.tool', { hasText: 'Punch again' }).click(); await expect(page.getByRole('button', { name: 'Punch', exact: true })).toBeVisible(); await expect(grab).toBeVisible();
+});
+
+test('choosing another photo or pressing again during a punch is never blocked', async ({ page }) => {
+  await open(page, false); await page.waitForTimeout(600);
+  const press = page.getByRole('button', { name: 'Punch', exact: true });
+  await press.click(); await page.waitForTimeout(200); await thumbs(page).nth(2).click();
+  await expect(thumbs(page).nth(2)).toHaveAttribute('aria-current', 'true'); await expect(page.locator('.bench .grab')).toBeVisible();
+  await press.click(); await page.waitForTimeout(200); await press.click();
+  await expect(page.locator('.tool', { hasText: 'Punch again' })).toBeVisible({ timeout: 1000 });
 });
 
 test('a view change never blocks a press', async ({ page }) => {
@@ -239,7 +256,7 @@ test('a view change never blocks a press', async ({ page }) => {
   await page.waitForTimeout(80);
   expect(await page.evaluate(() => document.querySelector('.gliding') !== null && document.elementFromPoint(innerWidth / 2, 30)?.closest('header') !== null)).toBe(true);
   await button(page, 'Slambook').click(); await button(page, 'Stamps').click();
-  await expect(page.locator('.gliding')).toHaveCount(0); await expect(page.locator('.hand')).toBeVisible();
+  await expect(page.locator('.gliding')).toHaveCount(0); await expect(page.locator('.grab')).toBeVisible();
 });
 
 test('every layout, edge and print style draws, and outside the edge is clear (STY-1 to STY-3)', async ({ page, browser }) => {
@@ -264,12 +281,19 @@ test('nothing scrolls sideways at 360 px, and a wheel or finger on empty paper s
   expect(await page.locator('.page').evaluate((e) => getComputedStyle(e).touchAction)).toBe('auto');
 });
 
+test('Punch and Download stay on the screen on a small phone and a narrow laptop', async ({ page }) => {
+  for (const [width, height] of [[375, 667], [900, 700]] as const) {
+    await page.setViewportSize({ width, height }); await open(page); await expect(thumbs(page)).toHaveCount(6);
+    for (const name of ['Punch', 'Download']) await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('controls are at least 44 px and TensorFlow.js is not loaded at first', async ({ page }) => {
   const js: string[] = []; page.on('response', (r) => { if (r.url().endsWith('.js')) js.push(r.url()); });
   await open(page); await expect(thumbs(page)).toHaveCount(6); await page.waitForTimeout(300);
   expect(js).toHaveLength(1);
-  for (const v of ['Stamps', 'Slambook', 'Collection']) {
-    await button(page, v).click();
+  for (const v of ['Stamps', 'finish', 'Slambook', 'Collection']) {
+    await (v === 'finish' ? punch(page) : button(page, v).click());
     const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, .choice, .swatch, .toggle, input[type=range], input[type=text]')].filter((e) => e.offsetParent && !e.closest('.cell')).map((e) => ({ n: e.className + e.textContent, w: e.offsetWidth, h: e.offsetHeight })).filter((b) => b.w < 44 || b.h < 44));
     expect(small).toEqual([]);
   }

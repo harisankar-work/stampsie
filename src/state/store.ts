@@ -6,6 +6,8 @@ import { emptyDoc, patchPhoto } from './doc';
 import { History } from './history';
 
 export type View = 'stamps' | 'slambook' | 'collection';
+/** Making a stamp has two steps: line the photo up under the puncher, then finish the stamp that came out. */
+export type Step = 'punch' | 'finish';
 export type Tab = 'crop' | 'design' | 'words' | 'print' | 'upscale';
 export interface Progress { photoId: string; name: string; share: number; left: number | null; index: number; total: number }
 
@@ -14,7 +16,7 @@ interface App {
   doc: Doc;
   ready: boolean;
   mediaTick: number;          // goes up when previews or fonts arrive, so pictures are drawn again
-  view: View; tab: Tab;
+  view: View; step: Step; tab: Tab;
   selected: string | null; item: string | null;
   dialog: 'crop' | 'download' | null;
   importing: { done: number; total: number } | null;
@@ -23,7 +25,7 @@ interface App {
   message: { text: string; id: number } | null;
 }
 export const useApp = create<App>(() => ({
-  doc: emptyDoc(), ready: false, mediaTick: 0, view: 'stamps', tab: 'design', selected: null, item: null, dialog: null,
+  doc: emptyDoc(), ready: false, mediaTick: 0, view: 'stamps', step: 'punch', tab: 'design', selected: null, item: null, dialog: null,
   importing: null, upscaling: null, canUndo: false, unsaved: false, message: null,
 }));
 export const app = () => useApp.getState();
@@ -57,6 +59,11 @@ export function setLook(change: Partial<Look>) {
 }
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Goes to the puncher or to the finished stamp, and lets the stamp glide to its new place. */
+export function goStep(step: Step) {
+  const swap = () => flushSync(() => set({ step }));
+  if (calm() || document.hidden) swap(); else glide(swap);
+}
 /** Changes view and lets each stamp glide to its place in the next one. */
 export function go(view: View) {
   if (view === app().view) return;

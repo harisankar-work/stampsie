@@ -37,6 +37,17 @@ export function StampControls() {
     </>
   );
 }
+/** Beside the puncher: which die to put in it. */
+export function PunchControls() {
+  const photo = useApp(current);
+  if (!photo) return null;
+  return (
+    <div className="panel dies">
+      <Group title="Choose an edge"><LookCards p={photo} field="edge" options={EDGES} label="Edge" /></Group>
+      <button type="button" className="quiet" onClick={() => openCrop(photo.id)}><Icon name="crop" />Shape and turn</button>
+    </div>
+  );
+}
 function CropTab({ p }: { p: Photo }) {
   return (
     <>

@@ -147,7 +147,7 @@ Cut any of these if they get in the way: postmark, stickers, engraved and halfto
 
 ### Reading to confirm
 
-The stamper could also be something the person **drags onto the photo themselves**. The automatic version was chosen because it needs no extra step for ten photos. Both now exist: the automatic version plays on import, and a small puncher waiting on the stage can be dragged onto the photo.
+The stamper could also be something the person **drags onto the photo themselves**. The automatic version was chosen because it needs no extra step for ten photos. Both now exist: the automatic version plays when several photos are added, and one new photo waits under the puncher, where the person moves the photo and presses Punch.
 
 ### For later
 
@@ -205,6 +205,7 @@ Priority: **M** = must have, **S** = should have.
 | CROP-3 | M | Recrop at any time from Stamps, Slambook and Collection, always from the full original | Crop tight, reopen, and the full photo is still there |
 | CROP-4 | M | Cancel restores the previous crop and format; Done applies it | Escape behaves as Cancel |
 | CROP-5 | M | Crop window shows the area outside the frame dimmed, with a thirds grid | Seen in a screenshot |
+| CROP-7 | M | On the punch step the photo can be moved and zoomed in the puncher's window by finger, wheel, keys and buttons | A drag is one undo step, and the stamp shows what the window showed |
 
 | Format | Ratio (w:h) | HD size, px |
 |---|---|---|
@@ -249,10 +250,10 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 
 | ID | Pri | Requirement | Accept when |
 |---|---|---|---|
-| ANI-1 | M | On import, the whole picture lands, a postage stamp puncher clamps over all of it and punches through, and the stamp pops out of the hole | Matches Part 5 |
+| ANI-1 | M | One new photo waits under the open puncher to be lined up, and is punched by the Punch button. Several photos are punched by themselves: each lands whole, the puncher clamps over it and punches through. Either way the stamp pops out of the hole | Matches Part 5 |
 | ANI-2 | M | Thump on impact, peel on lift; a sound switch that is remembered | No audio files, no autoplay errors |
 | ANI-3 | M | Many photos speed up; tap to skip | 10 photos take no more than about 6 seconds |
-| ANI-4 | S | "Stamp it" replays it; Crop > Done plays a short version | |
+| ANI-4 | S | "Punch again" goes back to the puncher; Crop > Done plays a short version | |
 | ANI-5 | M | Reduced motion shows the stamp at once | |
 
 #### Slambook
@@ -542,7 +543,9 @@ Resize to 1000 px, take the variance of the Laplacian on grey values. Below 60 =
 
 ### Idea
 
-An Indian inland letter: dusty blue postal paper, everything on it printed in one blue-black ink. The stamp is always the brightest thing on screen. Red is kept for the stamp puncher, like the post box on the street, and for keyboard focus.
+A work bench with one tool on it. The bench is pale grey-green, everything on it is printed in one green-black ink, and the big red stamp puncher is what people remember. Red is kept for the puncher, its Punch button, the photo it holds and keyboard focus.
+
+Before this the app was an inland letter in dusty blue paper and blue-black ink.
 
 The first build had a post-box red counter with gold and white buttons and a pink-tinted panel. It was dropped: the red fought with the stamps and the whole looked like a template.
 
@@ -550,15 +553,18 @@ The first build had a post-box red counter with gold and white buttons and a pin
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| paper | #b2cdd3 | #2b4257 | Header, stage, selected cards |
-| fold | #a1bfc7 | #233749 | Tools and tray |
-| bg | #f5f8f7 | #15212f | Panels, phone action bar |
-| ink | #1b2a4d | #dfeaed | Text, main buttons, everything selected |
-| on | #f5f8f7 | #15212f | Text on ink |
-| mute | #54617b | #9fb2be | Notes |
-| line | #c3d0d5 | #3a4f62 | Borders |
-| soft | #e3ecee | #22323f | Resting cards |
-| red | #c3271d | #ff7a6b | Keyboard focus. The puncher is painted in #c3271d in both |
+| paper, fold, bg | #e6ebe6 | #18211f | The bench: one flat colour behind everything |
+| ink | #1d2b28 | #e2e9e4 | Text, main buttons, everything selected |
+| on | #f4f7f4 | #18211f | Text on ink |
+| mute | #4c5b56 | #a5b4ad | Notes |
+| line | #b7c4bc | #41524d | Borders |
+| soft | #d9e1da | #25312e | Resting cards |
+| pick | #c9d4cd | #374843 | Selected cards |
+| field | #f4f7f4 | #25312e | Text fields |
+| enamel | #c3271d | #c3271d | The puncher, the Punch button, the photo in the puncher |
+| red | #c3271d | #ff7a6b | Keyboard focus |
+
+These sit in `src/style.css`, over the older ones in `src/shared.css`.
 
 Selected means filled or underlined with ink, never a new colour. Corners are 4 px, like cut paper; dialogs 8 px. Check contrast before changing any of these. Ink, paper, page and tape colours for stamps are in Part 8.
 
@@ -566,8 +572,8 @@ Selected means filled or underlined with ink, never a new colour. Corners are 4 
 
 | Use | Font |
 |---|---|
-| App name and headings | Yatra One |
-| Interface | Mukta 400, 500, 600, 700 |
+| App name | Yatra One |
+| Interface and headings | Manrope, with Mukta for Indian scripts |
 | Stamps | Rozha One, Yatra One, Oswald, Special Elite, Caveat, Kalam, Gochi Hand |
 
 Interface text is 16 px, notes 14 px. Inputs stay at 16 px or iOS zooms in.
@@ -578,13 +584,14 @@ Six flat, drawn scenes, made as SVG so no photo rights are involved: beach sunse
 
 ### Layout
 
-**Phone (under 900 px).** Header with name, sound, undo. Three tabs. Blue stage with the stamp, tools and tray. Controls below. Fixed bottom bar with Add photos and Download, above the safe area.
+**Phone (under 900 px).** Header with name, sound, undo. Three tabs. Stage with the puncher or the stamp, then the photos and the Punch button, or the tools and the stamps. Choices below. Fixed bottom bar with Add photos and Download, above the safe area.
 
-**Laptop (900 px and up).** Everything in one header. Stage on the left stays in view; controls scroll on the right.
+**Laptop (900 px and up).** Everything in one header. On Stamps: photos on the left, the puncher or the stamp in the middle, choices on the right. On the other views the stage is on the left and controls scroll on the right.
 
 | View | Stage | Controls |
 |---|---|---|
-| Stamps | Stamp, Crop, Stamp it, Earlier, Later, Duplicate, Remove, tray | Tabs: Crop, Design, Words, Print & colour, Upscale |
+| Stamps, punch step | The photo under the puncher, zoom out and in, Punch, photos as white-edged prints | Edge, Shape and turn |
+| Stamps, finish step | Stamp, Crop, Punch again, Earlier, Later, Duplicate, Remove, tray | Tabs: Crop, Design, Words, Print & colour, Upscale |
 | Slambook | Page, tools for the selected item, tray | Shuffle, Add writing, page, sticking, stickers, shape |
 | Collection | Collection | Show as, title, captions, per row, shape |
 
@@ -592,7 +599,7 @@ Crop and Download are dialogs that open from any view. They trap focus, close wi
 
 ### The stamping moment
 
-Full length about 2800 ms for one photo. Several photos: `4500 / count`, between 450 and 1500 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 1900 ms.
+The Punch button: 2200 ms, starting from step 3, because the photo is already under the puncher. While it waits, the puncher stands 3 degrees crooked and its lever is edge on, out of sight. Several photos: `4500 / count`, between 450 and 1500 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 1900 ms.
 
 | Order | What happens |
 |---|---|
@@ -602,7 +609,7 @@ Full length about 2800 ms for one photo. Several photos: `4500 / count`, between
 | 4 | The lever springs open, then the puncher lifts away. The stamp is still sitting in the picture |
 | 5 | The stamp pops up out of its hole, with a pop and paper dots, then grows to full size. The rest of the picture drops off the counter |
 
-The stamp's own picture lines up exactly with the print around it (`core/punch.ts`), crop, tilt and zoom included. The puncher must cover the whole print and the shut lever must cover the whole stamp, or the swap is visible. Animate only transform and opacity. A tap on the stage finishes it at once. Picking up the small puncher lays the whole picture out; letting go over it clamps the puncher on and carries on from step 3.
+The stamp's own picture lines up exactly with the print around it (`core/punch.ts`), crop, tilt and zoom included. The puncher must cover the whole print and the shut lever must cover the whole stamp, or the swap is visible. Animate only transform and opacity. A tap on the stage finishes it at once. On the Stamps screen the puncher reaches at most 0.75 of the stamp's short side past the stamp, so a photo zoomed in or pushed far to one side shows from under it.
 
 ### Other movement
 

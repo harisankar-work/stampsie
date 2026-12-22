@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { cropMath, drawCrop, panCrop, quarterTurn, zoomCrop } from '../core/crop';
 import { aspect, DEFAULT_CROP } from '../core/formats';
 import { boxPath, photoBox } from '../core/stamp';
@@ -8,6 +8,7 @@ import { patchPhoto } from '../state/doc';
 import { mediaOf } from '../state/media';
 import { app, calm, current, edit, set, useApp } from '../state/store';
 import { formatChange, formatOptions } from './Controls';
+import { ARROWS, useDrag } from './drag';
 import { Choices, dpr, Modal, Slider, Tool, useSize } from './kit';
 
 export function CropDialog() {
@@ -56,19 +57,10 @@ export function CropDialog() {
     return () => el.removeEventListener('wheel', wheel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const points = useRef(new Map<number, { x: number; y: number }>());
-  const spread = () => { const [a, b] = [...points.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; };
-  const move = (e: PointerEvent) => {
-    const last = points.current.get(e.pointerId);
-    if (!last) return;
-    const before = spread(), n = points.current.size, dx = (e.clientX - last.x) / n, dy = (e.clientY - last.y) / n;
-    points.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const after = spread();
-    setCrop((c) => { const p = panCrop(c, photo, fw, fh, dx, dy); return before && after ? zoomCrop(p, photo, fw, fh, (p.zoom * after) / before) : p; });
-  };
+  const drag = useDrag((dx, dy, grow) => setCrop((c) => { const p = panCrop(c, photo, fw, fh, dx, dy); return grow === 1 ? p : zoomCrop(p, photo, fw, fh, p.zoom * grow); }));
   const key = (e: KeyboardEvent) => {
-    const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
-    if (d) { e.preventDefault(); setCrop((c) => panCrop(c, photo, fw, fh, d[0]!, d[1]!)); }
+    const d = ARROWS[e.key];
+    if (d) { e.preventDefault(); setCrop((c) => panCrop(c, photo, fw, fh, ...d)); }
     if (e.key === '+' || e.key === '=') zoomTo((c) => c.zoom + 0.1);
     if (e.key === '-') zoomTo((c) => c.zoom - 0.1);
   };
@@ -76,14 +68,13 @@ export function CropDialog() {
   const done = () => {
     edit((d) => patchPhoto(d, photo.id, { crop, look }));
     close();
-    if (app().view === 'stamps') requestAnimationFrame(() => void playStage(photo.id, 1900));
+    if (app().view === 'stamps' && app().step === 'finish') requestAnimationFrame(() => void playStage(photo.id, 1900));
   };
   const { slackX, slackY } = cropMath(crop, photo, fw, fh);
   return (
     <Modal title="Crop" onClose={close} className="crop">
       <div className="crop-area" ref={area} tabIndex={0} role="group" aria-label={`Drag the photo to move it, or use the arrow keys.${slackX + slackY < 1 ? ' Zoom in to make room to move.' : ''}`}
-        onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); points.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }}
-        onPointerMove={move} onPointerUp={(e) => points.current.delete(e.pointerId)} onPointerCancel={(e) => points.current.delete(e.pointerId)} onKeyDown={key}>
+        {...drag} onKeyDown={key}>
         <canvas ref={canvas} aria-hidden="true" />
       </div>
       <div className="crop-side">

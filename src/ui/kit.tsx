@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 
 const PATHS = {
-  plus: 'M12 5v14M5 12h14', down: 'M12 4v11m-5-5 5 5 5-5M5 20h14', undo: 'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12', crop: 'M7 2v15h15M2 7h15v15',
+  plus: 'M12 5v14M5 12h14', down: 'M12 4v11m-5-5 5 5 5-5M5 20h14', undo: 'M9 5 4 10l5 5M4 10h11a5 5 0 0 1 0 10h-3', crop: 'M7 2v15h15M2 7h15v15',
   stamp: 'M9 13c1-4-2-5-2-8a5 5 0 0 1 10 0c0 3-3 4-2 8M5 17a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4zM5 21h14', left: 'm14 6-6 6 6 6', right: 'm10 6 6 6-6 6',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', bin: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', sound: 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6', mute: 'M4 9v6h4l5 4V5L8 9zM17 10l4 4m0-4-4 4',
   shuffle: 'M3 7h4l10 10h4M3 17h4l3-3m4-4 3-3h4M18 4l3 3-3 3M18 14l3 3-3 3', text: 'M5 6V4h14v2M12 4v16M9 20h6', bigger: 'M12 7v10M7 12h10M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20', smaller: 'M7 12h10M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20',

@@ -7,11 +7,14 @@ import type { Crop, Drawable, Look, Size } from './types';
 export interface PunchLayout {
   /** The paper print, turned by `angle` about the middle of the stamp's picture. */
   paper: { x: number; y: number; w: number; h: number; cx: number; cy: number; angle: number };
-  /** The upright box that the punch covers: the whole print and a little more. */
+  /** The upright box that the punch covers: the whole print and a little more, unless `most` holds it back. */
   body: { x: number; y: number; w: number; h: number };
+  /** The upright box round the whole print. */
+  full: { x: number; y: number; w: number; h: number };
 }
 
-export function punchLayout(look: Look, crop: Crop, photo: Size, w: number, h: number): PunchLayout {
+/** `most` is how far the punch may reach past the stamp, as a share of its short side. Without it, zooming in would shrink the window to nothing. */
+export function punchLayout(look: Look, crop: Crop, photo: Size, w: number, h: number, most = Infinity): PunchLayout {
   const S = Math.min(w, h), b = photoBox(look, w, h), { scale, slackX, slackY } = cropMath(crop, photo, b.w, b.h);
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, angle = (crop.angle * Math.PI) / 180, cs = Math.cos(angle), sn = Math.sin(angle);
   const turned = crop.quarterTurns % 2, iw = (turned ? photo.height : photo.width) * scale, ih = (turned ? photo.width : photo.height) * scale;
@@ -24,8 +27,9 @@ export function punchLayout(look: Look, crop: Crop, photo: Size, w: number, h: n
   }
   l -= pad; r += pad; t -= pad; d += pad;
   const xs = [l, r, l, r].map((u, i) => cx + u * cs - (i < 2 ? t : d) * sn), ys = [l, r, l, r].map((u, i) => cy + u * sn + (i < 2 ? t : d) * cs);
-  const x = Math.min(...xs) - pad, y = Math.min(Math.min(...ys) - pad, -S * 0.27);   // room for the hinge above the window
-  return { paper: { x: l, y: t, w: r - l, h: d - t, cx, cy, angle }, body: { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y } };
+  const box = (x: number, y: number, x1: number, y1: number) => ({ x, y, w: x1 - x, h: y1 - y }), far = most * S;
+  const x = Math.min(...xs) - pad, y = Math.min(Math.min(...ys) - pad, -S * 0.27), x1 = Math.max(...xs) + pad, y1 = Math.max(...ys) + pad;   // room for the hinge above the window
+  return { paper: { x: l, y: t, w: r - l, h: d - t, cx, cy, angle }, body: box(Math.max(x, -far), Math.max(y, -far), Math.min(x1, w + far), Math.min(y1, h + far)), full: box(x, y, x1, y1) };
 }
 
 type Ctx = CanvasRenderingContext2D;
