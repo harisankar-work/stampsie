@@ -1,0 +1,16 @@
+// Packs the app into one HTML file, models and fonts included, to try it without a server.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { build } from 'vite';
+
+const out = await build({ logLevel: 'error', build: { write: false, assetsInlineLimit: 1e8, rollupOptions: { output: { codeSplitting: false } } } });
+const files = (Array.isArray(out) ? out[0] : out).output, text = (f) => (f.type === 'chunk' ? f.code : String(f.source));
+const js = files.filter((f) => f.fileName.endsWith('.js')), css = files.filter((f) => f.fileName.endsWith('.css')), page = text(files.find((f) => f.fileName === 'index.html'));
+if (js.length !== 1) throw new Error('expected one script');
+const safe = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+const models = Object.fromEntries(['slim-x2', 'slim-x4'].map((n) => [n, readFileSync(`public/models/${n}.json`, 'utf8')]));
+const shim = `const M=${JSON.stringify(models)},F=window.fetch;window.fetch=(u,o)=>{const m=/models\\/(slim-x[24])\\.json/.exec(String(u));return m?Promise.resolve(new Response(M[m[1]])):F(u,o)};`;
+const html = page.replace(/<script[^>]*src=[^>]*><\/script>/, '').replace(/<link[^>]*(stylesheet|icon)[^>]*>/g, '')
+  .replace('</head>', () => `<style>${css.map(text).join('')}</style></head>`)
+  .replace('</body>', () => `<script>${safe(shim)}</script><script type="module">${safe(text(js[0]))}</script></body>`);
+writeFileSync('dist/daakbook.html', html);
+console.log('dist/daakbook.html', (html.length / 1e6).toFixed(1), 'MB');

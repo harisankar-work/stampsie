@@ -1,0 +1,65 @@
+import { flushSync } from 'react-dom';
+import { create } from 'zustand';
+import type { Doc, Look, Photo } from '../core/types';
+import { glide } from '../motion/glide';
+import { emptyDoc, patchPhoto } from './doc';
+import { History } from './history';
+
+export type View = 'stamps' | 'slambook' | 'collection';
+export type Tab = 'crop' | 'design' | 'words' | 'print' | 'upscale';
+export interface Progress { photoId: string; name: string; share: number; left: number | null; index: number; total: number }
+
+/** `doc` is saved and undoable. Everything else is screen state: neither saved nor undone. */
+interface App {
+  doc: Doc;
+  ready: boolean;
+  mediaTick: number;          // goes up when previews or fonts arrive, so pictures are drawn again
+  view: View; tab: Tab;
+  selected: string | null; item: string | null;
+  dialog: 'crop' | 'download' | null;
+  importing: { done: number; total: number } | null;
+  upscaling: Progress | null;
+  canUndo: boolean; unsaved: boolean;
+  message: { text: string; id: number } | null;
+}
+export const useApp = create<App>(() => ({
+  doc: emptyDoc(), ready: false, mediaTick: 0, view: 'stamps', tab: 'design', selected: null, item: null, dialog: null,
+  importing: null, upscaling: null, canUndo: false, unsaved: false, message: null,
+}));
+export const app = () => useApp.getState();
+export const set = (change: Partial<App>) => useApp.setState(change);
+export const redraw = () => set({ mediaTick: app().mediaTick + 1 });
+
+export const history = new History<Doc>(app().doc, (canUndo) => { if (canUndo !== app().canUndo) set({ canUndo }); });
+export function edit(change: (d: Doc) => Doc) {
+  const doc = change(app().doc);
+  if (doc === app().doc) return;
+  set({ doc });
+  history.push(doc);
+}
+export function undo() {
+  if (app().importing) return;
+  const doc = history.undo();
+  if (!doc) return;
+  const { selected, item } = app();
+  set({
+    doc, selected: doc.photos.some((p) => p.id === selected) ? selected : (doc.photos.at(-1)?.id ?? null),
+    item: doc.slambook.items.some((i) => i.id === item) ? item : null,
+  });
+}
+let n = 0;
+export const say = (text: string) => set({ message: { text, id: ++n } });
+
+export const current = (s: App): Photo | undefined => s.doc.photos.find((p) => p.id === s.selected);
+export function setLook(change: Partial<Look>) {
+  const p = current(app());
+  if (p) edit((d) => patchPhoto(d, p.id, { look: { ...p.look, ...change } }));
+}
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Changes view and lets each stamp glide to its place in the next one. */
+export function go(view: View) {
+  if (view === app().view) return;
+  const swap = () => flushSync(() => set({ view, item: null }));
+  if (calm() || document.hidden) swap(); else glide(swap);
+}

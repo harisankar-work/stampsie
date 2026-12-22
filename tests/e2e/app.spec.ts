@@ -1,0 +1,271 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { photo, withExif, type FileLike } from './fixtures';
+
+/** Every test also fails on a console error or a request to another site. */
+const test = base.extend<{ watched: void }>({
+  watched: [async ({ page }, use) => {
+    const bad: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); });
+    page.on('pageerror', (e) => bad.push(e.message));
+    page.on('request', (r) => { if (!/^(http:\/\/localhost:4173|blob:|data:)/.test(r.url())) bad.push(`outside: ${r.url()}`); });
+    await use();
+    expect(bad).toEqual([]);
+  }, { auto: true }],
+});
+const open = async (page: Page, still = true) => { if (still) await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/'); };
+const add = (page: Page, files: FileLike[]) => page.locator('#picker').setInputFiles(files);
+const thumbs = (page: Page) => page.locator('.thumb');
+const button = (page: Page, name: string | RegExp) => page.locator('button:visible').filter({ hasText: name }).first();
+const pick = (page: Page, name: string | RegExp) => page.getByRole('radio', { name, exact: typeof name === 'string' }).check({ force: true });
+const settled = async (page: Page, n: number) => { await expect(thumbs(page)).toHaveCount(n, { timeout: 15_000 }); await expect(button(page, 'Download')).toBeEnabled(); };
+async function download(page: Page) {
+  const wait = page.waitForEvent('download');
+  await page.locator('dialog').getByRole('button', { name: 'Download' }).click();
+  const d = await wait, path = await d.path();
+  return { path, name: d.suggestedFilename() };
+}
+const inspect = (path: string) => JSON.parse(execFileSync('python3', ['-I', '-c', `
+import sys,json
+from PIL import Image
+i=Image.open(sys.argv[1]);a=i.convert('RGBA');w,h=a.size
+print(json.dumps(dict(fmt=i.format,w=w,h=h,corner=a.getpixel((0,0)),mid=a.getpixel((w//2,h//2)),exif=len(i.getexif()))))`, path]).toString()) as { fmt: string; w: number; h: number; corner: number[]; mid: number[]; exif: number };
+
+test('imports 20 photos and names a broken one', async ({ page, browser }) => {
+  const one = await photo(browser, 'a.jpg', 600, 800);
+  await open(page);
+  await expect(thumbs(page)).toHaveCount(6);
+  await expect(page.getByText('These are samples')).toBeVisible();
+  await add(page, [...Array.from({ length: 20 }, (_, i) => ({ ...one, name: `p${i}.jpg` })), { name: 'IMG_2.heic', mimeType: 'image/heic', buffer: Buffer.from('nope') }]);
+  await settled(page, 20);
+  await expect(page.getByText('Could not open IMG_2.heic. Try saving it as JPG first.')).toBeVisible();
+  await expect(page.getByText('These are samples')).toHaveCount(0);
+  await expect(thumbs(page).first()).toHaveAttribute('aria-label', 'Stamp 1, p0.jpg');
+  await button(page, 'Slambook').click();
+  await expect(page.locator('.item.stamp')).toHaveCount(20);
+});
+
+test('photos picked at once are never mixed with samples (IMP-6)', async ({ page, browser }) => {
+  const one = await photo(browser, 'first.png', 500, 500, 30, 'png');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/', { waitUntil: 'commit' });
+  await page.locator('#picker').waitFor({ state: 'attached' });
+  await add(page, [one]);
+  await settled(page, 1);
+});
+
+test('turns phone photos upright, and exports carry no metadata (IMP-3)', async ({ page, browser }) => {
+  // Orientation 6: the red corner is top left in the file and must appear top right.
+  const turned = withExif(await photo(browser, 'turned.jpg', 1200, 900), 6);
+  await open(page); await add(page, [turned]); await settled(page, 1);
+  await pick(page, 'Full picture'); await pick(page, 'Straight cut');
+  await page.getByRole('tab', { name: 'Crop' }).click(); await pick(page, 'Uncropped');
+  await button(page, 'Download').click(); await pick(page, 'HD');
+  await expect(page.getByTestId('size')).toHaveText('1080 x 1440 pixels');
+  const f = await download(page), i = inspect(f.path);
+  expect([i.w, i.h, i.exif]).toEqual([1080, 1440, 0]);
+  expect(execFileSync('python3', ['-I', '-c', "import sys;from PIL import Image;p=Image.open(sys.argv[1]).convert('RGB').getpixel((1050,30));print(p[0]>200 and p[1]<60)", f.path]).toString().trim()).toBe('True');
+});
+
+test('crops from all three views, with Cancel, Escape and Done (CROP-3, CROP-4)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'c.jpg', 1600, 1200)]); await settled(page, 1);
+  const zoom = page.getByRole('slider', { name: 'Zoom' });
+  await page.locator('.tool', { hasText: 'Crop' }).click();
+  await expect(page.locator('dialog')).toBeVisible();
+  await zoom.fill('3'); await page.locator('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await page.locator('.tool', { hasText: 'Crop' }).click();
+  await expect(zoom).toHaveValue('1');
+  await zoom.fill('2.5'); await page.getByRole('slider', { name: 'Straighten' }).fill('12');
+  const box = (await page.locator('.crop-area').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 5 }); await page.mouse.up();
+  await pick(page, 'Square'); await page.getByRole('button', { name: 'Done' }).click();
+  await button(page, 'Slambook').click(); await page.locator('.item.stamp').click(); await page.locator('.tool', { hasText: 'Crop' }).click();
+  await expect(zoom).toHaveValue('2.5'); await expect(page.locator('dialog').getByRole('radio', { name: 'Square' })).toBeChecked();
+  await zoom.fill('1.5'); await page.keyboard.press('Escape'); await expect(page.locator('dialog')).toHaveCount(0);
+  await button(page, 'Collection').click(); await page.locator('.cell').click();
+  await expect(zoom).toHaveValue('2.5');
+  await page.getByRole('button', { name: 'Reset' }).click(); await expect(zoom).toHaveValue('1');
+  await page.getByRole('button', { name: 'Done' }).click();
+});
+
+test('downloads every type at the size shown (DL-2, DL-4)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'd.jpg', 2400, 3000)]); await settled(page, 1);
+  await button(page, 'Download').click();
+  for (const [type, fmt] of [['PNG', 'PNG'], ['JPG', 'JPEG'], ['WebP', 'WEBP']] as const) {
+    await pick(page, type); await pick(page, type === 'PNG' ? '4K' : 'HD');
+    const f = await download(page), i = inspect(f.path);
+    expect(i).toMatchObject({ fmt, w: type === 'PNG' ? 2160 : 1080, h: type === 'PNG' ? 2700 : 1350 });
+    if (type === 'JPG') expect(Math.min(...i.corner)).toBeGreaterThan(245); else expect(i.corner[3]).toBe(0);
+    await page.getByRole('button', { name: 'Change settings' }).click();
+  }
+  await pick(page, 'Max');
+  const shown = (await page.getByTestId('size').textContent())!.match(/(\d+) x (\d+)/)!, f = await download(page), i = inspect(f.path);
+  expect([i.w, i.h].map(String)).toEqual([shown[1], shown[2]]);
+  expect(i.w).toBeGreaterThan(2160);
+});
+
+test('all stamps as a ZIP, the slambook page and the collection (DL-1)', async ({ page, browser }, info) => {
+  const a = await photo(browser, 'x.jpg', 900, 1200);
+  await open(page); await add(page, [a, { ...a, name: 'x.jpg' }, { ...a, name: 'डाक.jpg' }]); await settled(page, 3);
+  await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, /ZIP/);
+  const z = await download(page), copy = info.outputPath('a.zip');
+  execFileSync('cp', [z.path, copy]);
+  const names = JSON.parse(execFileSync('python3', ['-I', '-c', 'import zipfile,sys,json;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print(json.dumps(z.namelist()))', copy]).toString());
+  expect(names).toEqual(['1 x.png', '2 x.png', '3 डाक.png']);
+  await page.getByRole('button', { name: 'Change settings' }).click();
+  for (const what of ['Slambook page', 'Collection']) {
+    await pick(page, what);
+    const size = (await page.getByTestId('size').textContent())!.match(/(\d+) x (\d+)/)!, f = await download(page), i = inspect(f.path);
+    expect([i.w, i.h].map(String)).toEqual([size[1], size[2]]);
+    expect(i.corner[3]).toBe(255);
+    await page.getByRole('button', { name: 'Change settings' }).click();
+  }
+});
+
+test('no words changes the file but not the design (DL-3)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'w.jpg', 1200, 1500)]); await settled(page, 1);
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await page.getByRole('switch', { name: /Words on/ }).check();
+  await page.getByLabel('Caption').fill('Goa <b>trip</b>');
+  await button(page, 'Download').click(); await pick(page, 'HD');
+  const size = (p: string) => execFileSync('sha256sum', [p]).toString().slice(0, 64), a = await download(page), first = size(a.path);
+  expect(a.name).toBe('Goa b trip b stamp.png');
+  await page.getByRole('button', { name: 'Change settings' }).click();
+  await page.getByRole('switch', { name: /Just the stamps/ }).check();
+  expect(size((await download(page)).path)).not.toBe(first);
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Caption')).toHaveValue('Goa <b>trip</b>');
+  await expect(page.getByRole('switch', { name: /Words on/ })).toBeChecked();
+});
+
+test('slambook items move, resize, tilt and survive a reload (SLB-2, SAV-1)', async ({ page, browser }) => {
+  const a = await photo(browser, 's.jpg', 600, 750);
+  await open(page); await add(page, [a, a]); await settled(page, 2);
+  await button(page, 'Slambook').click();
+  const items = page.locator('.item.stamp'), first = items.first(), at = () => first.evaluate((e) => (e as HTMLElement).style.transform + (e as HTMLElement).style.width), other = await items.nth(1).getAttribute('style');
+  const before = await at(), b = (await first.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2 + 50, { steps: 6 }); await page.mouse.up();
+  const moved = await at(); expect(moved).not.toBe(before);
+  await page.locator('.tool', { hasText: 'Bigger' }).click(); await page.locator('.tool', { hasText: 'Tilt left' }).click();
+  const h = (await page.locator('.handle').boundingBox())!;
+  await page.mouse.move(h.x + 22, h.y + 22); await page.mouse.down(); await page.mouse.move(h.x + 4, h.y + 30, { steps: 5 }); await page.mouse.up();
+  const changed = await at(); expect(changed).not.toBe(moved);
+  await first.focus(); await page.keyboard.press('ArrowRight');
+  const final = await at(); expect(final).not.toBe(changed);
+  expect(await items.nth(1).getAttribute('style')).toBe(other);
+  await page.waitForTimeout(700); await page.reload(); await settled(page, 2);
+  await button(page, 'Slambook').click();
+  await expect.poll(at).toBe(final);
+  await first.focus(); await page.keyboard.press('Delete'); await expect(items).toHaveCount(1);
+  await page.getByRole('button', { name: 'Undo' }).click(); await expect(items).toHaveCount(2);
+  await page.getByRole('button', { name: 'Add heart' }).click(); await expect(page.locator('.item.sticker')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add writing' }).click(); await page.locator('#writing').fill('പോസ്റ്റ് ഓഫീസ്');
+  await expect(page.locator('.item.text')).toHaveCount(3);
+});
+
+test('an empty page stays empty after a reload, and undo brings a photo back (SAV-2, SAV-3)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'e.jpg', 500, 600)]); await settled(page, 1);
+  await page.locator('.tool', { hasText: 'Remove' }).click(); await expect(thumbs(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click(); await expect(thumbs(page)).toHaveCount(1);
+  await page.locator('.tool', { hasText: 'Remove' }).click(); await page.waitForTimeout(700); await page.reload();
+  await expect(page.getByText('Your stamps will appear here.')).toBeVisible(); await expect(thumbs(page)).toHaveCount(0);
+});
+
+test('works and says so when storage is blocked (SAV-4)', async ({ page, browser }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('blocked'); } }); });
+  await open(page); await expect(page.getByText(/not letting the app save/)).toBeVisible();
+  await add(page, [await photo(browser, 'n.jpg', 500, 600)]); await settled(page, 1);
+});
+
+test('the stamper hides the swap, and ten photos stay under about 6 seconds (ANI-1, ANI-3)', async ({ page, browser }, info) => {
+  const a = await photo(browser, 'z.jpg', 900, 1100);
+  await open(page, false); await page.waitForTimeout(500);
+  await add(page, [a]);
+  const tool = page.locator('.stamper'), stamp = page.locator('.card .stamp');
+  await expect(tool).toBeVisible();
+  // Hold the animation at impact, then check that the base covers the stamp on every side.
+  await page.waitForFunction(() => { const t = document.querySelector('.stamper')!, an = t.getAnimations()[0]; if (!an) return false; an.pause(); an.currentTime = Number(an.effect!.getTiming().duration) - 0.01; return true; });
+  const cover = await tool.evaluate((t) => { const b = t.getBoundingClientRect(), s = document.querySelector('.card .stamp')!.getBoundingClientRect(); return [s.left - b.left, s.top - b.top, b.right - s.right, b.bottom - s.bottom]; });
+  for (const c of cover) expect(c).toBeGreaterThan(-1);
+  await page.screenshot({ path: info.outputPath('impact.png') });
+  await tool.evaluate((t) => t.getAnimations()[0]!.play());
+  await expect(tool).toBeHidden(); await expect(stamp).toBeVisible(); await settled(page, 1);
+  const t0 = Date.now();
+  await add(page, Array.from({ length: 10 }, (_, i) => ({ ...a, name: `${i}.jpg` }))); await settled(page, 11);
+  expect(Date.now() - t0).toBeLessThan(9000);   // room for a slow test machine
+});
+
+test('the stamper can be picked up and pressed on the photo', async ({ page }) => {
+  await open(page, false); await page.waitForTimeout(900);
+  const hand = page.locator('.hand'), h = (await hand.boundingBox())!, c = (await page.locator('.card').boundingBox())!;
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 8 });
+  await expect(page.locator('.raw')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('.stamper')).toBeVisible(); await expect(page.locator('.stamper')).toBeHidden();
+  await expect(page.locator('.card .stamp')).toBeVisible(); await expect(hand).toBeVisible();
+});
+
+test('a view change never blocks a press', async ({ page }) => {
+  await open(page, false); await page.waitForTimeout(600);
+  await button(page, 'Collection').click();
+  await page.waitForTimeout(80);
+  expect(await page.evaluate(() => document.querySelector('.gliding') !== null && document.elementFromPoint(innerWidth / 2, 30)?.closest('header') !== null)).toBe(true);
+  await button(page, 'Slambook').click(); await button(page, 'Stamps').click();
+  await expect(page.locator('.gliding')).toHaveCount(0); await expect(page.locator('.hand')).toBeVisible();
+});
+
+test('every layout, edge and print style draws, and outside the edge is clear (STY-1 to STY-3)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'q.jpg', 900, 1100)]); await settled(page, 1);
+  const read = () => page.locator('.card .stamp').evaluate((c) => { const k = c as HTMLCanvasElement, x = k.getContext('2d')!; let sum = 0; for (const v of x.getImageData(0, 0, k.width, k.height).data) sum = (sum * 31 + v) | 0; return { corner: x.getImageData(0, 0, 1, 1).data[3], sum }; });
+  const seen = new Set<number>();
+  for (const l of ['Classic', 'Full picture', 'Heritage', 'Air mail']) { await pick(page, l); await page.waitForTimeout(60); seen.add((await read()).sum); }
+  for (const e of ['Perforated', 'Fine teeth', 'Scalloped', 'Straight cut', 'Oval']) { await pick(page, e); await page.waitForTimeout(60); const r = await read(); seen.add(r.sum); expect(r.corner).toBe(e === 'Straight cut' ? 255 : 0); }
+  expect(seen.size).toBe(8);   // Air mail with perforations is seen twice
+  await page.getByRole('tab', { name: 'Print & colour' }).click();
+  for (const f of ['Faded print', 'Black & white', 'One ink', 'Engraved', 'Halftone']) { await pick(page, f); await page.waitForTimeout(80); seen.add((await read()).sum); }
+  expect(seen.size).toBe(13);
+});
+
+test('nothing scrolls sideways at 360 px, and a wheel or finger on empty paper scrolls (SLB-7)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 }); await open(page); await expect(thumbs(page)).toHaveCount(6);
+  for (const v of ['Stamps', 'Slambook', 'Collection']) {
+    await button(page, v).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+  await button(page, 'Slambook').click();
+  expect(await page.locator('.page').evaluate((e) => getComputedStyle(e).touchAction)).toBe('auto');
+});
+
+test('controls are at least 44 px and TensorFlow.js is not loaded at first', async ({ page }) => {
+  const js: string[] = []; page.on('response', (r) => { if (r.url().endsWith('.js')) js.push(r.url()); });
+  await open(page); await expect(thumbs(page)).toHaveCount(6); await page.waitForTimeout(300);
+  expect(js).toHaveLength(1);
+  for (const v of ['Stamps', 'Slambook', 'Collection']) {
+    await button(page, v).click();
+    const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, .choice, .swatch, .toggle, input[type=range], input[type=text]')].filter((e) => e.offsetParent && !e.closest('.cell')).map((e) => ({ n: e.className + e.textContent, w: e.offsetWidth, h: e.offsetHeight })).filter((b) => b.w < 44 || b.h < 44));
+    expect(small).toEqual([]);
+  }
+});
+
+test('upscales on the device, compares, and goes back exactly (UP-1 to UP-3)', async ({ page, browser }, info) => {
+  const js: string[] = []; page.on('response', (r) => { if (r.url().endsWith('.js')) js.push(r.url()); });
+  await open(page); await add(page, [await photo(browser, 'tiny.jpg', 150, 180)]); await settled(page, 1);
+  await page.getByRole('tab', { name: 'Upscale' }).click();
+  await expect(page.getByText('From 150 x 180 to 300 x 360 pixels.')).toBeVisible();
+  await page.locator('.panel').getByRole('button', { name: 'Upscale photo' }).click();
+  await expect(page.getByRole('button', { name: 'Back to original' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('status').filter({ hasText: 'Upscaled.' })).toBeVisible();   // the model ran, not the fallback
+  expect(js.length).toBeGreaterThan(1);
+  await page.locator('.compare').screenshot({ path: info.outputPath('compare.png') });
+  await page.getByRole('button', { name: 'Back to original' }).click();
+  await expect(page.locator('.compare')).toHaveCount(0);
+});
+
+test('falls back and says so when the model cannot run (UP-5)', async ({ page, browser }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return /webgl/.test(k) ? null : (get as (...x: unknown[]) => unknown).call(this, k, ...a); } as typeof get; Object.defineProperty(window, 'OffscreenCanvas', { value: undefined }); });
+  await open(page); await add(page, [await photo(browser, 'tiny.jpg', 150, 180)]); await settled(page, 1);
+  await page.getByRole('tab', { name: 'Upscale' }).click();
+  await page.locator('.panel').getByRole('button', { name: 'Upscale photo' }).click();
+  await expect(page.getByText(/enlarged and sharpened instead/)).toBeVisible();
+});
