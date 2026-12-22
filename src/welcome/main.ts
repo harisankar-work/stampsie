@@ -44,12 +44,21 @@ function collect(i: number) {
   $('count').textContent = all ? 'All six collected. Now try your own.' : `${seen.size} of ${photos.length} collected`;
   button.textContent = all ? 'Punch them again' : 'Punch the next one';
 }
+/** Each picture shows faintly in its place until its stamp lands there. */
+function lineUp() {
+  seen.clear();
+  photos.forEach((p, i) => {
+    const from = pictureOf(p), c = make(Math.round(72 * dpr()), Math.round(72 * dpr() * from.height / from.width));
+    c.className = 'wait'; c.getContext('2d')!.drawImage(from, 0, 0, c.width, c.height);
+    $('slots').children[i]!.replaceChildren(c);
+  });
+}
 /** A press never waits: it finishes the stamp being made and starts the next. */
 function next() {
   skip();
   turn = turn.then(async () => {
     const i = at = (at + 1) % photos.length;
-    if (!i && seen.size === photos.length) { seen.clear(); for (const s of $('slots').children) s.replaceChildren(); }
+    if (!i && seen.size === photos.length) lineUp();
     fit(); card.setAttribute('aria-label', `Stamp of ${photos[i]!.name}`);
     await playStage(photos[i]!.id, 2600);
     collect(i);
@@ -89,6 +98,7 @@ if (!calm) {
 }
 
 await Promise.all([loadFonts(Object.keys(FONTS) as FontId[]), ...photos.map(async (p) => pictures.set(p.blob, (await prepare(sampleBlob(p.blob))).preview))]);
+lineUp();
 button.addEventListener('click', next);
 let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; skip(); void turn.then(fit); } });

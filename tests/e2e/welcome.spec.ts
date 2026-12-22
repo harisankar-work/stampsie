@@ -7,6 +7,7 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
   await page.goto('/');
   const count = page.locator('#count'), next = page.locator('#next');
   await expect(count).toHaveText('1 of 6 collected', { timeout: 15_000 });
+  await expect(page.locator('#slots .wait')).toHaveCount(5);
   // Presses do not wait for the puncher: each finishes the stamp before it.
   for (let i = 0; i < 5; i++) await next.click();
   await expect(count).toHaveText('All six collected. Now try your own.', { timeout: 15_000 });
