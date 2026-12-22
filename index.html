@@ -11,8 +11,8 @@
     <meta property="og:description" content="Punch a stamp out of any photo, stick it in a slambook or build a collection. Your photos stay on your device." />
     <meta property="og:image" content="https://daakbook.vercel.app/share.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#b2cdd3" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#2b4257" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8c6d0" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/welcome/welcome.css" />
   </head>
@@ -30,7 +30,7 @@
     <main id="main">
       <section class="hero" id="top">
         <div class="say">
-          <h1>Turn your photos<br />into stamps to keep</h1>
+          <h1>Photos<br />into<br />stamps</h1>
           <p>Punch a stamp from any picture, then keep it in a slambook.</p>
           <a class="go" href="/app/">Make your first stamp</a>
           <p class="proof">No sign up. Your photos never leave your device.</p>
@@ -49,13 +49,33 @@
             </div>
           </div>
         </div>
-        <div class="strip">
-          <ol id="slots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
-          <div class="strip-say">
-            <p id="count" role="status">Six pictures are waiting</p>
-            <button type="button" id="next">Punch the next one</button>
-          </div>
+        <div class="press">
+          <fieldset id="inks">
+            <legend>Change the ink</legend>
+            <label><input type="radio" name="ink" value="crimson" checked /><span>Crimson</span></label>
+            <label><input type="radio" name="ink" value="blue" /><span>Blue</span></label>
+            <label><input type="radio" name="ink" value="green" /><span>Bottle green</span></label>
+            <label><input type="radio" name="ink" value="black" /><span>Black</span></label>
+          </fieldset>
+          <button type="button" id="next">Punch another picture</button>
+          <p id="count" class="quiet" role="status"></p>
         </div>
+      </section>
+
+      <div class="screen" aria-hidden="true"></div>
+      <section class="turn">
+        <h2>Drag to see it print</h2>
+        <div class="wipe" id="wipe">
+          <canvas id="before" role="img" aria-label="A fishing boat stamp in full colour"></canvas>
+          <canvas id="after" role="img" aria-label="The same stamp printed in dots of one ink"></canvas>
+          <input type="range" id="slide" min="0" max="100" value="50" aria-label="How much of the stamp is printed in ink" />
+        </div>
+      </section>
+
+      <section class="looks rise">
+        <h2>Six ways to print it</h2>
+        <p>Pick a print style, then an edge and a layout. Add a caption, a number or a postmark, or leave the picture to speak.</p>
+        <ul id="looks"></ul>
       </section>
 
       <section class="book rise">
@@ -75,14 +95,6 @@
         <canvas id="set" role="img" aria-label="A stock book page holding six stamps in rows"></canvas>
       </section>
 
-      <section class="looks rise">
-        <div>
-          <h2>One photo, many stamps</h2>
-          <p>Choose from five layouts, five edges and six print styles. Add a caption, a number or a postmark, or leave the picture to speak.</p>
-        </div>
-        <ul id="looks" role="img" aria-label="The same fishing boat picture printed as five different stamps"></ul>
-      </section>
-
       <section class="how" id="how">
         <h2>From photo to stamp in three steps</h2>
         <ol>
@@ -91,8 +103,6 @@
           <li><h3>Save or share</h3><p>Download one stamp, all of them, or a finished page in HD, 2K or 4K.</p></li>
         </ol>
       </section>
-
-      <section class="line"><p id="line">Some days deserve more than a place in the camera roll. Give them a stamp.</p></section>
 
       <section class="ask" id="questions">
         <h2>Questions people ask</h2>
@@ -107,17 +117,14 @@
         </div>
       </section>
 
+      <div class="screen" aria-hidden="true"></div>
       <section class="last">
-        <div>
-          <h2>Which photo comes first?</h2>
-          <p>You can delete anything you make, and nobody else sees it unless you send it.</p>
-          <a class="go" href="/app/">Make your first stamp</a>
-        </div>
-        <div id="fan" aria-hidden="true"></div>
+        <h2>Some days deserve a stamp</h2>
+        <a class="go" href="/app/">Make your first stamp</a>
       </section>
     </main>
     <footer><span class="mark">Daakbook</span></footer>
     <script type="module" src="/src/welcome/main.ts"></script>
-    <noscript><style>.demo, .strip, .book canvas, .set canvas, #looks { display: none; }</style></noscript>
+    <noscript><style>.demo, .press, .turn, .screen, .book canvas, .set canvas, #looks { display: none; }</style></noscript>
   </body>
 </html>
