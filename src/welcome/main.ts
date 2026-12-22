@@ -3,8 +3,9 @@ import { loadFonts, makeCollection, makeSlambook, type Source } from '../core/ex
 import { aspect, DEFAULT_CROP, DEFAULT_LOOK, FILTERS, FONTS } from '../core/formats';
 import { renderStamp } from '../core/stamp';
 import type { FontId, Look, Photo } from '../core/types';
-import { playStage, registerStage, skip } from '../motion/ceremony';
+import { leverAt, playPunch, registerStage, skip } from '../motion/ceremony';
 import { layPuncher } from '../motion/lay';
+import { holdLever, pressable } from '../motion/press';
 import { addPhoto, emptyDoc } from '../state/doc';
 import { prepare } from '../state/media';
 import { sampleBlob, samplePhotos } from '../state/samples';
@@ -41,13 +42,13 @@ const ROWS: (number | [Photo, Look])[][] = [
     HILLS, FLOWER,
   ],
 ];
-const rows = [...document.querySelectorAll<HTMLElement>('.pages .row')], pockets: Pocket[] = [], waiting: number[] = [];
+const rows = [...document.querySelectorAll<HTMLElement>('.pages .row')], pockets: Pocket[] = [], queue: number[] = [];
 const render = (p: Pocket, width: number) => renderStamp(pictureOf(p.photo), p.look, p.photo.crop, width, p.photo.id);
 ROWS.forEach((stamps, r) => stamps.forEach((s, c) => {
   const [photo, look] = typeof s === 'number' ? as(s, photos[s]!.look) : s, small = document.createElement('canvas'), button = document.createElement('button'), i = pockets.length;
-  if (typeof s === 'number') { waiting[s] = i; button.classList.add('out'); }
+  if (typeof s === 'number') { queue[s] = i; button.classList.add('out'); }
   button.type = 'button'; button.tabIndex = c ? -1 : 0; button.append(small); rows[r]!.append(button);
-  button.addEventListener('click', () => { if (!button.classList.contains('out')) take(i, false); });
+  button.addEventListener('click', () => { if (!button.classList.contains('out')) take(i); });
   pockets.push({ photo, look, button, small });
 }));
 function label(p: Pocket) {
@@ -77,11 +78,18 @@ function fit() {
   Object.assign(card.style, { width: `${w}px`, height: `${w / r}px` });
   show(stamp, render(p, w * dpr()));
 }
-registerStage(async () => {
-  const p = pockets[at]!, { w, h } = size, scene = $('scene'), print = $<HTMLCanvasElement>('print');
-  const laid = layPuncher({ look: p.look, crop: p.photo.crop, image: pictureOf(p.photo), w, h, room: { w: counter.clientWidth, h: counter.clientHeight }, scene, print, die: $<HTMLCanvasElement>('die'), dpr: dpr() });
-  return { ...laid, box: card, scene, print, punch: $('punch'), lever: $('lever'), stamp, width: w, height: h };
-});
+const scene = $('scene'), print = $<HTMLCanvasElement>('print'), arm = $('lever'), press = $('press');
+const lay = () => {
+  const p = pockets[at]!;
+  return layPuncher({ look: p.look, crop: p.photo.crop, image: pictureOf(p.photo), w: size.w, h: size.h, room: { w: counter.clientWidth, h: counter.clientHeight }, scene, print, die: $<HTMLCanvasElement>('die'), dpr: dpr(), most: 0.75 });
+};
+registerStage(async () => ({ ...lay(), box: card, scene, print, punch: $('punch'), lever: arm, stamp, width: size.w, height: size.h }));
+/** `waiting`: a picture lies under the open puncher. Otherwise a finished stamp is in hand. */
+let waiting = false, punching = false;
+function wait(on: boolean) {
+  waiting = on; counter.classList.toggle('bench', on); scene.hidden = !on; stamp.style.visibility = on ? 'hidden' : ''; arm.style.transform = '';
+  press.textContent = on ? 'Punch' : 'Next picture';
+}
 
 /** A copy of the stamp in hand flies between the hand and its pocket. `slid` is how far the row is about to scroll. */
 async function fly(p: Pocket, home: boolean, slid = 0) {
@@ -99,28 +107,44 @@ function putBack(i: number, slid: number) {
   const p = pockets[i]!;
   void fly(p, true, slid).then(() => { if (at !== i) { p.button.classList.remove('out'); label(p); } });
 }
-/** A press never waits: it finishes whatever is moving, then puts this stamp back and takes the next. */
-function take(i: number, punch: boolean) {
-  skip(); for (const a of flights) a.finish();
-  turn = turn.then(async () => {
-    const old = at, p = pockets[i]!;
-    let slid = 0;
-    if (punch) {   // keep the pocket it will go to in sight
-      const row = p.button.parentElement!, left = Math.max(0, Math.min(row.scrollWidth - row.clientWidth, p.button.offsetLeft - row.clientWidth / 2 + p.button.offsetWidth / 2));
-      if (old >= 0 && pockets[old]!.button.parentElement === row) slid = left - row.scrollLeft;
-      if (old >= 0) row.scrollTo({ left, behavior: calm ? 'auto' : 'smooth' });
-    }
-    at = i;
-    if (old >= 0 && old !== i) putBack(old, slid);
-    p.button.classList.add('out'); label(p); fit();
-    card.setAttribute('aria-label', `Stamp of ${p.photo.name}`);
-    if (punch) await playStage(p.photo.id, 2600);
-    else { card.style.visibility = 'hidden'; await fly(p, false); card.style.visibility = ''; }
-    $('count').textContent = `Stamp of ${p.photo.name} ${punch ? 'punched' : 'picked up'}`;
-  });
+/** A press never waits: it finishes whatever is moving, and then does its own work. */
+function then(work: () => Promise<void> | void) { skip(); for (const a of flights) a.finish(); turn = turn.then(work); }
+/** Puts the stamp in hand back in its pocket. `slid` is how far the row is about to scroll. */
+function clear(slid = 0) { if (at >= 0 && !waiting) putBack(at, slid); }
+
+/** Picks a stamp up out of the book. A picture still under the puncher waits for its next turn. */
+const take = (i: number) => then(async () => {
+  const p = pockets[i]!;
+  if (at === i && !waiting) return;
+  clear(); if (waiting) turned--;
+  at = i; p.button.classList.add('out'); label(p); fit(); wait(false);
+  card.setAttribute('aria-label', `Stamp of ${p.photo.name}`);
+  card.style.visibility = 'hidden'; await fly(p, false); card.style.visibility = '';
+  $('count').textContent = `Stamp of ${p.photo.name} picked up`;
+});
+/** Lays the next picture under the puncher. */
+let turned = -1;
+function next() {
+  const i = queue[turned = (turned + 1) % queue.length]!, p = pockets[i]!, row = p.button.parentElement!;
+  // Keep the pocket it will go to in sight. On a laptop the top row slides all the way out from under the puncher.
+  const end = row.scrollWidth - row.clientWidth, under = parseFloat(getComputedStyle(row).paddingRight) > innerWidth / 3;
+  const left = under ? end : Math.max(0, Math.min(end, p.button.offsetLeft - row.clientWidth / 2 + p.button.offsetWidth / 2)), first = at < 0;
+  clear(!first && pockets[at]!.button.parentElement === row ? left - row.scrollLeft : 0);
+  if (!first) row.scrollTo({ left, behavior: calm ? 'auto' : 'smooth' });
+  at = i; p.button.classList.add('out'); label(p); fit(); lay(); wait(true);
+  card.setAttribute('aria-label', `${p.photo.name}, waiting under the puncher`);
+  if (!first) $('count').textContent = `${p.photo.name} is under the puncher`;
+  if (!calm && !first) card.animate([{ transform: 'translateY(-36px) rotate(-4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
-let made = -1;
-const next = () => take(waiting[made = (made + 1) % waiting.length]!, true);
+async function punch() {
+  const p = pockets[at]!, from = calm ? 90 : leverAt(arm), seen = $('counter').closest('.hero')!.querySelectorAll<HTMLElement>('.row button:not(.out) canvas');
+  const hop = [...seen].filter((c) => { const b = c.getBoundingClientRect(); return b.right > 0 && b.left < innerWidth && b.top < innerHeight; }).slice(0, 14);
+  punching = true; waiting = false; counter.classList.remove('bench'); arm.style.transform = '';
+  await playPunch(p.photo.id, from, hop);
+  punching = false; wait(false);
+  card.setAttribute('aria-label', `Stamp of ${p.photo.name}`);
+  $('count').textContent = `Stamp of ${p.photo.name} punched`;
+}
 
 function fillPockets() {
   const wide = pockets[0]!.button.clientWidth * dpr();
@@ -158,8 +182,8 @@ if (!calm) {
 
 await Promise.all([loadFonts(Object.keys(FONTS) as FontId[]), ...photos.map(async (p) => pictures.set(p.blob, (await prepare(sampleBlob(p.blob))).preview))]);
 fillPockets();
-$('next').addEventListener('click', next);
+pressable(press, (down) => { if (waiting && !calm) holdLever(arm, down); }, () => { if (punching) skip(); else then(() => (waiting ? punch() : next())); });
 let width = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; skip(); void turn.then(() => { fit(); fillPockets(); }); } });
+addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; skip(); void turn.then(() => { fit(); if (waiting) { lay(); stamp.style.visibility = 'hidden'; } fillPockets(); }); } });
 next();
 await drawRest();

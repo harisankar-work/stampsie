@@ -1,6 +1,7 @@
 :root {
   /* Inland letter: blue postal paper, printed in one ink. Red belongs to the puncher and to keyboard focus only. */
   --paper: #b2cdd3; --fold: #a1bfc7; --bg: #f5f8f7; --ink: #1b2a4d; --on: #f5f8f7; --mute: #54617b; --line: #c3d0d5; --soft: #e3ecee; --red: #c3271d; --shade: #14233f;
+  --enamel: #c3271d; --enamel-deep: #7f140d;
   --spring: linear(0, .32 9%, .74 19%, 1.02 30%, 1.09 38%, 1.07 47%, 1.01 63%, .995 76%, 1);
   --out: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light dark;
@@ -29,3 +30,7 @@
 .lever i::before { content: ""; position: absolute; inset: 24% 12% 9%; border-radius: calc(var(--u) * .13); background: repeating-linear-gradient(#0000 0 calc(var(--u) * .03), #ffffff2e calc(var(--u) * .03) calc(var(--u) * .042)) 0 0 / 100% 22% no-repeat, linear-gradient(#2f4474, #1b2a4d); box-shadow: inset 0 calc(var(--u) * .012) 0 #6f86b8, inset 0 calc(var(--u) * -.02) 0 #0f1a33, 0 calc(var(--u) * .012) calc(var(--u) * .02) #0006; }
 .lever i svg { position: relative; width: 34%; height: auto; margin-top: 24%; }
 .chad { pointer-events: none; border-radius: 50%; background: #fff; z-index: 3; place-self: center; }
+/* The lever waits edge on. The Punch button is the red of the puncher. */
+.bench .lever { transform: perspective(1500px) rotateX(90deg); transition: transform .16s var(--out); }
+.press { font-family: inherit; width: 100%; max-width: 420px; justify-self: center; min-height: 72px; border: 0; border-radius: 8px; background: var(--enamel); color: #fff; font-size: 1.875rem; font-weight: 700; box-shadow: 0 8px 0 var(--enamel-deep); transition: transform .12s, box-shadow .12s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.press:active:enabled { transform: translateY(6px); box-shadow: 0 2px 0 var(--enamel-deep); }

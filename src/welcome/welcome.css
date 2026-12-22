@@ -6,18 +6,18 @@
 @import '@fontsource/kalam/400.css';
 @import '@fontsource/gochi-hand/400.css';
 @import '../shared.css';
-/* The stock book: black pages, clear strips, and the stamps bring the colour. The puncher comes from the app. */
+/* The stock book: black pages, clear strips, and the stamps bring the colour. The puncher and its red button come from the app, and the pale sections are its work bench. */
 @font-face { font-family: Manrope; src: url('./fonts/manrope.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
-  --page: #17191f; --chalk: #f3f4f1; --blue: #b2cdd3; --pale: #eef3f4; --navy: #1b2a4d; --shade: #000;
+  --page: #17191f; --chalk: #f3f4f1; --sage: #c9d4cd; --bench: #e6ebe6; --pine: #1d2b28; --shade: #000;
   --bg: var(--page); --ink: var(--chalk); --on: var(--page); --line: color-mix(in srgb, var(--ink) 24%, transparent);
   --text: Manrope, system-ui, sans-serif; --name: 'Yatra One', serif;
   --ease: cubic-bezier(.22, 1, .36, 1); --edge: 24px;
   --s: 96px;   /* the width of a stamp in its pocket */
   color-scheme: dark; font: 500 1rem/1.5rem var(--text);
 }
-.book, .set, .how, .ask { --ink: var(--navy); --on: var(--pale); --line: #1b2a4d40; background: var(--pale); color: var(--ink); color-scheme: light; }
-.book { background: var(--blue); }
+.book, .set, .how, .ask { --ink: var(--pine); --on: var(--bench); --line: #1d2b2840; background: var(--bench); color: var(--ink); color-scheme: light; }
+.book { background: var(--sage); }
 
 *, ::before, ::after { box-sizing: border-box; }
 html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -38,12 +38,11 @@ a { color: inherit; }
 .skip:focus { transform: none; outline-color: var(--ink); }
 .mark { font: 400 1.5rem/2rem var(--name); text-decoration: none; }
 
-.go, #next { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px 24px; border: 2px solid var(--ink); border-radius: 4px; font: 700 1rem/1.5rem var(--text); text-decoration: none; cursor: pointer; touch-action: manipulation; white-space: nowrap; transition: transform .3s var(--ease); }
+.go { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px 24px; border: 2px solid var(--ink); border-radius: 4px; font: 700 1rem/1.5rem var(--text); text-decoration: none; cursor: pointer; touch-action: manipulation; white-space: nowrap; transition: transform .3s var(--ease); }
 .go { background: var(--ink); color: var(--on); }
 .go:focus-visible { outline-color: var(--ink); }
-#next { background: none; color: inherit; }
-.go:hover, #next:hover { transform: translateY(-2px); }
-.go:active, #next:active { transform: scale(.98); }
+.go:hover { transform: translateY(-2px); }
+.go:active { transform: scale(.98); }
 .go.small { min-height: 44px; padding: 8px 16px; font-size: .9375rem; }
 
 header { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; gap: 12px 28px; padding: max(8px, env(safe-area-inset-top)) var(--edge) 8px; background: var(--bg); }
@@ -59,9 +58,12 @@ section { padding: 72px var(--edge); }
 .say { display: grid; justify-items: start; gap: 12px; padding: 0 var(--edge) 8px; position: relative; z-index: 5; background: var(--bg); }   /* the open puncher passes behind the words */
 .do { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
 .say .proof, #hint { font-size: .9375rem; line-height: 1.375rem; }
-.demo { position: relative; z-index: 4; margin: 0 0 calc(var(--s) * -.3); transform: rotate(-5deg); pointer-events: none; }
+.demo { position: relative; z-index: 4; padding: 0 var(--edge) 28px; display: grid; justify-items: center; gap: 12px; }
 /* Its size never follows the stamp inside, or the page would grow with each one */
-.counter { height: 340px; display: grid; place-items: center; contain: size; }
+.demo .press { position: relative; z-index: 4; max-width: 340px; min-height: 64px; font-size: 1.625rem; cursor: pointer; touch-action: manipulation; }
+.counter { pointer-events: none; width: 100%; rotate: -5deg; transition: rotate .3s var(--ease); height: clamp(200px, 100svh - 504px, 340px); display: grid; place-items: center; contain: size; }
+/* It straightens up for the punch */
+.counter.bench { rotate: -3deg; }
 .ghost { position: absolute; z-index: 5; pointer-events: none; will-change: transform; filter: drop-shadow(0 12px 16px #0008); }
 .pages { position: relative; min-width: 0; display: flex; flex-direction: column; }
 #hint { order: 1; max-width: none; padding: 12px var(--edge) 20px; }
@@ -130,8 +132,9 @@ footer { padding: 24px var(--edge) max(24px, env(safe-area-inset-bottom)); }
   section { padding-block: 112px; }
   .hero { min-height: min(100svh, 1080px); grid-template: 1fr auto / minmax(0, 13fr) minmax(0, 11fr); padding: 60px 0 0; }
   .say { align-content: center; gap: 14px; padding: 12px 0 12px var(--edge); background: none; }
-  .demo { grid-area: 1 / 2 / 2 / 3; margin: -8px calc(var(--edge) * .5) calc(var(--s) * -1) 0; }
-  .counter { height: 100%; min-height: 380px; }
+  .demo { grid-area: 1 / 2 / 2 / 3; margin: -8px calc(var(--edge) * .5) calc(var(--s) * -1.36) 0; padding: 0 0 8px; grid-template-rows: minmax(0, 1fr) auto; }
+  .demo .press { max-width: min(250px, 21vw); }
+  .counter { height: 100%; min-height: 340px; }
   .pages { grid-column: 1 / -1; }
   #hint { order: 0; padding: 0 var(--edge) 8px; }
   /* The top row can be pushed out from under the big stamp */

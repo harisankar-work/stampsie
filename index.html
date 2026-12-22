@@ -34,13 +34,12 @@
           <p>Turn photos into stamps and collect them.</p>
           <div class="do">
             <a class="go" href="/app/">Make your first stamp</a>
-            <button type="button" id="next">Punch another picture</button>
           </div>
           <p class="proof">No sign up. Your photos never leave your device.</p>
         </div>
         <div class="demo">
           <div class="counter" id="counter">
-            <div class="card" id="card" role="img" aria-label="A picture being punched into a stamp">
+            <div class="card" id="card" role="img" aria-label="A picture waiting under the puncher">
               <canvas class="stamp" id="stamp"></canvas>
               <div class="scene" id="scene" hidden aria-hidden="true">
                 <canvas class="print" id="print"></canvas>
@@ -51,6 +50,7 @@
               </div>
             </div>
           </div>
+          <button type="button" class="press" id="press">Punch</button>
         </div>
         <div class="pages">
           <p id="hint">Pick up any stamp to look closer.</p>
@@ -85,7 +85,7 @@
         <h2>From photo to stamp in three steps</h2>
         <ol>
           <li><h3>Add your photos</h3><p>Pick one or a whole batch from your phone or computer.</p></li>
-          <li><h3>Watch them get punched</h3><p>The puncher clamps down, the stamp pops out, and you change anything you like.</p></li>
+          <li><h3>Line it up and punch</h3><p>Move the photo until it sits right, then press Punch. Add several at once and they are punched for you.</p></li>
           <li><h3>Save or share</h3><p>Download one stamp, all of them, or a finished page in HD, 2K or 4K.</p></li>
         </ol>
       </section>
@@ -111,6 +111,6 @@
     </main>
     <footer><span class="mark">Daakbook</span></footer>
     <script type="module" src="/src/welcome/main.ts"></script>
-    <noscript><style>.demo, .pages, #next, .book canvas, #looks, #set, .last .strip { display: none; }</style></noscript>
+    <noscript><style>.demo, .pages, .book canvas, #looks, #set, .last .strip { display: none; }</style></noscript>
   </body>
 </html>

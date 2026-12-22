@@ -3,8 +3,9 @@ import { flushSync } from 'react-dom';
 import { cropMath, panCrop, zoomCrop } from '../core/crop';
 import { photoBox } from '../core/stamp';
 import type { Crop, Photo } from '../core/types';
-import { lever, leverAt, playPunch, skip, WAIT } from '../motion/ceremony';
+import { leverAt, playPunch, skip, WAIT } from '../motion/ceremony';
 import type { layPuncher } from '../motion/lay';
+import { holdLever, pressable } from '../motion/press';
 import { patchPhoto } from '../state/doc';
 import { app, calm, edit, goStep, useApp } from '../state/store';
 import { ARROWS, useDrag } from './drag';
@@ -13,8 +14,8 @@ import { Icon } from './kit';
 type Laid = ReturnType<typeof layPuncher>;
 interface Parts { photo: Photo; on: boolean; w: number; h: number; lay: () => Laid | null; scene: RefObject<HTMLElement | null>; stamp: RefObject<HTMLElement | null>; arm: RefObject<HTMLElement | null>; tilt: RefObject<HTMLElement | null>; deps: unknown[] }
 
-/** How far down the held lever comes, how long a flicked photo keeps sliding, and how far the puncher may lean. */
-const HELD = 40, GLIDE = 210, LEAN = 14;
+/** How long a flicked photo keeps sliding, and how far the puncher may lean. */
+const GLIDE = 210, LEAN = 14;
 const lean = (v: number) => Math.max(-LEAN, Math.min(LEAN, v * 14));
 
 /** The photo waiting under the open puncher. It can be moved and zoomed until it sits right in the window. */
@@ -100,7 +101,7 @@ export function useBench({ photo, on, w, h, lay, scene, stamp, arm, tilt, deps }
     setPunching(false);
   };
   /** Holding the button brings the lever part of the way down. Letting go elsewhere springs it back. */
-  const hold = (down: boolean) => { if (arm.current && waiting && !calm()) arm.current.style.transform = down ? lever(HELD) : ''; };
+  const hold = (down: boolean) => { if (arm.current && waiting && !calm()) holdLever(arm.current, down); };
   return { waiting, loose, press, hold, zoomTo, grab: { ...drag, onPointerDown, onKeyDown } };
 }
 /** The small prints that can be seen, in the order they stand. */
@@ -125,22 +126,9 @@ export function Window({ bench: { grab, loose, zoomTo }, zoom }: { bench: Bench;
 
 export function PunchBar({ photo, bench: { loose, press, hold, zoomTo } }: { photo: Photo; bench: Bench }) {
   const z = photo.crop.zoom, ready = useApp((s) => s.ready);
-  const held = useRef(0), late = useRef(0);
-  const inside = (e: PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
-  const go = () => { clearTimeout(late.current); void press(); };
-  const button = {
-    onPointerDown: (e: PointerEvent) => { if (!e.button) { held.current = performance.now(); hold(true); } },
-    onPointerMove: (e: PointerEvent) => { if (held.current) hold(inside(e)); },
-    onPointerLeave: () => hold(false), onPointerCancel: () => { held.current = 0; hold(false); },
-    onPointerUp: (e: PointerEvent) => {
-      // Phones may send no click after a long hold. Wait a moment for one, then punch anyway.
-      if (e.pointerType !== 'mouse' && held.current && performance.now() - held.current > 350 && inside(e)) late.current = window.setTimeout(go, 60); else hold(false);
-      held.current = 0;
-    },
-    onKeyDown: (e: KeyboardEvent) => { if (e.key === ' ') hold(true); }, onKeyUp: (e: KeyboardEvent) => { if (e.key === ' ') hold(false); }, onBlur: () => hold(false),
-    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
-    onClick: go,
-  };
+  const button = useRef<HTMLButtonElement>(null), latest = useRef({ hold, press });
+  latest.current = { hold, press };
+  useEffect(() => pressable(button.current!, (down) => latest.current.hold(down), () => void latest.current.press()), []);
   return (
     <div className="punchbar">
       <div className="aim">
@@ -148,7 +136,7 @@ export function PunchBar({ photo, bench: { loose, press, hold, zoomTo } }: { pho
         <p>{photo.sample && 'These are samples. '}{loose ? 'Drag the photo until it sits right.' : 'Zoom in to move the photo.'}</p>
         <button type="button" className="round" aria-label="Zoom in" title="Zoom in" disabled={z >= 4} onClick={() => zoomTo(z + 0.2)}><Icon name="bigger" /></button>
       </div>
-      <button type="button" className="press" disabled={!ready} {...button}>Punch</button>
+      <button type="button" className="press" ref={button} disabled={!ready}>Punch</button>
     </div>
   );
 }

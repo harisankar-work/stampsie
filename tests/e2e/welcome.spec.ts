@@ -5,11 +5,17 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
   page.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); }); page.on('pageerror', (e) => bad.push(e.message));
   page.on('request', (r) => { if (!/^(http:\/\/localhost:4173|blob:|data:)/.test(r.url())) bad.push(r.url()); });
   await page.goto('/');
-  const count = page.locator('#count'), next = page.locator('#next');
-  await expect(count).toHaveText('Stamp of Beach sunset punched', { timeout: 15_000 });
-  // Presses do not wait for the puncher: each finishes the stamp before it.
-  for (let i = 0; i < 5; i++) await next.click();
-  await expect(count).toHaveText('Stamp of Hibiscus punched', { timeout: 15_000 });
+  const count = page.locator('#count'), press = page.locator('#press');
+  await expect(page.locator('.bench .lever')).toBeVisible({ timeout: 15_000 }); await expect(press).toHaveText('Punch');
+  // Letting go off the button punches nothing.
+  const b = (await press.boundingBox())!; await page.mouse.move(b.x + 40, b.y + 20); await page.mouse.down(); await page.mouse.move(b.x + 40, b.y - 90); await page.mouse.up();
+  await expect(press).toHaveText('Punch');
+  await press.click(); await expect(count).toHaveText('Stamp of Beach sunset punched'); await expect(press).toHaveText('Next picture');
+  // A press never waits: a second one during the punch finishes it.
+  await press.click(); await expect(press).toHaveText('Punch'); await press.click(); await page.waitForTimeout(200); await press.click();
+  await expect(count).toHaveText('Stamp of Fishing boat punched', { timeout: 1000 });
+  for (let i = 0; i < 4; i++) { await press.click(); await expect(press).toHaveText('Punch'); await press.click(); await expect(press).toHaveText('Next picture'); }
+  await expect(count).toHaveText('Stamp of Hibiscus punched');
   // Any stamp in the book can be picked up, by press or by key, and the one in hand goes back.
   const chai = page.getByRole('button', { name: 'Pick up the stamp of Cutting chai' }).first();
   await chai.click(); await expect(count).toHaveText('Stamp of Cutting chai picked up');
@@ -28,7 +34,15 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
 
 test('the landing page is whole with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/');
-  await expect(page.locator('#count')).toHaveText('Stamp of Beach sunset punched');
+  await page.locator('#press').click(); await expect(page.locator('#count')).toHaveText('Stamp of Beach sunset punched');
   await expect(page.locator('#looks canvas')).toHaveCount(6);
   expect(await page.evaluate(() => [...document.querySelectorAll('.rise')].every((e) => getComputedStyle(e).opacity === '1'))).toBe(true);
+});
+
+test('the Punch button is on the first screen of every size', async ({ page }) => {
+  for (const [width, height] of [[375, 667], [390, 844], [900, 700], [1280, 800], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height }); await page.goto('/');
+    await expect(page.locator('.bench .lever')).toBeVisible({ timeout: 15_000 });
+    const b = (await page.locator('#press').boundingBox())!; expect(b.y + b.height, `${width}`).toBeLessThanOrEqual(height);
+  }
 });
