@@ -18,7 +18,7 @@
 .scene > canvas { position: absolute; will-change: transform; }
 .print { filter: drop-shadow(0 5px 8px color-mix(in srgb, var(--shade) 43%, transparent)); }
 .die { filter: drop-shadow(0 10px 12px color-mix(in srgb, var(--shade) 51%, transparent)); }
-.card .stamp.popping { z-index: 2; }
+.card .stamp.popping { z-index: 2; backface-visibility: hidden; }
 /* The lever is hinged at its top edge and covers the stamp when it is shut. Its back is what shows while it stands open. */
 .punch { position: relative; will-change: transform; }
 .punch > canvas { position: absolute; }

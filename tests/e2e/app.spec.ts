@@ -218,7 +218,7 @@ test('the puncher covers the whole picture, the stamp pops out, and ten photos s
   for (const s of spare) expect(s).toBeGreaterThan(-1);
   await page.screenshot({ path: info.outputPath('impact.png') });
   await tool.evaluate((t) => t.getAnimations().at(-1)!.play());
-  await expect(page.locator('.stamp.popping')).toBeVisible();
+  await expect(page.locator('.stamp.popping').first()).toBeVisible();
   await expect(page.locator('.scene')).toBeHidden(); await expect(stamp).toBeVisible(); await settled(page, 1);
   const t0 = Date.now();
   await add(page, Array.from({ length: 10 }, (_, i) => ({ ...a, name: `${i}.jpg` }))); await settled(page, 11);
@@ -248,6 +248,44 @@ test('choosing another photo or pressing again during a punch is never blocked',
   await expect(thumbs(page).nth(2)).toHaveAttribute('aria-current', 'true'); await expect(page.locator('.bench .grab')).toBeVisible();
   await press.click(); await page.waitForTimeout(200); await press.click();
   await expect(page.locator('.tool', { hasText: 'Punch again' })).toBeVisible({ timeout: 1000 });
+});
+
+test('a flicked photo slides on, and is kept as one step on the right photo (CROP-7)', async ({ page }) => {
+  await open(page, false); await page.waitForTimeout(600);
+  const zoomIn = page.getByRole('button', { name: 'Zoom in' }); for (let i = 0; i < 3; i++) await zoomIn.click(); await page.waitForTimeout(900);   // quick edits share one undo step
+  const crop = (n: number) => page.evaluate((n) => new Promise<string>((done) => { const c = document.querySelectorAll<HTMLCanvasElement>('.print')[n]!, k = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let s = 0; for (const v of k) s = (s * 31 + v) | 0; done(String(s)); }), n);
+  const before = await crop(0), b = (await page.locator('.grab').boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
+  const flick = async () => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 14, y); await page.mouse.move(x - 34, y); await page.mouse.up(); };
+  await flick(); const freed = await crop(0); await page.waitForTimeout(1200); const rest = await crop(0);
+  expect(freed).not.toBe(before); expect(rest).not.toBe(freed);
+  await page.getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(500); expect(await crop(0)).toBe(before);
+  // Another photo is chosen while this one slides: neither is mixed up with the other.
+  await thumbs(page).nth(1).click(); await page.waitForTimeout(500); const second = await crop(0);
+  await thumbs(page).nth(0).click(); await page.waitForTimeout(500); await flick(); await thumbs(page).nth(1).click(); await page.waitForTimeout(500);
+  expect(await crop(0)).toBe(second);
+  await thumbs(page).nth(0).click(); await page.waitForTimeout(500); expect(await crop(0)).not.toBe(before);
+});
+
+test('holding Punch brings the lever down, and letting go elsewhere punches nothing', async ({ page }) => {
+  await open(page, false); await page.waitForTimeout(600);
+  const press = page.getByRole('button', { name: 'Punch', exact: true }), b = (await press.boundingBox())!;
+  const lever = () => page.locator('.lever').evaluate((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return Math.round(Math.atan2(m.m23, m.m22) * 180 / Math.PI); });
+  await page.mouse.move(b.x + b.width / 2, b.y + 20); await page.mouse.down(); await expect.poll(lever).toBe(40);
+  await page.mouse.move(b.x + b.width / 2, b.y - 60); await page.mouse.up(); await expect.poll(lever).toBe(90);
+  await expect(press).toBeVisible();
+  await press.focus(); await page.keyboard.down('Space'); await expect.poll(lever).toBe(40); await page.keyboard.up('Space');
+  await expect(page.locator('.tool', { hasText: 'Punch again' })).toBeVisible({ timeout: 4000 });
+  await expect(page.locator('.back')).toHaveCount(0); await expect(page.locator('.card .stamp')).toBeVisible();
+});
+
+test('a long hold on a touch screen still punches, once', async ({ page }) => {
+  await open(page, false); await page.waitForTimeout(600);
+  // Phones may send no click after a long hold, so only the pointer events are sent here.
+  await page.getByRole('button', { name: 'Punch', exact: true }).evaluate(async (el) => {
+    const r = el.getBoundingClientRect(), send = (type: string) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 9, clientX: r.x + 40, clientY: r.y + 20 }));
+    send('pointerdown'); await new Promise((f) => setTimeout(f, 600)); send('pointerup');
+  });
+  await expect(page.locator('.tool', { hasText: 'Punch again' })).toBeVisible({ timeout: 4000 });
 });
 
 test('a view change never blocks a press', async ({ page }) => {

@@ -87,15 +87,15 @@ nav button:not([aria-current]) { font-weight: 500; }
 @keyframes pop { from { transform: scale(.2) rotate(-14deg); opacity: 0; } }
 
 /* The puncher, waiting. It stands a little crooked and straightens up for the punch. */
-.stage.bench .tilt { rotate: -3deg; }
+.stage.bench .tilt { rotate: -3deg; transition: transform .5s var(--spring), rotate .3s var(--out); }
 .bench .scene { transition: transform .35s var(--out); }
-.bench .lever { transform: perspective(1500px) rotateX(90deg); }
+.bench .lever { transform: perspective(1500px) rotateX(90deg); transition: transform .16s var(--out); }
 .grab { position: absolute; inset: 0; z-index: 2; pointer-events: auto; touch-action: none; cursor: grab; }
 .grab:active { cursor: grabbing; }
 .punchbar { display: grid; gap: 8px; padding: 4px 16px 20px; }
 .aim { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; min-height: 44px; }
 .aim p { text-wrap: balance; }
-.press { width: 100%; max-width: 420px; justify-self: center; min-height: 72px; border-radius: 8px; background: var(--enamel); color: #fff; font-size: 1.875rem; font-weight: 700; box-shadow: 0 8px 0 var(--enamel-deep); transition: transform .12s, box-shadow .12s; }
+.press { width: 100%; max-width: 420px; justify-self: center; min-height: 72px; border-radius: 8px; background: var(--enamel); color: #fff; font-size: 1.875rem; font-weight: 700; box-shadow: 0 8px 0 var(--enamel-deep); transition: transform .12s, box-shadow .12s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .press:active:enabled { transform: translateY(6px); box-shadow: 0 2px 0 var(--enamel-deep); }
 .contact { width: 100%; height: 100%; border: 4px solid #fff; background: #fff; box-shadow: 0 2px 5px color-mix(in srgb, var(--shade) 28%, transparent); }
 .lining .thumb { width: 62px; height: 72px; }

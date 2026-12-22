@@ -47,7 +47,7 @@ function Counter() {
     if (!p || !m || !el) return null;
     return layPuncher({ look: p.look, crop: p.crop, image: m.preview, w, h, room: { w: aw - 16, h: ah - 24 }, scene: el, print: print.current!, die: die.current!, dpr: dpr(), most: MOST });
   };
-  const bench = useBench({ photo, on: lining, w, h, lay, scene, stamp, deps: [aw, ah, tick] });
+  const bench = useBench({ photo, on: lining, w, h, lay, scene, stamp, arm: lever, tilt, deps: [aw, ah, tick] });
   // The latest size is read through a ref, because the import loop asks for the stage right after a render.
   const parts = useRef(() => ({ width: w, height: h, lay }));
   parts.current = () => ({ width: w, height: h, lay });

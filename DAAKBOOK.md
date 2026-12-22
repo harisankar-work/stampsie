@@ -205,7 +205,7 @@ Priority: **M** = must have, **S** = should have.
 | CROP-3 | M | Recrop at any time from Stamps, Slambook and Collection, always from the full original | Crop tight, reopen, and the full photo is still there |
 | CROP-4 | M | Cancel restores the previous crop and format; Done applies it | Escape behaves as Cancel |
 | CROP-5 | M | Crop window shows the area outside the frame dimmed, with a thirds grid | Seen in a screenshot |
-| CROP-7 | M | On the punch step the photo can be moved and zoomed in the puncher's window by finger, wheel, keys and buttons | A drag is one undo step, and the stamp shows what the window showed |
+| CROP-7 | M | On the punch step the photo can be moved and zoomed in the puncher's window by finger, wheel, keys and buttons | A drag, with the slide after a flick, is one undo step, and the stamp shows what the window showed |
 
 | Format | Ratio (w:h) | HD size, px |
 |---|---|---|
@@ -599,7 +599,7 @@ Crop and Download are dialogs that open from any view. They trap focus, close wi
 
 ### The stamping moment
 
-The Punch button: 2200 ms, starting from step 3, because the photo is already under the puncher. While it waits, the puncher stands 3 degrees crooked and its lever is edge on, out of sight. Several photos: `4500 / count`, between 450 and 1500 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 1900 ms.
+The Punch button plays its own version, about 1600 ms, because the photo is already under the puncher (`playPunch`). While it waits, the puncher stands 3 degrees crooked and its lever is edge on, out of sight. A flicked photo slides on a little and the puncher leans with the hand. Holding the button brings the lever halfway down; letting go cuts, and letting go elsewhere springs it back. On the bite the bench dips 14 px and the small prints hop. The stamp then turns over once in the air, showing its gummed back, and lands with one small bounce. Several photos: `4500 / count`, between 450 and 1500 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 1900 ms.
 
 | Order | What happens |
 |---|---|
