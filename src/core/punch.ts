@@ -46,8 +46,8 @@ export function drawDie(x: Ctx, { body: b }: PunchLayout, look: Look, w: number,
   const ring = (k: number) => { x.beginPath(); if (oval) x.ellipse(w / 2, h / 2, w / 2 + k, h / 2 + k, 0, 0, 7); else x.roundRect(-k, -k, w + 2 * k, h + 2 * k, k * 0.6); };
   const ramp = (x0: number, y0: number, x1: number, y1: number, colours: string[]) => { const g = x.createLinearGradient(x0, y0, x1, y1); colours.forEach((c, i) => g.addColorStop(i / (colours.length - 1), c)); return g; };
   const steel = ['#7d8790', '#f4f7f9', '#aab3ba', '#ffffff', '#87919a'];
-  plate(0); x.fillStyle = '#07383d'; x.fill();
-  plate(S * 0.012); x.fillStyle = ramp(0, b.y, 0, b.y + b.h, ['#2a9aa3', '#0f727b', '#0a565d']); x.fill();
+  plate(0); x.fillStyle = '#560c07'; x.fill();
+  plate(S * 0.012); x.fillStyle = ramp(0, b.y, 0, b.y + b.h, ['#df4a3c', '#c3271d', '#98190f']); x.fill();
   plate(S * 0.03); x.strokeStyle = '#ffffff40'; x.lineWidth = S * 0.006; x.stroke();
   const r = S * 0.022;
   for (const cx of [b.x + S * 0.07, b.x + b.w - S * 0.07]) for (const cy of [b.y + S * 0.07, b.y + b.h - S * 0.07]) {
@@ -58,8 +58,8 @@ export function drawDie(x: Ctx, { body: b }: PunchLayout, look: Look, w: number,
   const y = -S * 0.15, t = S * 0.055;
   x.fillStyle = ramp(0, y - t, 0, y + t, ['#5d666d', '#fff', '#8b959d', '#4b545a']);
   x.beginPath(); x.roundRect(w * 0.06, y - t * 0.6, w * 0.88, t * 1.2, t * 0.6); x.fill();
-  for (const cx of [w * 0.05, w * 0.95]) { x.beginPath(); x.roundRect(cx - S * 0.045, y - t * 1.35, S * 0.09, t * 2.7, S * 0.02); x.fillStyle = '#07383d'; x.fill(); x.beginPath(); x.arc(cx, y, t * 0.5, 0, 7); x.fillStyle = '#e8edf0'; x.fill(); }
-  ring(e); x.fillStyle = ramp(0, 0, w, h, steel); x.fill(); x.strokeStyle = '#063036'; x.lineWidth = S * 0.01; x.stroke();
+  for (const cx of [w * 0.05, w * 0.95]) { x.beginPath(); x.roundRect(cx - S * 0.045, y - t * 1.35, S * 0.09, t * 2.7, S * 0.02); x.fillStyle = '#560c07'; x.fill(); x.beginPath(); x.arc(cx, y, t * 0.5, 0, 7); x.fillStyle = '#e8edf0'; x.fill(); }
+  ring(e); x.fillStyle = ramp(0, 0, w, h, steel); x.fill(); x.strokeStyle = '#560c07'; x.lineWidth = S * 0.01; x.stroke();
   ring(e * 0.45); x.strokeStyle = '#5d666d88'; x.lineWidth = S * 0.004; x.stroke();
   cutHole(x, look, w, h, q);
 }

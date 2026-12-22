@@ -32,11 +32,11 @@ export function CropDialog() {
         s[key] = snap ? target[key] : s[key] + gap * 0.28;
         moving ||= !snap;
       }
-      x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#1a0e10'; x.fillRect(0, 0, aw, ah);
+      x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#101a2a'; x.fillRect(0, 0, aw, ah);
       const L = (aw - s.fw) / 2, T = (ah - s.fh) / 2;
       x.translate(L, T); drawCrop(x, { ...crop, zoom: s.zoom, x: s.x, y: s.y, angle: s.angle }, m.preview, s.fw, s.fh, s.spin); x.translate(-L, -T);
       const box = { ...unit, x: L, y: T, w: s.fw, h: s.fh };
-      x.fillStyle = 'rgba(26,14,16,.68)'; boxPath(x, box); x.rect(0, 0, aw, ah); x.fill('evenodd');
+      x.fillStyle = 'rgba(16,26,42,.68)'; boxPath(x, box); x.rect(0, 0, aw, ah); x.fill('evenodd');
       x.save(); boxPath(x, box); x.clip(); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1; x.beginPath();
       for (const t of [1 / 3, 2 / 3]) { x.moveTo(L + s.fw * t, T); x.lineTo(L + s.fw * t, T + s.fh); x.moveTo(L, T + s.fh * t); x.lineTo(L + s.fw, T + s.fh * t); }
       x.stroke(); x.restore(); boxPath(x, box); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();

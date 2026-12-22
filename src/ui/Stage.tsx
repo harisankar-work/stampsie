@@ -15,13 +15,13 @@ const FULL = 2600;
 /** The puncher waiting on the counter, seen from the side with its lever up. */
 const PuncherArt = () => (
   <svg viewBox="0 0 100 92" aria-hidden="true">
-    <defs><linearGradient id="enamel" x2="0" y2="1"><stop offset="0" stopColor="#2a9aa3" /><stop offset="1" stopColor="#0a565d" /></linearGradient><linearGradient id="steel" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#87919a" /></linearGradient></defs>
-    <ellipse cx="50" cy="86" rx="48" ry="6" fill="#30040866" />
+    <defs><linearGradient id="enamel" x2="0" y2="1"><stop offset="0" stopColor="#df4a3c" /><stop offset="1" stopColor="#98190f" /></linearGradient><linearGradient id="steel" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#87919a" /></linearGradient></defs>
+    <ellipse cx="50" cy="86" rx="48" ry="6" fill="#14233f55" />
     <path d="M20 46 88 8q8-3 10 4 1 5-5 8L30 58z" fill="url(#steel)" stroke="#5d666d" />
-    <path d="M58 25 86 9q10-5 13 3 2 7-6 11L67 38q-7 3-11-3t2-10z" fill="#ffc42e" stroke="#a87400" strokeWidth="1.5" />
+    <path d="M58 25 86 9q10-5 13 3 2 7-6 11L67 38q-7 3-11-3t2-10z" fill="#1b2a4d" stroke="#0f1a33" strokeWidth="1.5" />
     <path d="M56 40v18M64 36v22" stroke="#e8edf0" strokeWidth="4" strokeLinecap="round" />
-    <path d="M6 76V50q0-14 14-14h8q10 0 12 10l2 8h46q8 0 8 8v2H34v6h64v8q0 6-6 6H12q-6 0-6-8z" fill="url(#enamel)" stroke="#07383d" strokeWidth="2" />
-    <circle cx="23" cy="50" r="6" fill="url(#steel)" stroke="#07383d" strokeWidth="1.5" />
+    <path d="M6 76V50q0-14 14-14h8q10 0 12 10l2 8h46q8 0 8 8v2H34v6h64v8q0 6-6 6H12q-6 0-6-8z" fill="url(#enamel)" stroke="#560c07" strokeWidth="2" />
+    <circle cx="23" cy="50" r="6" fill="url(#steel)" stroke="#560c07" strokeWidth="1.5" />
   </svg>
 );
 
@@ -119,7 +119,7 @@ function Counter() {
               <canvas ref={print} className="print" />
               <div ref={punch} className="punch">
                 <canvas ref={die} className="die" />
-                <div ref={lever} className="lever"><b /><i><svg viewBox="0 0 40 50"><path d="M3 3h34v44H3z" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 5.65" /><path d="M10 10h20v24H10zM10 40h11" fill="none" stroke="#ffd04f" strokeWidth="2.5" /></svg></i></div>
+                <div ref={lever} className="lever"><b /><i><svg viewBox="0 0 40 50"><path d="M3 3h34v44H3z" fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 5.65" /><path d="M10 10h20v24H10zM10 40h11" fill="none" stroke="#1b2a4d" strokeWidth="2.5" /></svg></i></div>
               </div>
             </div>
           </div>

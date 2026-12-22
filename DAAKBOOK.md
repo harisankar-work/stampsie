@@ -539,22 +539,25 @@ Resize to 1000 px, take the variance of the Laplacian on grey values. Below 60 =
 
 ### Idea
 
-An Indian post office counter: post-box red, a teal enamel and steel stamp puncher, white perforated paper. The stamp is always the brightest thing on screen.
+An Indian inland letter: dusty blue postal paper, everything on it printed in one blue-black ink. The stamp is always the brightest thing on screen. Red is kept for the stamp puncher, like the post box on the street, and for keyboard focus.
+
+The first build had a post-box red counter with gold and white buttons and a pink-tinted panel. It was dropped: the red fought with the stamps and the whole looked like a template.
 
 ### Colour
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| red | #d7262e | #9c1820 | Header, stage, main buttons |
-| deep | #b0161f | #74101a | Tray, phone action bar |
-| gold | #ffc42e | #ffc42e | Add photos, selection, focus ring |
-| bg | #ffffff | #1f1417 | Panels |
-| ink | #2a1518 | #fbeeee | Text |
-| mute | #74585c | #c5a9ac | Notes |
-| line | #ead9da | #49343a | Borders |
-| soft | #fdf1f1 | #2d1e22 | Pressed controls |
+| paper | #b2cdd3 | #2b4257 | Header, stage, selected cards |
+| fold | #a1bfc7 | #233749 | Tools and tray |
+| bg | #f5f8f7 | #15212f | Panels, phone action bar |
+| ink | #1b2a4d | #dfeaed | Text, main buttons, everything selected |
+| on | #f5f8f7 | #15212f | Text on ink |
+| mute | #54617b | #9fb2be | Notes |
+| line | #c3d0d5 | #3a4f62 | Borders |
+| soft | #e3ecee | #22323f | Resting cards |
+| red | #c3271d | #ff7a6b | Keyboard focus. The puncher is painted in #c3271d in both |
 
-Check contrast before changing any of these. Ink, paper, page and tape colours are in Part 8.
+Selected means filled or underlined with ink, never a new colour. Corners are 4 px, like cut paper; dialogs 8 px. Check contrast before changing any of these. Ink, paper, page and tape colours for stamps are in Part 8.
 
 ### Type
 
@@ -572,7 +575,7 @@ Six flat, drawn scenes, made as SVG so no photo rights are involved: beach sunse
 
 ### Layout
 
-**Phone (under 900 px).** Header with name, sound, undo. Three tabs. Red stage with the stamp, tools and tray. Controls below. Fixed bottom bar with Add photos and Download, above the safe area.
+**Phone (under 900 px).** Header with name, sound, undo. Three tabs. Blue stage with the stamp, tools and tray. Controls below. Fixed bottom bar with Add photos and Download, above the safe area.
 
 **Laptop (900 px and up).** Everything in one header. Stage on the left stays in view; controls scroll on the right.
 
