@@ -293,6 +293,7 @@ test('a view change never blocks a press', async ({ page }) => {
   await button(page, 'Collection').click();
   await page.waitForTimeout(80);
   expect(await page.evaluate(() => document.querySelector('.gliding') !== null && document.elementFromPoint(innerWidth / 2, 30)?.closest('header') !== null)).toBe(true);
+  expect(await page.evaluate(() => innerWidth)).toBe(page.viewportSize()!.width);   // nothing in flight widens a phone's page
   await button(page, 'Slambook').click(); await button(page, 'Stamps').click();
   await expect(page.locator('.gliding')).toHaveCount(0); await expect(page.locator('.grab')).toBeVisible();
 });
@@ -357,4 +358,48 @@ test('falls back and says so when the model cannot run (UP-5)', async ({ page, b
   await page.getByRole('tab', { name: 'Upscale' }).click();
   await page.locator('.panel').getByRole('button', { name: 'Upscale photo' }).click();
   await expect(page.getByText(/enlarged and sharpened instead/)).toBeVisible();
+});
+
+test('Back closes a sheet, then returns to the view before, and a reload keeps the view (NAV-1)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'b.jpg', 600, 750)]); await settled(page, 1);
+  const on = (name: string) => expect(page.getByRole('navigation').getByRole('button', { name })).toHaveAttribute('aria-current', 'page'), sheet = page.locator('dialog');
+  await button(page, 'Slambook').click(); await button(page, 'Collection').click();
+  await button(page, 'Download').click(); await expect(sheet).toBeVisible();
+  await page.goBack(); await expect(sheet).toHaveCount(0); await on('Collection');
+  await button(page, 'Download').click(); await sheet.getByRole('button', { name: 'Close' }).click(); await expect(sheet).toHaveCount(0);
+  await page.goBack(); await on('Slambook');
+  await page.waitForTimeout(700); await page.reload(); await expect(thumbs(page)).toHaveCount(1); await on('Slambook');
+  await page.goBack(); await on('Stamps'); await page.goForward(); await on('Slambook');
+  await button(page, 'Stamps').click(); await on('Stamps');
+  // Closing one sheet and opening another at once keeps both in step.
+  await page.locator('.tool', { hasText: 'Crop' }).click(); await page.keyboard.press('Escape'); await button(page, 'Download').click();
+  await expect(sheet).toBeVisible(); await page.goBack(); await expect(sheet).toHaveCount(0); await on('Stamps');
+});
+
+test('the Download button in the sheet is always on the screen, and starts on a size the photo fills (DL-1, DL-2)', async ({ page, browser }) => {
+  await open(page);
+  await expect(page.locator('button.gold:visible')).toHaveText('Add photos'); await expect(page.getByRole('group', { name: 'Sample photos' })).toBeVisible();
+  await add(page, [await photo(browser, 'small.jpg', 1000, 1250)]); await settled(page, 1);
+  await expect(page.locator('button.gold:visible')).toHaveText('Download');
+  for (const [width, height] of [[360, 600], [390, 664], [1280, 720]] as const) {
+    await page.setViewportSize({ width, height }); await button(page, 'Download').click();
+    await expect(page.locator('dialog .main')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('radio', { name: 'HD' })).toBeChecked(); await expect(page.locator('dialog .warn')).toHaveCount(0); await expect(page.getByRole('radio', { name: /ZIP/ })).toHaveCount(0);
+    await page.keyboard.press('Escape'); await expect(page.locator('dialog')).toHaveCount(0);
+  }
+  await page.locator('.tool', { hasText: 'Remove' }).click(); await expect(button(page, 'Download')).toBeDisabled();
+});
+
+test('tool labels never touch, and a settings tab brings its settings into sight', async ({ page, browser }) => {
+  const a = await photo(browser, 't.jpg', 600, 750);
+  await open(page); await add(page, [a, a]); await settled(page, 2);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    const at = await page.locator('.tool span').evaluateAll((all) => all.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right]; }));
+    expect(at).toHaveLength(6); expect(at.at(-1)![1]).toBeLessThanOrEqual(width);
+    for (let i = 1; i < at.length; i++) expect(at[i]![0], `${width}, ${i}`).toBeGreaterThan(at[i - 1]![1]!);
+  }
+  await page.evaluate(() => scrollTo(0, 0)); await page.getByRole('tab', { name: 'Words' }).click();
+  await expect(page.getByRole('switch', { name: /^Caption/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.card .stamp')).toBeInViewport({ ratio: .1 });
 });

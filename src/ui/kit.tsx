@@ -89,6 +89,14 @@ export function useSize(ref: RefObject<HTMLElement | null>) {
 }
 export const dpr = () => Math.min(2.5, window.devicePixelRatio || 1);
 
+/** On a phone the settings start under the stamp. This brings them up, and leaves the lower part of the stamp in sight. */
+export function showSettings() {
+  const el = document.querySelector('.controls'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!el || innerWidth >= 900) return;
+  const top = el.getBoundingClientRect().top, want = innerHeight * .4;
+  if (top > want || top < 0) scrollBy({ top: top - want, behavior: calm ? 'auto' : 'smooth' });
+}
+
 /** A canvas `w` by `h` units with `pad` around it. `draw` gets a context with 0,0 at the centre, in units. */
 export function Paint({ w, h, pad = 0, k, draw, deps }: { w: number; h: number; pad?: number; k: number; draw: (x: CanvasRenderingContext2D, pixels: number) => void; deps: unknown[] }) {
   const ref = useRef<HTMLCanvasElement>(null);

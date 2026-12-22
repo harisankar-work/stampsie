@@ -281,8 +281,8 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 
 | ID | Pri | Requirement | Accept when |
 |---|---|---|---|
-| DL-1 | M | One Download button on every screen: this stamp, all stamps (ZIP), slambook page, collection | Defaults to the current view |
-| DL-2 | M | HD (1080 wide), 2K (1440), 4K (2160), Max; PNG, JPG, WebP | Exact pixel size shown before saving |
+| DL-1 | M | One Download button on every screen: this stamp, all stamps (ZIP), slambook page, collection | Defaults to the current view. Off until there is a photo; the ZIP is offered from two stamps up |
+| DL-2 | M | HD (1080 wide), 2K (1440), 4K (2160), Max; PNG, JPG, WebP | Exact pixel size shown before saving. Starts on the largest of 4K, 2K and HD that most of the photos fill, until the person picks one |
 | DL-3 | M | "Just the stamps, no words anywhere", for that download only | Saved design is unchanged |
 | DL-4 | M | Transparent or coloured background for single stamps | JPG never turns transparent areas black |
 | DL-5 | M | Warn when the photo has less detail than the chosen size | |
@@ -297,6 +297,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 | SAV-2 | M | Undo, at least 50 steps; one drag is one step | Undoing Remove brings the photo back |
 | SAV-3 | M | Removing every photo stays removed after a reload | |
 | SAV-4 | M | Storage full or blocked: the app still works and says work will not be kept | |
+| NAV-1 | M | The browser's Back button closes an open sheet, then returns to the view before (`state/nav.ts`) | A reload keeps the view |
 
 ### 4. Quality targets
 
@@ -414,7 +415,7 @@ interface Doc {
   photos: Photo[];
   slambook: { format: FormatId; theme: ThemeId; stick: 'tape' | 'corners' | 'none'; seed: number; touched: boolean; items: Item[] };
   collection: { mode: 'stock' | 'album' | 'sheet' | 'wall'; columns: number; title: string; background: string; names: boolean; format: FormatId | 'auto' };
-  export: { size: '1080' | '1440' | '2160' | 'max'; type: 'png' | 'jpg' | 'webp'; background: string };
+  export: { width: 'auto' | '1080' | '1440' | '2160' | 'max'; type: 'png' | 'jpg' | 'webp'; background: string };
 }
 ```
 

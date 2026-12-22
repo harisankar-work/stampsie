@@ -9,6 +9,7 @@ import type { Stop } from '../upscale/run';
 import { addPhoto, duplicatePhoto, emptyDoc, lookForNew, patchPhoto, removePhotos, uid } from './doc';
 import { addMedia, clearStamps, originalOf, prepare, sharpnessOf } from './media';
 import { loadDoc, saveBlob, saveDoc } from './persist';
+import { startNav } from './nav';
 import { samplePhotos, sampleBlob } from './samples';
 import { app, current, edit, history, redraw, say, set, useApp } from './store';
 
@@ -17,6 +18,7 @@ const unsaved = () => { if (!app().unsaved) { set({ unsaved: true }); say('This 
 // ---------- start-up and saving ----------
 let started: Promise<void> | null = null;
 export const start = () => (started ??= (async () => {
+  startNav();
   let saved: Awaited<ReturnType<typeof loadDoc>> = null;
   try { saved = await loadDoc(); } catch { unsaved(); }
   const doc = saved?.doc ?? samplePhotos().reduce(addPhoto, emptyDoc());

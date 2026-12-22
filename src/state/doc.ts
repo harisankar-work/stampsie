@@ -18,7 +18,7 @@ export function emptyDoc(): Doc {
       ],
     },
     collection: { mode: 'stock', columns: 0, title: 'My stamps', background: '#d7262e', names: false, format: 'auto' },
-    export: { size: '2160', type: 'png', background: 'transparent' },
+    export: { width: 'auto', type: 'png', background: 'transparent' },
   };
 }
 /** Opens documents saved by older versions. There is only version 1 so far; missing fields take their defaults. */
@@ -29,7 +29,7 @@ export function migrate(saved: unknown): Doc | null {
   return {
     version: 1,
     photos: d.photos.map((p) => ({ ...p, sample: false, look: fullLook(p.look) })),
-    slambook: { ...base.slambook, ...d.slambook }, collection: { ...base.collection, ...d.collection }, export: { ...base.export, ...d.export },
+    slambook: { ...base.slambook, ...d.slambook }, collection: { ...base.collection, ...d.collection }, export: { width: d.export?.width ?? base.export.width, type: d.export?.type ?? base.export.type, background: d.export?.background ?? base.export.background },
   };
 }
 

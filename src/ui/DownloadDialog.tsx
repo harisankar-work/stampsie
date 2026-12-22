@@ -28,15 +28,24 @@ function short(doc: Doc, what: What, photo: Photo | undefined, width: number, wo
 }
 
 export function DownloadDialog() {
-  const doc = useApp((s) => s.doc), photo = useApp(current), view = useApp((s) => s.view), { size, type, background } = doc.export;
+  const doc = useApp((s) => s.doc), photo = useApp(current), view = useApp((s) => s.view), { width, type, background } = doc.export;
   const [what, setWhat] = useState<What>(view === 'stamps' ? 'stamp' : view), [noWords, setNoWords] = useState(false);
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState(''), [file, setFile] = useState<{ url: string; file: File; picture: boolean } | null>(null);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const option = (c: Partial<Doc['export']>) => edit((d) => ({ ...d, export: { ...d.export, ...c } }));
-  const area = areaLimit(), real = useMemo(() => {
+  const area = areaLimit(), sizeFor = (size: SizeId) => {
     if (what === 'stamp' || what === 'all') { const p = what === 'stamp' ? photo : doc.photos[0]; return p ? stampSize(lookFor(p.look, noWords), p.crop, trueSize(p), size, area) : null; }
     return pageSize(what === 'slambook' ? pageRatio(doc.slambook.format) : 1000 / layoutCollection(doc, noWords).L.H, size, area);
-  }, [doc, what, photo, size, noWords, area]);
+  };
+  // Until a size is chosen, start on the largest one that most of the photos fill.
+  const size = useMemo<SizeId>(() => {
+    if (width !== 'auto') return width;
+    const all = what === 'stamp' ? 1 : doc.photos.length;
+    return (['2160', '1440'] as const).find((s) => { const r = sizeFor(s); return r && short(doc, what, photo, r.width, noWords) * 2 <= all - (all % 2); }) ?? '1080';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, what, photo, width, noWords, area]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const real = useMemo(() => sizeFor(size), [doc, what, photo, size, noWords, area]);
   const weak = useMemo(() => (real ? short(doc, what, photo, real.width, noWords) : 0), [doc, what, photo, real, noWords]);
 
   async function make() {
@@ -66,7 +75,7 @@ export function DownloadDialog() {
     setBusy(null);
   }
   const canShare = !!file && !!navigator.canShare?.({ files: [file.file] }) && matchMedia('(pointer: coarse)').matches;
-  const options: { id: What; name: string }[] = [{ id: 'stamp', name: 'This stamp' }, { id: 'all', name: `All ${doc.photos.length} stamps (ZIP)` }, { id: 'slambook', name: 'Slambook page' }, { id: 'collection', name: 'Collection' }];
+  const options: { id: What; name: string }[] = [{ id: 'stamp', name: 'This stamp' }, ...(doc.photos.length > 1 ? [{ id: 'all' as const, name: `All ${doc.photos.length} stamps (ZIP)` }] : []), { id: 'slambook', name: 'Slambook page' }, { id: 'collection', name: 'Collection' }];
   return (
     <Modal title="Download" onClose={() => set({ dialog: null })}>
       {file && !busy ? (
@@ -79,9 +88,9 @@ export function DownloadDialog() {
           </div>
         </div>
       ) : (
-        <fieldset disabled={!!busy}>
+        <fieldset className="sheet" disabled={!!busy}>
           <Group title="What to save"><Choices label="What to save" options={options} value={what} onChange={setWhat} /></Group>
-          <Group title="Size"><Choices label="Size" options={SIZES.map(([id, name]) => ({ id, name }))} value={size} onChange={(s) => option({ size: s })} /></Group>
+          <Group title="Size"><Choices label="Size" options={SIZES.map(([id, name]) => ({ id, name }))} value={size} onChange={(s) => option({ width: s })} /></Group>
           <Group title="File type"><Choices label="File type" options={TYPES.map(([id, name]) => ({ id, name }))} value={type} onChange={(t) => option({ type: t })} /></Group>
           {(what === 'stamp' || what === 'all') && <Group title="Behind the stamp"><Swatches label="Background" options={[['transparent', type === 'jpg' ? 'White, because JPG cannot be transparent' : 'Transparent'], ...PAPERS]} value={background} onChange={(b) => option({ background: b })} /></Group>}
           <Toggle label="Just the stamps, no words anywhere" note="For this download only" on={noWords} onChange={setNoWords} />

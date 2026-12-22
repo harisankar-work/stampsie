@@ -51,11 +51,12 @@ export function App() {
   );
 }
 function Buttons() {
-  const busy = useApp((s) => !!s.importing || !s.ready);
+  const busy = useApp((s) => !!s.importing || !s.ready || !s.doc.photos.length), own = useApp((s) => s.doc.photos.some((p) => !p.sample));
+  // Until there is a photo of their own, adding one is the main thing to do.
   return (
     <>
-      <button type="button" className="white" onClick={pickFiles}><Icon name="plus" />Add photos</button>
-      <button type="button" className="gold" disabled={busy} onClick={() => set({ dialog: 'download' })}><Icon name="down" />Download</button>
+      <button type="button" className={own ? 'white' : 'gold'} onClick={pickFiles}><Icon name="plus" />Add photos</button>
+      <button type="button" className={own ? 'gold' : 'white'} disabled={busy} onClick={() => set({ dialog: 'download' })}><Icon name="down" />Download</button>
     </>
   );
 }

@@ -9,7 +9,7 @@ import { mediaOf, originalOf } from '../state/media';
 import { current, edit, say, set, setLook, useApp, type Tab } from '../state/store';
 import { warmUp } from '../upscale/model';
 import { upscaleArea, upscalePlan, type UpscaleMode } from '../upscale/plan';
-import { Choices, Field, Group, Icon, Paint, Slider, Swatches, Toggle } from './kit';
+import { Choices, Field, Group, Icon, Paint, showSettings, Slider, Swatches, Toggle } from './kit';
 import { nudge } from './Slambook';
 import { StampPic } from './StampPic';
 
@@ -29,7 +29,7 @@ export function StampControls() {
         const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, at = TABS.findIndex(([t]) => t === tab), next = TABS[(at + by + TABS.length) % TABS.length]!;
         if (by) { set({ tab: next[0] }); document.getElementById(`tab-${next[0]}`)?.focus(); }
       }}>
-        {TABS.map(([id, name]) => <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === tab} aria-controls="panel" tabIndex={id === tab ? 0 : -1} onClick={(e) => { set({ tab: id }); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }}>{name}</button>)}
+        {TABS.map(([id, name]) => <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === tab} aria-controls="panel" tabIndex={id === tab ? 0 : -1} onClick={(e) => { const b = e.currentTarget, row = b.parentElement!; set({ tab: id }); row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); showSettings(); }}>{name}</button>)}
       </div>
       <div id="panel" className="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
         {tab === 'crop' ? <CropTab p={photo} /> : tab === 'design' ? <Design p={photo} /> : tab === 'words' ? <Words p={photo} /> : tab === 'print' ? <Print p={photo} /> : <Upscale p={photo} />}

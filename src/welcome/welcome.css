@@ -75,6 +75,7 @@ section { padding: 72px var(--edge); }
 .row > * { flex: none; width: var(--s); }
 .row button { padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; aspect-ratio: 4 / 5; }
 .row button canvas { width: 100%; }
+.row button:not(.out):has(canvas:not([data-drawn])) canvas { opacity: 0; }
 .row canvas { height: auto; filter: drop-shadow(0 2px 2px #0007); transition: transform .3s var(--ease); }
 .row button:hover canvas { transform: translateY(-14px); }
 .row button:active canvas { transform: translateY(-18px); }
@@ -85,7 +86,7 @@ section { padding: 72px var(--edge); }
 
 .book { display: grid; gap: 32px; }
 .book div { display: grid; gap: 16px; align-content: center; }
-.book canvas { order: 1; width: 100%; height: auto; rotate: -1.5deg; filter: drop-shadow(0 6px 10px #14233f4d); }
+.book canvas { order: 1; width: 100%; height: auto; rotate: -1.5deg; filter: drop-shadow(0 6px 10px #1d2b284d); }
 
 /* Six print styles, two to a pocket on a phone */
 .looks { display: grid; gap: 20px; }
@@ -98,7 +99,7 @@ section { padding: 72px var(--edge); }
 #set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; align-items: end; margin-top: 20px; }
 #set li { display: grid; gap: 12px; font-weight: 700; }
 #set li:first-child { grid-column: 1 / -1; }
-#set canvas { width: 100%; height: auto; filter: drop-shadow(0 6px 10px #14233f38); }
+#set canvas { width: 100%; height: auto; filter: drop-shadow(0 6px 10px #1d2b2838); }
 
 .how { display: grid; gap: 40px; }
 .how ol { counter-reset: step; display: grid; gap: 32px; }

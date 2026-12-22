@@ -33,6 +33,7 @@ export function Tray() {
     if (row && el) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
   }, [selected, photos.length]);
   if (!photos.length) return null;
+  const title = `${photos.some((p) => p.sample) ? 'Sample' : 'Your'} ${lining ? 'photos' : 'stamps'}`;
   const press = (id: string) => {
     if (view !== 'slambook') return set({ selected: id });
     let it = items.find((i) => i.kind === 'stamp' && i.photoId === id);
@@ -40,8 +41,8 @@ export function Tray() {
     set({ selected: id, item: it?.id ?? null });
   };
   return (
-    <div className="tray" ref={ref} role="group" aria-label={lining ? 'Your photos' : 'Your stamps'}>
-      <h3 aria-hidden="true">{lining ? 'Your photos' : 'Your stamps'}</h3>
+    <div className="tray" ref={ref} role="group" aria-label={title}>
+      <h3 aria-hidden="true">{title}</h3>
       {photos.map((p, i) => {
         const off = view === 'slambook' && !items.some((it) => it.kind === 'stamp' && it.photoId === p.id);
         return (

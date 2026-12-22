@@ -42,7 +42,8 @@ export interface Doc {
   photos: Photo[];
   slambook: { format: FormatId; theme: ThemeId; stick: StickId; seed: number; touched: boolean; items: Item[] };
   collection: CollectionDoc;
-  export: { size: SizeId; type: FileType; background: string };
+  /** `auto` is the largest size the photos fill. */
+  export: { width: SizeId | 'auto'; type: FileType; background: string };
 }
 export interface Size { width: number; height: number }
 export type Drawable = CanvasImageSource & Size;

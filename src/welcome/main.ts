@@ -146,13 +146,21 @@ async function punch() {
   $('count').textContent = `Stamp of ${p.photo.name} punched`;
 }
 
-function fillPockets() {
+/** Lets the browser answer a press before the next picture is drawn. */
+const breathe = () => new Promise((r) => setTimeout(r));
+let filling = 0, filled: Promise<void>;
+const fillPockets = () => (filled = fill(++filling));
+async function fill(mine: number): Promise<void> {
   const wide = pockets[0]!.button.clientWidth * dpr();
-  for (const p of pockets) { show(p.small, render(p, wide)); label(p); }
+  for (const p of pockets) {
+    await breathe();
+    if (mine !== filling) return filled;   // a newer size took over
+    show(p.small, render(p, wide)); p.small.dataset.drawn = '';
+  }
 }
 
 // ---------- the pictures further down ----------
-const source: Source = async (p) => ({ image: pictureOf(p), close: () => {} });
+const source: Source = async (p) => { await breathe(); return { image: pictureOf(p), close: () => {} }; };
 async function drawRest() {
   const doc = photos.reduce(addPhoto, emptyDoc()), wide = Math.round(Math.min(1600, 720 * dpr()));
   $('end').replaceChildren(document.createElement('i'), ...[1, 2, 4, 9, 10, 12, 14, 3].map((i) => { const c = document.createElement('canvas'); show(c, pockets[i]!.small); return c; }));
@@ -163,11 +171,11 @@ async function drawRest() {
     c.setAttribute('aria-hidden', 'true'); li.append(c, name); $('set').append(li);
   }
   const flower = photos[FLOWER]!;
-  $('looks').replaceChildren(...FILTERS.map(([filter, name]) => {
+  for (const [filter, name] of FILTERS) {
+    await breathe();
     const li = document.createElement('li'), c = renderStamp(pictureOf(flower), { ...DEFAULT_LOOK, filter, contrast: filter === 'engrave' ? 30 : 0 }, DEFAULT_CROP, 220 * dpr(), `look-${filter}`);
-    c.setAttribute('aria-hidden', 'true'); li.append(c, name);
-    return li;
-  }));
+    c.setAttribute('aria-hidden', 'true'); li.append(c, name); $('looks').append(li);
+  }
 }
 
 // ---------- things that move once, as they come into view ----------
@@ -181,9 +189,10 @@ if (!calm) {
 }
 
 await Promise.all([loadFonts(Object.keys(FONTS) as FontId[]), ...photos.map(async (p) => pictures.set(p.blob, (await prepare(sampleBlob(p.blob))).preview))]);
-fillPockets();
+pockets.forEach(label);
 pressable(press, (down) => { if (waiting && !calm) holdLever(arm, down); }, () => { if (punching) skip(); else then(() => (waiting ? punch() : next())); });
 let width = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; skip(); void turn.then(() => { fit(); if (waiting) { lay(); stamp.style.visibility = 'hidden'; } fillPockets(); }); } });
+addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; skip(); void turn.then(() => { fit(); if (waiting) { lay(); stamp.style.visibility = 'hidden'; } void fillPockets(); }); } });
 next();
+await fillPockets();
 await drawRest();

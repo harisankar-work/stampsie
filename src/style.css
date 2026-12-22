@@ -64,7 +64,10 @@ nav button:not([aria-current]) { font-weight: 500; }
 .blank i { display: block; height: 100%; background: var(--soft); outline: 6px solid #fff; }
 
 .tools { display: flex; gap: 2px; justify-content: safe center; overflow-x: auto; padding: 4px 8px; scrollbar-width: none; background: var(--fold); color: var(--ink); min-height: 62px; }
-.tool { min-width: 54px; min-height: 54px; padding: 4px 5px; border-radius: 4px; display: grid; justify-items: center; align-content: center; gap: 1px; font-size: .8125rem; line-height: 1.2; white-space: nowrap; transition: background .2s, transform .35s var(--spring); }
+.tool { min-height: 54px; padding: 6px 5px 4px; border-radius: 4px; display: grid; justify-items: center; align-content: start; gap: 1px; font-size: .8125rem; line-height: 1.2; text-align: center; transition: background .2s, transform .35s var(--spring); }
+.tool span { min-width: 44px; }
+/* On a phone the tools close up, and a long label takes a second line before anything is cut off. */
+@media (max-width: 420px) { .tools { gap: 0; padding-inline: 4px; } .tool { padding-inline: 2px; } .tool span { min-width: 40px; } }
 .tool:hover:enabled { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .tool:active:enabled { transform: scale(.9); }
 .strip { gap: 6px; padding: 7px 10px; align-items: center; justify-content: stretch; }
@@ -115,7 +118,7 @@ nav button:not([aria-current]) { font-weight: 500; }
 .item.on { z-index: 1; }
 .handle { position: absolute; right: -26px; bottom: -26px; width: 44px; height: 44px; cursor: nwse-resize; touch-action: none; }
 .handle::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: #1d2b28; border: 2.5px solid #fff; }
-.cell { position: absolute; left: 0; top: 0; transition: transform .7s var(--spring), width .4s var(--out), height .4s var(--out); }
+.cell { position: absolute; left: 0; top: 0; transition: transform .7s var(--spring); }
 .cell .inner { display: block; width: 100%; height: 100%; position: relative; transition: transform .4s var(--spring); }
 @media (hover: hover) { .stock .cell:hover .inner { transform: translateY(-14%); } .wall .cell:hover .inner { transform: scale(1.05) rotate(-1.5deg); } .album .cell:hover .inner { transform: scale(1.03); } }
 .over { position: absolute; inset: 0; pointer-events: none; }
@@ -202,6 +205,10 @@ progress { width: 100%; height: 12px; accent-color: var(--ink); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 18px; }
 .actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
 .actions .main { overflow-wrap: anywhere; line-height: 1.2; }
+/* The buttons stay at the foot of the sheet while its choices scroll. */
+.sheet { display: flex; flex-direction: column; }
+.sheet .actions { position: sticky; bottom: 0; z-index: 1; margin: 0 -18px calc(-1 * max(18px, env(safe-area-inset-bottom))); padding: 12px 18px max(12px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+.modal:has(.sheet) { scroll-padding-bottom: 90px; }
 .size strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .made { display: grid; gap: 14px; text-align: center; overflow-wrap: anywhere; }
 .made img { max-width: 100%; max-height: 52dvh; margin: 0 auto; -webkit-touch-callout: default; animation: pop .5s var(--spring); }
@@ -225,6 +232,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 1
 
 /* Stamps glide between views */
 .app.gliding :is(.page, .stage) { overflow: visible; }
+/* A phone widens the whole page to fit anything that sticks out, so nothing may. */
+.app.gliding { overflow-x: clip; }
 
 @media (min-width: 900px) {
   .app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
@@ -258,6 +267,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 1
   .tray { padding-inline: 20px; }
   .modal { margin: auto; width: 520px; border-radius: 8px; }
   .modal-in { padding: 24px; }
+  .sheet .actions { margin: 0 -24px -24px; padding: 14px 24px; }
   .crop { width: min(1080px, 94vw); height: min(760px, 92dvh); }
   .crop .modal-in { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 340px; padding: 20px 0 0; }
   .crop h2 { grid-column: 1 / -1; margin: 0 24px 14px; }

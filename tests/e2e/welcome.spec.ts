@@ -27,7 +27,7 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, summary, nav a, a.go, .pages button')].filter((e) => e.offsetParent && (e.offsetHeight < 44 || e.offsetWidth < 44)).map((e) => e.textContent))).toEqual([]);
   for (const id of ['how', 'questions']) await expect(page.locator(`#${id}`)).toHaveCount(1);
-  await page.getByRole('link', { name: 'Make your first stamp' }).first().click();
+  await page.getByRole('link', { name: 'Make a stamp' }).first().click();
   await expect(page).toHaveURL(/\/app\/$/); await expect(page.locator('.thumb')).toHaveCount(6);
   expect(bad).toEqual([]);
 });

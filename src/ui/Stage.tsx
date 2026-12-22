@@ -8,7 +8,7 @@ import { movePhoto } from '../state/doc';
 import { mediaOf, stampFor } from '../state/media';
 import { app, calm, current, edit, goStep, set, setLook, useApp } from '../state/store';
 import { PunchBar, useBench, Window } from './Bench';
-import { dpr, Icon, Tool, useSize } from './kit';
+import { dpr, Icon, Tool, useSize, showSettings } from './kit';
 import { pickFiles } from './pick';
 
 /** How far the puncher may reach past the stamp. A photo zoomed in further than this shows at its sides. */
@@ -117,8 +117,10 @@ function Counter() {
       {lining ? <PunchBar photo={photo} bench={bench} /> : word && !importing ? <WordStrip key={word} first={word} onDone={closeWords} /> : <div className="tools" role="toolbar" aria-label="This stamp">
         <Tool icon="crop" label="Crop" onClick={() => openCrop(photo.id)} />
         <Tool icon="stamp" label="Punch again" disabled={!!importing} onClick={() => goStep('punch')} />
-        <Tool icon="left" label="Earlier" disabled={at === 0} onClick={() => edit((d) => movePhoto(d, photo.id, -1))} />
-        <Tool icon="right" label="Later" disabled={at === photos.length - 1} onClick={() => edit((d) => movePhoto(d, photo.id, 1))} />
+        {photos.length > 1 && <>
+          <Tool icon="left" label="Earlier" disabled={at === 0} onClick={() => edit((d) => movePhoto(d, photo.id, -1))} />
+          <Tool icon="right" label="Later" disabled={at === photos.length - 1} onClick={() => edit((d) => movePhoto(d, photo.id, 1))} />
+        </>}
         <Tool icon="copy" label="Duplicate" onClick={duplicateSelected} />
         <Tool icon="bin" label="Remove" onClick={removeSelected} />
       </div>}
@@ -149,5 +151,5 @@ function Hint() {
   const id = photo?.id, version = photo?.upscaled;
   useEffect(() => { const t = setTimeout(() => { const p = current(app()); setShow(p && needsUpscale(p) ? p.id : null); }, 500); return () => clearTimeout(t); }, [id, version]);
   if (!photo || show !== photo.id || photo.upscaled || tab === 'upscale') return null;
-  return <button type="button" className="note hint top" onPointerDown={(e) => e.stopPropagation()} onClick={() => set({ tab: 'upscale' })}>This photo looks small or soft. Upscale it</button>;
+  return <button type="button" className="note hint top" onPointerDown={(e) => e.stopPropagation()} onClick={() => { set({ tab: 'upscale' }); showSettings(); }}>This photo looks small or soft. Upscale it</button>;
 }
