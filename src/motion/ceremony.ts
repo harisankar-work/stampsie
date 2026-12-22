@@ -1,7 +1,7 @@
 import { sound } from './sound';
 
-/** What the stage hands over: three elements stacked in one grid cell. */
-export interface StageParts { box: HTMLElement; raw: HTMLCanvasElement; tool: HTMLElement; stamp: HTMLCanvasElement; width: number; height: number }
+/** What the stage hands over. `scene` holds the whole print and the punch, scaled by `rest` so that all of it fits the stage. */
+export interface StageParts { box: HTMLElement; scene: HTMLElement; print: HTMLElement; die: HTMLElement; tool: HTMLElement; stamp: HTMLCanvasElement; rest: string; punch: () => void; width: number; height: number }
 type Prepare = (photoId: string) => Promise<StageParts | null>;
 let prepareStage: Prepare | null = null;
 export const registerStage = (f: Prepare | null) => { prepareStage = f; };
@@ -22,41 +22,70 @@ export async function playStage(photoId: string, ms: number, from?: string): Pro
   return running;
 }
 
-async function ceremony({ box, raw, tool, stamp, width: w, height: h }: StageParts, ms: number, from?: string) {
-  if (still()) { sound('thump'); return; }
-  tool.style.setProperty('--u', `${Math.min(w, h)}px`);
-  raw.hidden = tool.hidden = false; stamp.style.visibility = 'hidden';
+/**
+ * The punch lines up over the whole picture, presses through it, and lifts away.
+ * The stamp then pops out of the hole it left, and the rest of the picture drops off the counter.
+ */
+async function ceremony({ box, scene, print, die, tool, stamp, rest, punch, width: w, height: h }: StageParts, ms: number, from?: string) {
+  const tidy = () => { stamp.style.visibility = stamp.style.filter = ''; stamp.classList.remove('popping'); scene.hidden = tool.hidden = true; };
+  if (still()) { tidy(); sound('thump'); return; }
+  ms /= 1.21;   // the steps below add up to 1.21, so that `ms` is the whole length
+  scene.hidden = false; tool.hidden = !from; stamp.style.visibility = 'hidden';
   const all: Animation[] = [];
-  const run = (el: Element, k: Keyframe[], d: number, easing: string, fill: FillMode = 'forwards') => {
-    const a = el.animate(k, { duration: Math.max(1, d), easing, fill });
+  const run = (el: Element, k: Keyframe[], share: number, easing = 'ease-out', delay = 0, fill: FillMode = 'both') => {
+    const a = el.animate(k, { duration: Math.max(1, ms * share), delay: ms * delay, easing, fill });
     all.push(a); live.add(a); a.onfinish = a.oncancel = () => live.delete(a);
     return a;
   };
   const step = async (a: Animation) => { if (skipping) a.finish(); await a.finished.catch(() => {}); };
   try {
-    if (from) await step(run(tool, [{ transform: from }, { transform: 'translateY(-16%) scale(1.02)', offset: 0.6, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none' }], ms * 0.3, 'ease-out'));
-    else {
-      run(raw, [{ transform: 'translateY(16px) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], ms * 0.2, 'ease-out');
-      await step(run(tool, [
-        { transform: 'translateY(-125%) rotate(-9deg)', opacity: 1 },
-        { transform: 'translateY(-34%) rotate(-3deg)', opacity: 1, offset: 0.55, easing: 'cubic-bezier(.7,0,1,.6)' },
-        { transform: 'none', opacity: 1 },
-      ], ms * 0.42, 'ease-out'));
+    run(stamp, [{ transform: rest }, { transform: rest }], 0.001);
+    if (!from) {
+      run(print, [{ transform: 'translateY(30px) rotate(-3deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 0.13);
+      // Comes in high, stops a little off, then nudges square with the picture.
+      await step(run(die, [
+        { transform: 'translate(6%,-135%) rotate(-7deg) scale(1.08)', easing: 'cubic-bezier(.2,.7,.3,1)' },
+        { transform: 'translate(3%,-5%) rotate(-2.5deg) scale(1.05)', offset: 0.62, easing: 'ease-in-out' },
+        { transform: 'translate(0,-1%) scale(1.03)', offset: 0.86, easing: 'ease-in' },
+        { transform: 'none' },
+      ], 0.26, 'linear', 0.07));
+      if (!skipping) sound('stick');
     }
+    tool.hidden = false;
+    await step(run(tool, from
+      ? [{ transform: from }, { transform: 'translateY(-22%) scale(1.06)', offset: 0.6, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none' }]
+      : [{ transform: 'translateY(-150%) scale(1.14)' }, { transform: 'translateY(-30%) scale(1.08)', offset: 0.55, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none' }], 0.18));
     sound('thump'); navigator.vibrate?.(18);
-    raw.hidden = true; stamp.style.visibility = '';
-    run(box, [{ transform: 'none' }, { transform: 'translateY(5px) scale(.985)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], ms * 0.22, 'ease-out', 'none');
-    await step(run(tool, [{ transform: 'none' }, { transform: 'scale(.975,.955)' }, { transform: 'none' }], ms * 0.16, 'ease-out'));
-    if (!skipping) { sound('peel'); chads(box, w, h, ms); }
-    await step(run(tool, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-120%) rotate(7deg)', opacity: 1, offset: 0.9 }, { transform: 'translateY(-130%) rotate(8deg)', opacity: 0 }], ms * 0.38, 'cubic-bezier(.4,0,.7,1)'));
+    // The press hides the window, so the picture can be cut and the finished stamp put in the hole unseen.
+    punch(); stamp.style.visibility = ''; stamp.style.filter = 'none';
+    run(box, [{ transform: 'none' }, { transform: 'translateY(6px) scale(.985)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], 0.12, 'ease-out', 0, 'none');
+    await step(run(tool, [{ transform: 'none' }, { transform: 'scale(.975,.95)' }, { transform: 'none' }], 0.1));
+    if (!skipping) sound('peel');
+    const lift = (y: string) => [{ transform: 'none', opacity: 1 }, { transform: `translateY(${y}) rotate(4deg)`, opacity: 1, offset: 0.95 }, { transform: `translateY(${y}) rotate(4deg)`, opacity: 0 }];
+    const away = `${-1.35 * die.offsetHeight}px`;
+    run(tool, lift(away), 0.17, 'cubic-bezier(.5,0,.8,.6)');
+    await step(run(die, lift(away), 0.17, 'cubic-bezier(.5,0,.8,.6)', 0.02));
+    // One beat with the stamp still sitting in the picture, then out it comes.
+    stamp.style.filter = ''; stamp.classList.add('popping');
+    const pop = run(stamp, [
+      { transform: rest },
+      { transform: `${rest} scale(.95)`, offset: 0.12, easing: 'cubic-bezier(.2,.9,.3,1)' },
+      { transform: `${rest} translateY(-30%) rotate(-6deg) scale(1.1)`, offset: 0.46, easing: 'cubic-bezier(.5,0,.3,1)' },
+      { transform: 'translateY(-6px) rotate(2deg) scale(1.06)', offset: 0.74, easing: 'ease-in-out' },
+      { transform: 'translateY(2px) rotate(-.5deg) scale(.99)', offset: 0.89, easing: 'ease-out' },
+      { transform: 'none' },
+    ], 0.38, 'linear', 0.03);
+    run(print, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(4px) scale(.985)', opacity: 1, offset: 0.5, easing: 'ease-in' }, { transform: 'translateY(75%) rotate(7deg)', opacity: 0.9, offset: 0.92 }, { transform: 'translateY(80%) rotate(7deg)', opacity: 0 }], 0.32, 'ease-out', 0.09);
+    if (!skipping) { setTimeout(() => { if (!skipping && box.isConnected) { sound('pop'); chads(box, w, h, ms); } }, ms * 0.08); }
+    await step(pop);
   } finally {
-    stamp.style.visibility = ''; raw.hidden = tool.hidden = true;
+    tidy();
     for (const a of all) a.cancel();
   }
 }
 /** The little paper dots punched out of the edge. */
 function chads(box: HTMLElement, w: number, h: number, ms: number) {
-  const n = ms > 500 ? 26 : 10;
+  const n = ms > 700 ? 26 : 10;
   for (let i = 0; i < n; i++) {
     const d = document.createElement('i'), side = i % 4, k = Math.random() - 0.5, s = 5 + Math.random() * 5;
     const x = side < 2 ? k * w : (side - 2.5) * w, y = side < 2 ? (side - 0.5) * h : k * h;

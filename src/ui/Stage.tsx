@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { drawCrop } from '../core/crop';
+import { context } from '../core/canvas';
 import { aspect } from '../core/formats';
+import { cutHole, drawDie, drawPrint, punchLayout } from '../core/punch';
 import { playStage, registerStage, skip } from '../motion/ceremony';
 import { sound } from '../motion/sound';
 import { duplicateSelected, needsUpscale, openCrop, removeSelected } from '../state/actions';
@@ -10,7 +11,7 @@ import { app, calm, current, edit, set, useApp } from '../state/store';
 import { dpr, Icon, Tool, useSize } from './kit';
 import { pickFiles } from './pick';
 
-const FULL = 1150;
+const FULL = 2600;
 /** Gradient ids must differ: a gradient inside a hidden stamper does not paint the visible one. */
 export const StamperArt = ({ id }: { id: string }) => (
   <svg viewBox="0 0 100 156" aria-hidden="true">
@@ -40,7 +41,7 @@ export function Stage() {
 function Counter() {
   const photo = useApp(current)!, photos = useApp((s) => s.doc.photos), tick = useApp((s) => s.mediaTick), importing = useApp((s) => s.importing), ready = useApp((s) => s.ready);
   const area = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), tilt = useRef<HTMLDivElement>(null);
-  const stamp = useRef<HTMLCanvasElement>(null), raw = useRef<HTMLCanvasElement>(null), tool = useRef<HTMLDivElement>(null);
+  const stamp = useRef<HTMLCanvasElement>(null), scene = useRef<HTMLDivElement>(null), print = useRef<HTMLCanvasElement>(null), die = useRef<HTMLCanvasElement>(null), tool = useRef<HTMLDivElement>(null);
   const { w: aw, h: ah } = useSize(area), r = aspect(photo.look, photo.crop, photo);
   const w = Math.max(40, Math.floor(Math.min(aw - 110, 620, (ah - 84) * r))), h = w / r, at = photos.findIndex((p) => p.id === photo.id);
 
@@ -49,21 +50,33 @@ function Counter() {
     if (s) { c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); }
   }, [photo, w, tick]);
 
-  const drawRaw = () => {
-    const p = current(app()), m = p && mediaOf(p), c = raw.current;
-    if (!p || !m || !c) return;
-    c.width = Math.round(w * dpr()); c.height = Math.round(h * dpr());
-    drawCrop(c.getContext('2d')!, p.crop, m.preview, c.width, c.height);
+  /** Lays the whole picture on the counter with the punch over it, sized to fit the stage. */
+  const lay = () => {
+    const p = current(app()), m = p && mediaOf(p), el = scene.current;
+    if (!p || !m || !el) return null;
+    const at = punchLayout(p.look, p.crop, m.preview, w, h), b = at.body;
+    const k = Math.max(0.25, Math.min(1, (aw - 20) / b.w, (ah - 20) / b.h)), q = Math.min(k * dpr(), 1800 / Math.max(b.w, b.h));
+    const rest = `translate(${(w / 2 - b.x - b.w / 2) * k}px,${(h / 2 - b.y - b.h / 2) * k}px) scale(${k})`;
+    const on = (c: HTMLCanvasElement) => {
+      c.width = Math.round(b.w * q); c.height = Math.round(b.h * q);
+      Object.assign(c.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+      const x = context(c); x.setTransform(q, 0, 0, q, -b.x * q, -b.y * q);
+      return x;
+    };
+    const paper = on(print.current!);
+    drawPrint(paper, at, p.look, p.crop, m.preview, w, h); drawDie(on(die.current!), at, p.look, w, h, q);
+    el.style.transform = rest; el.style.setProperty('--u', `${Math.min(w, h)}px`);
+    return { rest, punch: () => cutHole(paper, p.look, w, h, q) };
   };
   // The latest size is read through a ref, because the import loop asks for the stage right after a render.
-  const parts = useRef(() => ({ width: w, height: h, drawRaw }));
-  parts.current = () => ({ width: w, height: h, drawRaw });
+  const parts = useRef(() => ({ width: w, height: h, lay }));
+  parts.current = () => ({ width: w, height: h, lay });
   useEffect(() => {
     registerStage(async (id) => {
       if (current(app())?.id !== id || !box.current) return null;
-      const { width, height, drawRaw } = parts.current();
-      drawRaw();
-      return { box: box.current, raw: raw.current!, tool: tool.current!, stamp: stamp.current!, width, height };
+      const { width, height, lay } = parts.current(), laid = lay();
+      if (!laid) return null;
+      return { ...laid, box: box.current, scene: scene.current!, print: print.current!, die: die.current!, tool: tool.current!, stamp: stamp.current!, width, height };
     });
     return () => registerStage(null);
   }, []);
@@ -103,14 +116,17 @@ function Counter() {
         <div className="tilt" ref={tilt}>
           <div className="card" ref={box} style={{ width: w, height: h }} data-glide={photo.id} role="img" aria-label={`Stamp made from ${photo.name}`}>
             <canvas ref={stamp} className="stamp" />
-            <canvas ref={raw} className="raw" hidden />
-            <div ref={tool} className="stamper" hidden aria-hidden="true"><StamperArt id="press" /></div>
+            <div ref={scene} className="scene" hidden aria-hidden="true">
+              <canvas ref={print} className="print" />
+              <canvas ref={die} className="die" />
+              <div ref={tool} className="stamper" hidden><StamperArt id="press" /></div>
+            </div>
           </div>
         </div>
         {photo.sample && <p className="note">These are samples</p>}
         {importing && <p className="note" role="status">{importing.total > 1 ? `Stamping ${Math.min(importing.done + 1, importing.total)} of ${importing.total}. Tap to skip.` : 'Stamping'}</p>}
         {!importing && ready && <Hint />}
-        {!importing && <Hand key={photo.id} card={box} raw={raw} stamp={stamp} drawRaw={drawRaw} photoId={photo.id} />}
+        {!importing && <Hand key={photo.id} scene={scene} stamp={stamp} lay={lay} photoId={photo.id} />}
       </div>
       <div className="tools" role="toolbar" aria-label="This stamp">
         <Tool icon="crop" label="Crop" onClick={() => openCrop(photo.id)} />
@@ -133,12 +149,12 @@ function Hint() {
   return <button type="button" className="note hint" onPointerDown={(e) => e.stopPropagation()} onClick={() => set({ tab: 'upscale' })}>This photo looks small or soft. Upscale it</button>;
 }
 
-/** The stamper waiting on the counter. Pick it up and press it on the photo, or just press the button. */
-function Hand({ card, raw, stamp, drawRaw, photoId }: { card: React.RefObject<HTMLDivElement | null>; raw: React.RefObject<HTMLCanvasElement | null>; stamp: React.RefObject<HTMLCanvasElement | null>; drawRaw: () => void; photoId: string }) {
+/** The stamper waiting on the counter. Picking it up lays the punch over the picture; let go over it to press. */
+function Hand({ scene, stamp, lay, photoId }: { scene: React.RefObject<HTMLDivElement | null>; stamp: React.RefObject<HTMLCanvasElement | null>; lay: () => unknown; photoId: string }) {
   const ref = useRef<HTMLButtonElement>(null), grab = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null), dragged = useRef(false);
-  const show = (photo: boolean) => { if (raw.current) raw.current.hidden = !photo; if (stamp.current) stamp.current.style.visibility = photo ? 'hidden' : ''; };
+  const show = (photo: boolean) => { if (scene.current) scene.current.hidden = !photo; if (stamp.current) stamp.current.style.visibility = photo ? 'hidden' : ''; };
   const over = () => {
-    const a = ref.current!.getBoundingClientRect(), b = card.current!.getBoundingClientRect(), x = a.left + a.width / 2, y = a.bottom - a.height * 0.25;
+    const a = ref.current!.getBoundingClientRect(), b = scene.current!.querySelector('.die')!.getBoundingClientRect(), x = a.left + a.width / 2, y = a.bottom - a.height * 0.25;
     return x > b.left && x < b.right && y > b.top && y < b.bottom;
   };
   const end = async (e: PointerEvent, dropped: boolean) => {
@@ -146,12 +162,13 @@ function Hand({ card, raw, stamp, drawRaw, photoId }: { card: React.RefObject<HT
     if (!g || g.id !== e.pointerId) return;
     grab.current = null; el.classList.remove('held', 'over');
     if (!g.moved) return;
-    const a = el.getBoundingClientRect(), b = card.current!.getBoundingClientRect();
-    show(false);
-    if (dropped && over()) {
+    // Measured before the picture is put away: hidden elements have no size.
+    const a = el.getBoundingClientRect(), b = scene.current!.getBoundingClientRect(), hit = dropped && over();
+    if (!hit) show(false);
+    if (hit) {
       el.style.visibility = 'hidden'; el.style.transform = '';
-      const s = a.width / b.width;
-      await playStage(photoId, FULL, `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${s})`);
+      const s = a.width / b.width, k = b.width / scene.current!.offsetWidth;
+      await playStage(photoId, FULL, `translate(${(a.left + a.width / 2 - b.left - b.width / 2) / k}px,${(a.top + a.height / 2 - b.top - b.height / 2) / k}px) scale(${s})`);
       if (ref.current) { ref.current.style.visibility = ''; if (!calm()) ref.current.animate([{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
     } else { el.style.transform = ''; sound('stick'); }
   };
@@ -164,7 +181,7 @@ function Hand({ card, raw, stamp, drawRaw, photoId }: { card: React.RefObject<HT
         if (!g || g.id !== e.pointerId) return;
         const dx = e.clientX - g.x, dy = e.clientY - g.y;
         if (!g.moved && Math.hypot(dx, dy) < 7) return;
-        if (!g.moved) { g.moved = dragged.current = true; skip(); drawRaw(); show(true); e.currentTarget.classList.add('held'); }
+        if (!g.moved) { g.moved = dragged.current = true; skip(); lay(); show(true); e.currentTarget.classList.add('held'); }
         e.currentTarget.style.transform = `translate(${dx}px,${dy - 14}px) scale(1.25) rotate(${Math.max(-14, Math.min(14, e.movementX))}deg)`;
         e.currentTarget.classList.toggle('over', over());
       }}

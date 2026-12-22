@@ -8,6 +8,7 @@ import { cropMath, panCrop, zoomCrop } from '../../src/core/crop';
 import { rng } from '../../src/core/draw';
 import { nativeWidth, pageSize, stampSize } from '../../src/core/export';
 import { DEFAULT_CROP, DEFAULT_LOOK, FORMATS } from '../../src/core/formats';
+import { punchLayout } from '../../src/core/punch';
 import { autoLayout } from '../../src/core/slambook';
 import type { Crop, FormatId, StampItem } from '../../src/core/types';
 import { zip } from '../../src/core/zip';
@@ -101,4 +102,19 @@ it('ZIP opens in a standard tool, with Hindi and Malayalam names', async () => {
   const out = execFileSync('python3', ['-I', '-c', 'import zipfile,sys,json;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print(json.dumps({n:z.read(n).decode() for n in z.namelist()}))', at]).toString();
   expect(JSON.parse(out)).toEqual({ [names[0]!]: 'file 0', [names[1]!]: 'file 1', [names[2]!]: 'file 2' });
   expect(execFileSync('unzip', ['-t', at]).toString()).toContain('No errors');
+});
+
+describe('punch', () => {
+  const photo = { width: 1600, height: 900 }, w = 300, h = 375;
+  it.each([[{}], [{ angle: 14, zoom: 1.4 }], [{ zoom: 4, x: 1, y: -1 }], [{ quarterTurns: 1 as const, angle: -20 }]])('leaves paper round the hole and covers the print: %j', (c: Partial<Crop>) => {
+    const { paper: p, body: b } = punchLayout(DEFAULT_LOOK, { ...DEFAULT_CROP, ...c }, photo, w, h), cs = Math.cos(p.angle), sn = Math.sin(p.angle);
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]] as const) {
+      const u = (x - p.cx) * cs + (y - p.cy) * sn, v = -(x - p.cx) * sn + (y - p.cy) * cs;
+      expect(u).toBeGreaterThan(p.x); expect(u).toBeLessThan(p.x + p.w); expect(v).toBeGreaterThan(p.y); expect(v).toBeLessThan(p.y + p.h);
+    }
+    for (const [u, v] of [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]] as const) {
+      const x = p.cx + u * cs - v * sn, y = p.cy + u * sn + v * cs;
+      expect(x).toBeGreaterThan(b.x); expect(x).toBeLessThan(b.x + b.w); expect(y).toBeGreaterThan(b.y); expect(y).toBeLessThan(b.y + b.h);
+    }
+  });
 });

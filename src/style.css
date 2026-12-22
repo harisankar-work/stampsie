@@ -51,8 +51,12 @@ nav button[aria-current] { color: #a3142a; }
 .tilt { transition: transform .45s var(--out); transform-style: preserve-3d; }
 .card { display: grid; }
 .card > * { grid-area: 1 / 1; }
-.card .stamp { width: 100%; height: 100%; filter: drop-shadow(0 3px 1px #4a060a55) drop-shadow(0 12px 16px #3a040866); }
-.raw { width: 100%; height: 100%; border: 1px solid #fff; box-shadow: 0 6px 14px #3a040880; pointer-events: none; }
+.card .stamp { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 3px 1px #4a060a55) drop-shadow(0 12px 16px #3a040866); }
+.scene { position: relative; z-index: 1; pointer-events: none; display: grid; }
+.scene > canvas { position: absolute; will-change: transform; }
+.print { filter: drop-shadow(0 5px 8px #3a040880); }
+.die { filter: drop-shadow(0 10px 12px #30040899); }
+.card .stamp.popping { z-index: 2; }
 .note { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; color: #fff; font-size: .875rem; pointer-events: none; padding: 0 72px; }
 .hint { pointer-events: auto; left: 50%; right: auto; transform: translateX(-50%); padding: 0 16px; min-height: 44px; width: max-content; max-width: calc(100% - 130px); line-height: 1.25; background: var(--deep); border-radius: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .stamper { pointer-events: none; position: relative; z-index: 2; will-change: transform; display: grid; place-items: center; }
@@ -62,6 +66,8 @@ nav button[aria-current] { color: #a3142a; }
 .hand { position: absolute; right: 8px; bottom: 10px; width: 56px; height: 84px; z-index: 4; cursor: grab; touch-action: none; transition: transform .5s var(--spring); }
 .hand svg { width: 46px; height: 70px; display: block; margin: 0 auto; position: relative; z-index: 1; overflow: visible; }
 .hand i { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 20px; border-radius: 5px; background: linear-gradient(#d99a56, #a9632c); box-shadow: inset 0 0 0 1px #7a421b, 0 4px 0 #6e3914, 0 6px 0 #ffb0a8, 0 9px 8px #30040888; }
+/* The small stamper is the one at work, so it leaves the counter. It keeps its focus. */
+.stage:has(.scene:not([hidden])) .hand:not(.held) { opacity: 0; pointer-events: none; }
 .hand:hover { transform: translateY(-6px) rotate(-4deg); }
 .hand.held { transition: none; cursor: grabbing; filter: drop-shadow(0 22px 14px #30040877); }
 .hand.over { filter: drop-shadow(0 34px 16px #300408aa); }

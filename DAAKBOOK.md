@@ -248,7 +248,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 
 | ID | Pri | Requirement | Accept when |
 |---|---|---|---|
-| ANI-1 | M | On import, the photo lands, a wooden stamper presses it, and lifts to show the stamp | Matches Part 5 |
+| ANI-1 | M | On import, the whole picture lands, a punch lines up over all of it and presses through, and the stamp pops out of the hole | Matches Part 5 |
 | ANI-2 | M | Thump on impact, peel on lift; a sound switch that is remembered | No audio files, no autoplay errors |
 | ANI-3 | M | Many photos speed up; tap to skip | 10 photos take no more than about 6 seconds |
 | ANI-4 | S | "Stamp it" replays it; Crop > Done plays a short version | |
@@ -364,7 +364,7 @@ src/
     persist.ts     IndexedDB
     media.ts       blobs, previews and stamp cache (outside the store)
   motion/
-    ceremony.ts    stamper timeline
+    ceremony.ts    punch timeline
     sound.ts       Web Audio
     glide.ts       stamps moving between views
   ui/              React components by view
@@ -586,16 +586,17 @@ Crop and Download are dialogs that open from any view. They trap focus, close wi
 
 ### The stamping moment
 
-Full length 1150 ms for one photo. Several photos: `4600 / count`, between 420 and 850 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 760 ms.
+Full length about 2600 ms for one photo. Several photos: `5000 / count`, between 480 and 1500 ms each. Above 10 photos, animate the first 8 only. After Crop > Done: 1800 ms.
 
-| Share of time | What happens |
+| Order | What happens |
 |---|---|
-| 0 to 42% | Photo settles. Stamper drops in from above, tilted -9°, straightening as it falls |
-| 42% | Impact: thump, 18 ms vibration where supported, photo swapped for the stamp while hidden |
-| 42 to 58% | Stamper squashes slightly; the stamp shifts about 5 px |
-| 58 to 96% | Peel sound; stamper lifts away; paper dots fly out from the edge |
+| 1 | The whole picture slides onto the counter as a paper print, scaled so that all of it fits |
+| 2 | The punch, a wooden plate with a brass die in the stamp's shape, drops in a little crooked and nudges square over the whole picture. The part to be cut shows through its window |
+| 3 | The wooden press comes down through the window: thump, 18 ms vibration where supported. The hole is cut and the finished stamp placed in it while hidden |
+| 4 | Press and punch lift away together, with the peel sound. The stamp is still sitting in the picture |
+| 5 | The stamp pops up out of its hole, with a pop and paper dots, then grows to full size. The rest of the picture drops off the counter |
 
-The base must cover the whole stamp on impact, or the swap is visible. Animate only transform and opacity. A tap on the stage finishes it at once.
+The stamp's own picture lines up exactly with the print around it (`core/punch.ts`), crop, tilt and zoom included. The punch must cover the whole print and the press must cover the whole stamp on impact, or the swap is visible. Animate only transform and opacity. A tap on the stage finishes it at once. Dragging the small stamper starts at step 3: the picture and punch are already laid out when it is picked up.
 
 ### Other movement
 
@@ -614,6 +615,7 @@ Made with Web Audio, no files. Unlock audio on the first tap or key press.
 |---|---|
 | Thump | Sine 170 to 46 Hz over 0.2 s, low-passed noise at 1500 Hz, short 420 to 190 Hz knock |
 | Peel | High-passed noise at 2600 Hz, 0.16 s, quiet |
+| Pop | Sine 190 to 620 Hz over 0.09 s, band-passed noise at 1300 Hz |
 | Stick | Band-passed noise at 2100 Hz, 240 to 130 Hz tone, 0.06 s |
 
 Silent mode on an iPhone may mute this. Nothing should depend on sound alone.
@@ -1177,6 +1179,8 @@ for scale in ("x2", "x4"):
 ```
 
 ### 7. Stamping animation and sound
+
+This is the prototype's version. The app now uses the punch described in Part 5 (`motion/ceremony.ts`, `core/punch.ts`).
 
 ```js
 // The stamping moment: a wooden stamper lands on the photo and lifts off a finished stamp. Sounds are made here, with no audio files.
