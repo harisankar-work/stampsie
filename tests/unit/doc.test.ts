@@ -15,10 +15,16 @@ describe('document', () => {
     expect(d.slambook.items.filter((i) => i.kind === 'stamp')).toHaveLength(1);
   });
   it('new photos copy the look but not the caption (IMP-5), and never a sample', () => {
-    const look = { ...DEFAULT_LOOK, layout: 'air' as const, words: true, caption: 'Mine' };
+    const look = { ...DEFAULT_LOOK, layout: 'air' as const, showCaption: true, caption: 'Mine' };
     expect(lookForNew(photo('a', { look }))).toEqual({ ...look, caption: '' });
     expect(lookForNew(photo('a', { look, sample: true }))).toEqual(DEFAULT_LOOK);
-    expect(DEFAULT_LOOK.words).toBe(false);
+    expect(DEFAULT_LOOK).toMatchObject({ showName: false, showValue: false, showCaption: false });
+  });
+  it('opens saves from when one switch covered all the words (STY-5)', () => {
+    const { showName: _a, showValue: _b, showCaption: _c, ...old } = DEFAULT_LOOK, open = (look: object) => migrate({ version: 1, photos: [{ ...photo('a'), look }] })!.photos[0]!.look;
+    expect(open({ ...old, words: true })).toEqual({ ...DEFAULT_LOOK, showName: true, showValue: true, showCaption: true });
+    expect(open({ ...old, words: false })).toEqual(DEFAULT_LOOK);
+    expect(open({ ...DEFAULT_LOOK, showValue: true })).toEqual({ ...DEFAULT_LOOK, showValue: true });
   });
   it('one look on every stamp leaves captions and values alone (STY-7)', () => {
     const d = patchPhoto(three, 'b', { look: { ...DEFAULT_LOOK, caption: 'Bee', value: '9' } });

@@ -15,7 +15,7 @@ export function areaLimit(): number {
 const largest = (ratio: number, area: number) => Math.floor(Math.min(Math.sqrt(area * ratio), 16000, 16000 * ratio));
 
 /** The look for one download. Words can be left out without changing the saved design. */
-export const lookFor = (l: Look, noWords: boolean): Look => (noWords ? { ...l, words: false, postmark: false } : l);
+export const lookFor = (l: Look, noWords: boolean): Look => (noWords ? { ...l, showName: false, showValue: false, showCaption: false, postmark: false } : l);
 
 /** Output width at which one photo pixel equals one output pixel. */
 export function nativeWidth(look: Look, crop: Photo['crop'], photo: Size) {

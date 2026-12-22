@@ -12,12 +12,12 @@ const SCENES: Record<string, string> = {
   flower: `<path fill="#fbd9d0" d="M0 0h800v1000H0z"/><path fill="#2f7d4a" d="M390 560h26v440h-26zM400 800q-190-150-300 20 170 90 300-20zM410 890q170-150 290 10-150 90-290-10z"/><g fill="#d5213f">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a} 400 440)" d="M400 440q-190-90-120-270 60-70 120-20 60-50 120 20 70 180-120 270z"/>`).join('')}</g><g fill="#a01030">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a} 400 440)" d="M400 440l-26-170 26 60 26-60z"/>`).join('')}</g><path d="M404 440Q520 330 600 190l12 8Q540 350 416 452z" fill="#ffc42e"/><g fill="#ffc42e"><circle cx="606" cy="186" r="16"/><circle cx="574" cy="206" r="13"/><circle cx="618" cy="222" r="13"/><circle cx="566" cy="246" r="11"/><circle cx="592" cy="258" r="11"/></g>`,
 };
 const LOOKS: [string, string, Partial<Look>][] = [
-  ['beach', 'Beach sunset', { layout: 'classic', words: true, value: '25', caption: 'Beach sunset', ink: '#a3142a' }],
+  ['beach', 'Beach sunset', { layout: 'classic', showName: true, showValue: true, showCaption: true, value: '25', caption: 'Beach sunset', ink: '#a3142a' }],
   ['boat', 'Fishing boat', { layout: 'air', ink: '#d8452b', edge: 'fine' }],
-  ['church', 'White church', { layout: 'frame', ink: '#1d3f94', words: true, value: '10', caption: 'White church', font: 'yatra' }],
-  ['chai', 'Cutting chai', { layout: 'bleed', words: true, value: '15', caption: 'Cutting chai', font: 'oswald' }],
+  ['church', 'White church', { layout: 'frame', ink: '#1d3f94', showName: true, showValue: true, showCaption: true, value: '10', caption: 'White church', font: 'yatra' }],
+  ['chai', 'Cutting chai', { layout: 'bleed', showValue: true, value: '15', caption: 'Cutting chai', font: 'oswald' }],
   ['hills', 'Monsoon hills', { layout: 'classic', filter: 'engrave', contrast: 45, light: 12, ink: '#1c5b3f', paper: '#fbf3df', postmark: true, place: 'GHATS', date: 'JUL 2026' }],
-  ['flower', 'Hibiscus', { layout: 'modern', words: true, value: '50', caption: 'Hibiscus', ink: '#5a2a7a', edge: 'scallop', font: 'rozha' }],
+  ['flower', 'Hibiscus', { layout: 'modern', showCaption: true, value: '50', caption: 'Hibiscus', ink: '#5a2a7a', edge: 'scallop', font: 'rozha' }],
 ];
 export const sampleBlob = (key: string) => new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 800 1000">${SCENES[key]}</svg>`], { type: 'image/svg+xml' });
 export const samplePhotos = (): Photo[] => LOOKS.map(([key, name, look]) => ({

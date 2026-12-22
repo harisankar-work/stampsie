@@ -13,7 +13,7 @@ export type SizeId = '1080' | '1440' | '2160' | 'max';
 export interface Look {
   format: FormatId; layout: LayoutId; edge: EdgeId; paper: string; ink: string; filter: FilterId;
   light: number; contrast: number; saturation: number; sharpness: number;
-  words: boolean; country: string; value: string; caption: string; font: FontId;
+  showName: boolean; showValue: boolean; showCaption: boolean; country: string; value: string; caption: string; font: FontId;
   postmark: boolean; place: string; date: string;
 }
 export interface Crop {

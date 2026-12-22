@@ -28,7 +28,7 @@ export function migrate(saved: unknown): Doc | null {
   const base = emptyDoc();
   return {
     version: 1,
-    photos: d.photos.map((p) => ({ ...p, sample: false, look: { ...DEFAULT_LOOK, ...p.look } })),
+    photos: d.photos.map((p) => ({ ...p, sample: false, look: fullLook(p.look) })),
     slambook: { ...base.slambook, ...d.slambook }, collection: { ...base.collection, ...d.collection }, export: { ...base.export, ...d.export },
   };
 }
@@ -70,6 +70,11 @@ export function removePhotos(d: Doc, gone: (p: Photo) => boolean): Doc {
 }
 export const patchPhoto = (d: Doc, id: string, change: Partial<Photo>): Doc => relayout({ ...d, photos: d.photos.map((p) => (p.id === id ? { ...p, ...change } : p)) });
 
+/** Fills in what a saved look lacks. Older saves had one switch, `words`, for all three. */
+export function fullLook(saved: Partial<Look> & { words?: boolean }): Look {
+  const { words, ...look } = saved;
+  return { ...DEFAULT_LOOK, ...(words ? { showName: true, showValue: true, showCaption: true } : {}), ...look };
+}
 /** The look a new photo starts with: the selected stamp's, without its caption. */
 export const lookForNew = (from: Photo | undefined): Look => (from && !from.sample ? { ...from.look, caption: '' } : { ...DEFAULT_LOOK });
 /** Copies a look to every stamp. Captions and values stay as they are. */

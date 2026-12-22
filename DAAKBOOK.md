@@ -227,7 +227,7 @@ Instagram changes its sizes. Check its help pages before launch.
 | STY-2 | M | 5 edges: Perforated, Fine teeth, Scalloped, Straight cut, Oval | Outside the edge is fully transparent in PNG |
 | STY-3 | M | 6 print styles: Original, Faded print, Black & white, One ink, Engraved, Halftone | No moiré or zigzags in small previews |
 | STY-4 | M | Ink, paper, light, contrast, colour, sharpness | Reset returns all to zero |
-| STY-5 | M | Words are optional and **off** by default: name, value, caption, lettering | With words off, the photo grows to fill the space |
+| STY-5 | M | Caption, number and name are each optional, with a switch of their own, all **off** by default; lettering | Any mix works; the photo grows into the space of what is off or empty |
 | STY-6 | S | Optional postmark with place and date | Works with words on or off |
 | STY-7 | M | "Use this look on every stamp" | Captions and values are left alone |
 
@@ -385,7 +385,7 @@ interface Look {
   paper: string; ink: string;
   filter: 'none' | 'vintage' | 'mono' | 'ink' | 'engrave' | 'dots';
   light: number; contrast: number; saturation: number; sharpness: number;
-  words: boolean;                       // false by default
+  showName: boolean; showValue: boolean; showCaption: boolean;   // each false by default
   country: string; value: string; caption: string; font: FontId;
   postmark: boolean; place: string; date: string;
 }

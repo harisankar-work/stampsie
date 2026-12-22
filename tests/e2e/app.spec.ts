@@ -125,8 +125,10 @@ test('all stamps as a ZIP, the slambook page and the collection (DL-1)', async (
 test('no words changes the file but not the design (DL-3)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 'w.jpg', 1200, 1500)]); await settled(page, 1);
   await page.getByRole('tab', { name: 'Words' }).click();
-  await page.getByRole('switch', { name: /Words on/ }).check();
-  await page.getByLabel('Caption').fill('Goa <b>trip</b>');
+  const on = (name: string) => page.getByRole('switch', { name: new RegExp(`^${name}`) });
+  for (const n of ['Caption', 'Number', 'Name']) await expect(on(n)).not.toBeChecked();
+  await on('Caption').check(); await expect(page.getByLabel('Number to print')).toHaveCount(0);
+  await page.getByLabel('Caption text').fill('Goa <b>trip</b>');
   await button(page, 'Download').click(); await pick(page, 'HD');
   const size = (p: string) => execFileSync('sha256sum', [p]).toString().slice(0, 64), a = await download(page), first = size(a.path);
   expect(a.name).toBe('Goa b trip b stamp.png');
@@ -134,8 +136,8 @@ test('no words changes the file but not the design (DL-3)', async ({ page, brows
   await page.getByRole('switch', { name: /Just the stamps/ }).check();
   expect(size((await download(page)).path)).not.toBe(first);
   await page.keyboard.press('Escape');
-  await expect(page.getByLabel('Caption')).toHaveValue('Goa <b>trip</b>');
-  await expect(page.getByRole('switch', { name: /Words on/ })).toBeChecked();
+  await expect(page.getByLabel('Caption text')).toHaveValue('Goa <b>trip</b>');
+  await expect(on('Caption')).toBeChecked(); await expect(on('Number')).not.toBeChecked();
 });
 
 test('slambook items move, resize, tilt and survive a reload (SLB-2, SAV-1)', async ({ page, browser }) => {

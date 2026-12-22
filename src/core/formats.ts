@@ -34,7 +34,7 @@ export const DEFAULT_CROP: Crop = { zoom: 1, x: 0, y: 0, quarterTurns: 0, angle:
 export const DEFAULT_LOOK: Look = {
   format: 'p45', layout: 'classic', edge: 'perf', paper: '#ffffff', ink: '#a3142a', filter: 'none',
   light: 0, contrast: 0, saturation: 0, sharpness: 0,
-  words: false, country: 'DAAK', value: '5', caption: '', font: 'rozha', postmark: false, place: '', date: '',
+  showName: false, showValue: false, showCaption: false, country: 'DAAK', value: '5', caption: '', font: 'rozha', postmark: false, place: '', date: '',
 };
 
 export const uncropped = (width: number, height: number) => clamp(width / height, 0.4, 2.5);

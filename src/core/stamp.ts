@@ -9,14 +9,20 @@ import type { Crop, Drawable, Look } from './types';
 type Ctx = CanvasRenderingContext2D;
 export interface Box { x: number; y: number; w: number; h: number; oval?: boolean; arch?: boolean }
 
-/** Where the photo sits inside a W by H stamp. With words off it grows to fill the space. */
+/** The words to print. Each is the person's choice, and one that is on but empty takes no room. */
+export function wordsOn(l: Look) {
+  const name = l.showName ? l.country.trim() : '', value = l.showValue ? l.value.trim() : '', caption = l.showCaption ? l.caption.trim() : '';
+  return { name, value, caption, any: !!(name || value || caption) };
+}
+/** Where the photo sits inside a W by H stamp. It grows into the space of words that are off. */
 export function photoBox(l: Look, W: number, H: number): Box {
-  const S = Math.min(W, H), m = S * 0.075, bare = !l.words;
+  const S = Math.min(W, H), m = S * 0.075, on = wordsOn(l), bare = !on.any;
   if (l.edge === 'round') { const k = l.layout === 'bleed' ? 0 : S * (bare ? 0.095 : 0.155); return { x: k, y: k, w: W - 2 * k, h: H - 2 * k, oval: true }; }
   if (l.layout === 'bleed') return { x: 0, y: 0, w: W, h: H };
   if (l.layout === 'frame') {
     const k = m + S * 0.055;
-    return bare ? { x: k, y: k, w: W - 2 * k, h: H - 2 * k, arch: true } : { x: k, y: k + S * 0.1, w: W - 2 * k, h: H - 2 * k - S * 0.23, arch: true };
+    const top = on.name ? S * 0.1 : 0, low = on.value || on.caption ? S * 0.13 : 0;
+    return { x: k, y: k + top, w: W - 2 * k, h: H - 2 * k - top - low, arch: true };
   }
   if (l.layout === 'air') { const k = m + S * 0.05; return { x: k, y: k, w: W - 2 * k, h: H - 2 * k - (bare ? 0 : S * 0.125) }; }
   if (l.layout === 'modern' && !bare) return { x: m + S * 0.1, y: m, w: W - 2 * m - S * 0.1, h: H - 2 * m };
@@ -84,7 +90,7 @@ function draw(im: Drawable, l: Look, crop: Crop, width: number, seed: string): H
   x.save(); boxPath(x, b); x.clip(); x.drawImage(ph, b.x, b.y, b.w, b.h); x.restore();
   free(ph);
   if (l.layout === 'frame') { boxPath(x, b); x.strokeStyle = l.paper; x.lineWidth = S * 0.012; x.stroke(); }
-  if (l.words) lettering(x, l, b, W, H, S, m, dark);
+  if (wordsOn(l).any) lettering(x, l, b, W, H, S, m, dark);
   if (l.postmark) {
     const r = rng(hash(seed));
     x.save(); x.globalAlpha = 0.78; x.globalCompositeOperation = 'multiply';
@@ -96,7 +102,7 @@ function draw(im: Drawable, l: Look, crop: Crop, width: number, seed: string): H
 }
 
 function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: number, dark: boolean) {
-  const { value: val, country: ctry, caption: cap, font: F } = l, text = dark ? '#fff' : l.ink;
+  const { value: val, name: ctry, caption: cap } = wordsOn(l), F = l.font, text = dark ? '#fff' : l.ink;
   x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = text;
   if (b.oval) {
     const r = S / 2 - S * 0.1;
@@ -108,18 +114,23 @@ function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: 
       fit(x, low, F, S * 0.068, S * 1.05); arcText(x, low, W / 2, H / 2, r, Math.PI / 2, false);
     } else {
       x.textAlign = 'center';
-      fit(x, ctry, F, S * 0.07, W * 0.34); x.fillText(ctry, W / 2, S * 0.102);
-      fit(x, val, F, S * 0.08, W * 0.3); x.fillText(val, W / 2, H - S * 0.1);
+      // With no name, a number beside a caption moves up to the free top, so neither has to shrink.
+      const top = ctry || (cap && val);
+      fit(x, top, F, S * 0.07, W * 0.34); x.fillText(top, W / 2, S * 0.102);
+      const low = [cap, ctry || !cap ? val : ''].filter(Boolean).join('   ');
+      fit(x, low, F, S * (cap ? 0.06 : 0.08), W * (cap ? 0.45 : 0.3)); x.fillText(low, W / 2, H - S * 0.1);
     }
     x.shadowBlur = 0; x.shadowColor = 'transparent';
   } else if (l.layout === 'bleed') {
-    const g = x.createLinearGradient(0, H - S * 0.42, 0, H);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.62)');
-    x.fillStyle = g; x.fillRect(0, H - S * 0.42, W, S * 0.42);
+    if (ctry || cap) {
+      const g = x.createLinearGradient(0, H - S * 0.42, 0, H);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.62)');
+      x.fillStyle = g; x.fillRect(0, H - S * 0.42, W, S * 0.42);
+    }
     x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = S * 0.025;
     x.textAlign = 'right'; fit(x, val, F, S * 0.19, W * 0.5); x.fillText(val, W - m * 1.2, m * 1.1 + S * 0.145);
     x.textAlign = 'left'; fit(x, ctry, F, S * 0.088, W - m * 2.6); x.fillText(ctry, m * 1.3, H - m * 1.25 - (cap ? S * 0.065 : 0));
-    fit(x, cap, F, S * 0.052, W - m * 2.6); x.fillText(cap, m * 1.3, H - m * 1.25);
+    fit(x, cap, F, S * (ctry ? 0.052 : 0.07), W - m * 2.6); x.fillText(cap, m * 1.3, H - m * 1.25);
     x.shadowBlur = 0; x.shadowColor = 'transparent';
   } else if (l.layout === 'frame') {
     x.fillStyle = l.paper; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -134,7 +145,7 @@ function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: 
     x.textBaseline = 'middle'; x.save(); x.translate(m + S * 0.042, H - m); x.rotate(-Math.PI / 2);
     fit(x, ctry, F, S * 0.07, b.h * 0.52);
     const w = x.measureText(ctry).width;
-    x.fillText(ctry, 0, 0); fit(x, cap, F, S * 0.044, Math.max(1, b.h - w - S * 0.3)); x.fillText(cap, w + S * 0.04, 0);
+    x.fillText(ctry, 0, 0); fit(x, cap, F, S * (ctry ? 0.044 : 0.058), Math.max(1, b.h - w - S * 0.3)); x.fillText(cap, ctry ? w + S * 0.04 : 0, 0);
     x.textAlign = 'right'; fit(x, val, F, S * 0.1, S * 0.2); x.fillText(val, b.h, 0); x.restore();
   } else {
     const by = b.y + b.h, bh = H - m - (l.layout === 'air' ? S * 0.035 : 0) - by;
@@ -142,6 +153,6 @@ function lettering(x: Ctx, l: Look, b: Box, W: number, H: number, S: number, m: 
     const vw = x.measureText(val).width, mw = b.w - vw - S * 0.04;
     x.fillText(val, b.x + b.w, by + bh * 0.58);
     x.textAlign = 'left'; fit(x, ctry, F, S * 0.068, mw); x.fillText(ctry, b.x, by + bh * (cap ? 0.42 : 0.58));
-    fit(x, cap, F, S * 0.044, mw); x.fillText(cap, b.x, by + bh * 0.82);
+    fit(x, cap, F, S * (ctry ? 0.044 : 0.058), mw); x.fillText(cap, b.x, by + bh * (ctry ? 0.82 : 0.58));
   }
 }

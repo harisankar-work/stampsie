@@ -69,14 +69,14 @@ function Words({ p }: { p: Photo }) {
   const l = p.look, change = (c: Partial<Look>) => { setLook(c); void fontsFor(); };
   return (
     <>
-      <Toggle label="Words on the stamp" note="With words off, the photo fills the space" on={l.words} onChange={(words) => change({ words })} />
-      {l.words && (
-        <>
-          <div className="pair"><Field label="Name" value={l.country} onChange={(country) => change({ country })} max={24} /><Field label="Value" value={l.value} onChange={(value) => change({ value })} max={6} /></div>
-          <Field label="Caption" value={l.caption} onChange={(caption) => change({ caption })} placeholder="Goa, with everyone" />
-          <Group title="Lettering"><Choices label="Lettering" options={fontOptions} value={l.font} onChange={(f) => change({ font: f })} /></Group>
-        </>
-      )}
+      <p className="hint-text">Everything here is optional. The photo fills the space of anything you leave off.</p>
+      <Toggle label="Caption" on={l.showCaption} onChange={(showCaption) => change({ showCaption })} />
+      {l.showCaption && <Field label="Caption text" value={l.caption} onChange={(caption) => change({ caption })} placeholder="Goa, with everyone" />}
+      <Toggle label="Number" on={l.showValue} onChange={(showValue) => change({ showValue })} />
+      {l.showValue && <Field label="Number to print" value={l.value} onChange={(value) => change({ value })} max={6} />}
+      <Toggle label="Name" note="Like the country on a real stamp" on={l.showName} onChange={(showName) => change({ showName })} />
+      {l.showName && <Field label="Name to print" value={l.country} onChange={(country) => change({ country })} max={24} />}
+      {(l.showCaption || l.showValue || l.showName) && <Group title="Lettering"><Choices label="Lettering" options={fontOptions} value={l.font} onChange={(f) => change({ font: f })} /></Group>}
       <Toggle label="Postmark" on={l.postmark} onChange={(postmark) => change({ postmark, ...(postmark && !l.date ? { date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase() } : {}) })} />
       {l.postmark && <div className="pair"><Field label="Place" value={l.place} onChange={(place) => change({ place })} max={20} placeholder="KOCHI" /><Field label="Date" value={l.date} onChange={(date) => change({ date })} max={14} /></div>}
     </>
@@ -197,7 +197,7 @@ export function CollectionControls() {
       <Group title="Show as"><Choices label="Show as" options={COLLECTIONS.map(([id, name]) => ({ id, name }))} value={o.mode} onChange={(mode) => change({ mode })} /></Group>
       {o.mode === 'wall' && <Group title="Wall"><Swatches label="Wall colour" options={WALLS} value={o.background} onChange={(background) => change({ background })} /></Group>}
       <Field label="Title" value={o.title} onChange={(title) => { change({ title }); void fontsFor(); }} placeholder="No title" />
-      {o.mode === 'album' && <Toggle label="Captions under stamps" note="Uses the caption you gave each stamp" on={o.names} onChange={(names) => change({ names })} />}
+      {o.mode === 'album' && <Toggle label="Captions under stamps" note="Uses each caption, even one left off its stamp" on={o.names} onChange={(names) => change({ names })} />}
       <Group title="Stamps in a row"><Choices label="Stamps in a row" options={[0, 1, 2, 3, 4, 5, 6].map((n) => ({ id: n, name: n ? String(n) : 'Automatic' }))} value={o.columns} onChange={(columns) => change({ columns })} /></Group>
       <Group title="Shape"><Choices label="Page shape" options={[{ id: 'auto' as const, name: 'As tall as needed' }, ...formatOptions(false)]} value={o.format} onChange={(format) => change({ format })} /></Group>
     </div>
