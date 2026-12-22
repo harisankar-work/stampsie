@@ -9,9 +9,12 @@ import { holdLever, pressable } from '../motion/press';
 import { addPhoto, emptyDoc } from '../state/doc';
 import { prepare } from '../state/media';
 import { sampleBlob, samplePhotos } from '../state/samples';
+import { flipTheme, isDark, onTheme } from '../theme';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, dpr = () => Math.min(2.5, devicePixelRatio || 1);
+const theme = $('theme'), named = () => { theme.setAttribute('aria-pressed', String(isDark())); theme.title = isDark() ? 'Switch to light' : 'Switch to dark'; };
+named(); onTheme(named); theme.addEventListener('click', flipTheme);
 const photos = samplePhotos(), pictures = new Map<string, HTMLCanvasElement>();
 const pictureOf = (p: Photo) => pictures.get(p.blob)!;
 const show = (to: HTMLCanvasElement, from: HTMLCanvasElement) => { to.width = from.width; to.height = from.height; to.getContext('2d')!.drawImage(from, 0, 0); };

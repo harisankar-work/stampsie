@@ -297,6 +297,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 | SAV-2 | M | Undo, at least 50 steps; one drag is one step | Undoing Remove brings the photo back |
 | SAV-3 | M | Removing every photo stays removed after a reload | |
 | SAV-4 | M | Storage full or blocked: the app still works and says work will not be kept | |
+| THM-1 | M | Light and dark on every page. Follows the device until the button in the header is pressed, then remembers the choice (`public/theme.js`) | No flash of the wrong colours; both pages agree |
 | NAV-1 | M | The browser's Back button closes an open sheet, then returns to the view before (`state/nav.ts`) | A reload keeps the view |
 
 ### 4. Quality targets
@@ -565,7 +566,7 @@ The first build had a post-box red counter with gold and white buttons and a pin
 | enamel | #c3271d | #c3271d | The puncher, the Punch button, the photo in the puncher |
 | red | #c3271d | #ff7a6b | Keyboard focus |
 
-These sit in `src/style.css`, over the older ones in `src/shared.css`.
+These sit in `src/style.css`, over the older ones in `src/shared.css`. The landing page has its own light and dark set at the top of `src/welcome/welcome.css`: pale book pages by day, black ones by night.
 
 Selected means filled or underlined with ink, never a new colour. A switch that is off is hollow. In a panel, buttons are outlined; the filled one is the main step. Corners are 4 px, like cut paper; dialogs 8 px. Check contrast before changing any of these. Ink, paper, page and tape colours for stamps are in Part 8.
 

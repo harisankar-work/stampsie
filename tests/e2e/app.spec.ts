@@ -330,7 +330,7 @@ test('Punch and Download stay on the screen on a small phone and a narrow laptop
 test('controls are at least 44 px and TensorFlow.js is not loaded at first', async ({ page }) => {
   const js: string[] = []; page.on('response', (r) => { if (r.url().endsWith('.js')) js.push(r.url()); });
   await open(page); await expect(thumbs(page)).toHaveCount(6); await page.waitForTimeout(300);
-  expect(js).toHaveLength(1);
+  expect(js.filter((u) => !u.endsWith('/theme.js'))).toHaveLength(1);
   for (const v of ['Stamps', 'finish', 'Slambook', 'Collection']) {
     await (v === 'finish' ? punch(page) : button(page, v).click());
     const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, .choice, .swatch, .toggle, input[type=range], input[type=text]')].filter((e) => e.offsetParent && !e.closest('.cell')).map((e) => ({ n: e.className + e.textContent, w: e.offsetWidth, h: e.offsetHeight })).filter((b) => b.w < 44 || b.h < 44));

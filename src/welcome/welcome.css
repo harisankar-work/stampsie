@@ -6,17 +6,23 @@
 @import '@fontsource/kalam/400.css';
 @import '@fontsource/gochi-hand/400.css';
 @import '../shared.css';
-/* The stock book: black pages, clear strips, and the stamps bring the colour. The puncher and its red button come from the app, and the pale sections are its work bench. */
+/* The stock book: pale pages by day and black ones by night, clear strips, and the stamps bring the colour. The puncher and its red button come from the app. */
 @font-face { font-family: Manrope; src: url('./fonts/manrope.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
-  --page: #17191f; --chalk: #f3f4f1; --sage: #c9d4cd; --bench: #e6ebe6; --pine: #1d2b28; --shade: #000;
+  --page: #e6ebe6; --chalk: #1d2b28; --sage: #c9d4cd; --bench: #f4f7f4; --pine: #1d2b28; --shade: #1d2b28;
+  --glass: linear-gradient(#ffffff80, #ffffff29 12%, #ffffff38); --rim: #1d2b2859; --fold: #1d2b288c; --hollow: #1d2b2833;
   --bg: var(--page); --ink: var(--chalk); --on: var(--page); --line: color-mix(in srgb, var(--ink) 24%, transparent);
   --text: Manrope, system-ui, sans-serif; --name: 'Yatra One', serif;
   --ease: cubic-bezier(.22, 1, .36, 1); --edge: 24px;
   --s: 96px;   /* the width of a stamp in its pocket */
-  color-scheme: dark; font: 500 1rem/1.5rem var(--text);
+  font: 500 1rem/1.5rem var(--text);
 }
-.book, .set, .how, .ask { --ink: var(--pine); --on: var(--bench); --line: #1d2b2840; background: var(--bench); color: var(--ink); color-scheme: light; }
+:root[data-theme=dark] {
+  --page: #17191f; --chalk: #f3f4f1; --sage: #2c3a36; --bench: #1f2927; --pine: #e2e9e4; --shade: #000;
+  --bg: var(--page); --ink: var(--chalk); --on: var(--page); --line: color-mix(in srgb, var(--ink) 24%, transparent);
+  --glass: linear-gradient(#ffffff40, #ffffff14 12%, #ffffff1f); --rim: #ffffff70; --fold: #000; --hollow: #ffffff2e;
+}
+.book, .set, .how, .ask { --ink: var(--pine); --on: var(--bench); --line: color-mix(in srgb, var(--pine) 25%, transparent); background: var(--bench); color: var(--ink); }
 .book { background: var(--sage); }
 
 *, ::before, ::after { box-sizing: border-box; }
@@ -47,6 +53,12 @@ a { color: inherit; }
 
 header { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; gap: 12px 28px; padding: max(8px, env(safe-area-inset-top)) var(--edge) 8px; background: var(--bg); }
 header .mark { display: grid; align-items: center; min-height: 44px; margin-right: auto; }
+.theme { flex: none; width: 44px; height: 44px; margin: 0 -8px 0 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
+.theme svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.theme .sun, [data-theme=dark] .theme .moon { display: none; }
+[data-theme=dark] .theme .sun { display: inline; }
+@media (max-width: 389px) { header { gap: 8px; padding-inline: 16px; } .go.small { padding-inline: 10px; font-size: .875rem; } }
 nav { display: none; }
 nav a { display: grid; align-items: center; min-height: 44px; text-decoration: none; }
 nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -64,42 +76,42 @@ section { padding: 72px var(--edge); }
 .counter { pointer-events: none; width: 100%; rotate: -5deg; transition: rotate .3s var(--ease); height: clamp(200px, 100svh - 504px, 340px); display: grid; place-items: center; contain: size; }
 /* It straightens up for the punch */
 .counter.bench { rotate: -3deg; }
-.ghost { position: absolute; z-index: 5; pointer-events: none; will-change: transform; filter: drop-shadow(0 12px 16px #0008); }
+.ghost { position: absolute; z-index: 5; pointer-events: none; will-change: transform; filter: drop-shadow(0 12px 16px color-mix(in srgb, var(--shade) 53%, transparent)); }
 .pages { position: relative; min-width: 0; display: flex; flex-direction: column; }
 #hint { order: 1; max-width: none; padding: 12px var(--edge) 20px; }
-.strip { position: relative; height: calc(var(--s) * 1.48); border-bottom: 2px solid #000; }
+.strip { position: relative; height: calc(var(--s) * 1.48); border-bottom: 2px solid var(--fold); }
 /* The clear strip lies over the lower half of every stamp */
-.strip::after { content: ""; position: absolute; inset: auto 0 0; height: 53%; pointer-events: none; background: linear-gradient(#ffffff40, #ffffff14 12%, #ffffff1f); border-top: 1.5px solid #ffffff70; }
+.strip::after { content: ""; position: absolute; inset: auto 0 0; height: 53%; pointer-events: none; background: var(--glass); border-top: 1.5px solid var(--rim); }
 .row { position: absolute; inset: -20px 0 0; display: flex; align-items: start; gap: calc(var(--s) * .19); padding: 24px var(--edge) 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 .row::-webkit-scrollbar { display: none; }
 .row > * { flex: none; width: var(--s); }
 .row button { padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; aspect-ratio: 4 / 5; }
 .row button canvas { width: 100%; }
 .row button:not(.out):has(canvas:not([data-drawn])) canvas { opacity: 0; }
-.row canvas { height: auto; filter: drop-shadow(0 2px 2px #0007); transition: transform .3s var(--ease); }
+.row canvas { height: auto; filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--shade) 47%, transparent)); transition: transform .3s var(--ease); }
 .row button:hover canvas { transform: translateY(-14px); }
 .row button:active canvas { transform: translateY(-18px); }
 .row button:focus-visible { outline-offset: 2px; }
 .row .out { cursor: default; }
 .row .out canvas { visibility: hidden; }
-.row .out, #end i { box-shadow: inset 0 0 0 1.5px #ffffff2e; }
+.row .out, #end i { box-shadow: inset 0 0 0 1.5px var(--hollow); }
 
 .book { display: grid; gap: 32px; }
 .book div { display: grid; gap: 16px; align-content: center; }
-.book canvas { order: 1; width: 100%; height: auto; rotate: -1.5deg; filter: drop-shadow(0 6px 10px #1d2b284d); }
+.book canvas { order: 1; width: 100%; height: auto; rotate: -1.5deg; filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--shade) 30%, transparent)); }
 
 /* Six print styles, two to a pocket on a phone */
 .looks { display: grid; gap: 20px; }
 #looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; margin: 20px calc(var(--edge) * -1) 0; }
 #looks li { position: relative; display: grid; justify-items: center; gap: 28px; font-weight: 700; }
-#looks li::after { content: ""; position: absolute; inset: 45% 0 40px; pointer-events: none; background: linear-gradient(#ffffff40, #ffffff14 12%, #ffffff1f); border: solid; border-width: 1.5px 0 2px; border-color: #ffffff70 #000 #000; }
-#looks canvas { width: 72%; max-width: 200px; height: auto; }
+#looks li::after { content: ""; position: absolute; inset: 45% 0 40px; pointer-events: none; background: var(--glass); border: solid; border-width: 1.5px 0 2px; border-color: var(--rim) var(--fold) var(--fold); }
+#looks canvas { width: 72%; max-width: 200px; height: auto; filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--shade) 47%, transparent)); }
 
 .set { display: grid; gap: 20px; }
 #set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; align-items: end; margin-top: 20px; }
 #set li { display: grid; gap: 12px; font-weight: 700; }
 #set li:first-child { grid-column: 1 / -1; }
-#set canvas { width: 100%; height: auto; filter: drop-shadow(0 6px 10px #1d2b2838); }
+#set canvas { width: 100%; height: auto; filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--shade) 22%, transparent)); }
 
 .how { display: grid; gap: 40px; }
 .how ol { counter-reset: step; display: grid; gap: 32px; }

@@ -4,12 +4,10 @@
   --enamel: #c3271d; --enamel-deep: #7f140d;
   --spring: linear(0, .32 9%, .74 19%, 1.02 30%, 1.09 38%, 1.07 47%, 1.01 63%, .995 76%, 1);
   --out: cubic-bezier(.2, .8, .2, 1);
-  color-scheme: light dark;
+  color-scheme: light;
   font: 400 1rem/1.45 Mukta, system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --paper: #2b4257; --fold: #233749; --bg: #15212f; --ink: #dfeaed; --on: #15212f; --mute: #9fb2be; --line: #3a4f62; --soft: #22323f; --red: #ff7a6b; --shade: #060d18; }
-}
+:root[data-theme=dark] { color-scheme: dark; --paper: #2b4257; --fold: #233749; --bg: #15212f; --ink: #dfeaed; --on: #15212f; --mute: #9fb2be; --line: #3a4f62; --soft: #22323f; --red: #ff7a6b; --shade: #060d18; }
 
 /* The puncher and the stamp it cuts */
 .card { display: grid; position: relative; }

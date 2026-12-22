@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { NAME } from '../name';
 import { setSound, soundOn } from '../motion/sound';
 import { fontsFor, importFiles, start } from '../state/actions';
@@ -7,6 +7,7 @@ import { Collection } from './Collection';
 import { CollectionControls, PunchControls, SlambookControls, StampControls } from './Controls';
 import { CropDialog } from './CropDialog';
 import { DownloadDialog } from './DownloadDialog';
+import { flipTheme, isDark, onTheme } from '../theme';
 import { Icon } from './kit';
 import { imagesIn, pickFiles } from './pick';
 import { Slambook } from './Slambook';
@@ -61,7 +62,7 @@ function Buttons() {
   );
 }
 function Header({ view }: { view: View }) {
-  const canUndo = useApp((s) => s.canUndo && !s.importing), importing = useApp((s) => !!s.importing), [on, setOn] = useState(soundOn), at = VIEWS.findIndex(([v]) => v === view);
+  const canUndo = useApp((s) => s.canUndo && !s.importing), importing = useApp((s) => !!s.importing), [on, setOn] = useState(soundOn), dark = useSyncExternalStore(onTheme, isDark), at = VIEWS.findIndex(([v]) => v === view);
   return (
     <header>
       <h1>{NAME}</h1>
@@ -71,6 +72,7 @@ function Header({ view }: { view: View }) {
       <div className="head-tools">
         <button type="button" className="round" aria-label="Undo" title="Undo" disabled={!canUndo} onClick={undo}><Icon name="undo" /></button>
         <button type="button" className="round" aria-label="Sound" aria-pressed={on} title={on ? 'Sound is on' : 'Sound is off'} onClick={() => { setSound(!on); setOn(!on); }}><Icon name={on ? 'sound' : 'mute'} /></button>
+        <button type="button" className="round" aria-label="Dark mode" aria-pressed={dark} title={dark ? 'Switch to light' : 'Switch to dark'} onClick={flipTheme}><Icon name={dark ? 'sun' : 'moon'} /></button>
         <div className="wide"><Buttons /></div>
       </div>
     </header>
