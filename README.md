@@ -5,7 +5,7 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
     npm install
     npm run dev
 
-`npm run check` runs types, lint and unit tests. `npm run e2e` runs the browser tests. `npm run build` writes the site to `dist/`, which any static host can serve. `node tools/standalone.mjs` packs the build into one HTML file.
+`npm run check` runs types, lint and unit tests. `npm run e2e` runs the browser tests. `npm run build` writes the site to `dist/`, which any static host can serve from the top of its address: the landing page at `/` and the app at `/app/`. `node tools/standalone.mjs` packs the build into one HTML file.
 
 The full specification is in [DAAKBOOK.md](DAAKBOOK.md).
 

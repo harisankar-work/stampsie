@@ -369,6 +369,8 @@ src/
     sound.ts       Web Audio
     glide.ts       stamps moving between views
   ui/              React components by view
+index.html         the landing page, at /
+app/index.html     the app, at /app/
 public/models/     slim-x2.json, slim-x4.json, licence
 ```
 

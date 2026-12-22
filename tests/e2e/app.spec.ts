@@ -13,7 +13,7 @@ const test = base.extend<{ watched: void }>({
     expect(bad).toEqual([]);
   }, { auto: true }],
 });
-const open = async (page: Page, still = true) => { if (still) await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/'); };
+const open = async (page: Page, still = true) => { if (still) await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/app/'); };
 const add = (page: Page, files: FileLike[]) => page.locator('#picker').setInputFiles(files);
 const thumbs = (page: Page) => page.locator('.thumb');
 const button = (page: Page, name: string | RegExp) => page.locator('button:visible').filter({ hasText: name }).first();
@@ -53,7 +53,7 @@ test('imports 20 photos and names a broken one', async ({ page, browser }) => {
 test('photos picked at once are never mixed with samples (IMP-6)', async ({ page, browser }) => {
   const one = await photo(browser, 'first.png', 500, 500, 30, 'png');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/', { waitUntil: 'commit' });
+  await page.goto('/app/', { waitUntil: 'commit' });
   await page.locator('#picker').waitFor({ state: 'attached' });
   await add(page, [one]);
   await settled(page, 1);

@@ -1,5 +1,9 @@
 {
   "framework": "vite",
+  "redirects": [
+    { "source": "/welcome", "destination": "/", "permanent": false },
+    { "source": "/welcome/", "destination": "/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

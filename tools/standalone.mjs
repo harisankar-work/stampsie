@@ -4,7 +4,7 @@ import { build } from 'vite';
 
 const out = await build({ logLevel: 'error', build: { write: false, assetsInlineLimit: 1e8, rollupOptions: { output: { codeSplitting: false } } } });
 const files = (Array.isArray(out) ? out[0] : out).output, text = (f) => (f.type === 'chunk' ? f.code : String(f.source));
-const js = files.filter((f) => f.fileName.endsWith('.js')), css = files.filter((f) => f.fileName.endsWith('.css')), page = text(files.find((f) => f.fileName === 'index.html'));
+const js = files.filter((f) => f.fileName.endsWith('.js')), css = files.filter((f) => f.fileName.endsWith('.css')), page = text(files.find((f) => f.fileName === 'app/index.html'));
 if (js.length !== 1) throw new Error('expected one script');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const models = Object.fromEntries(['slim-x2', 'slim-x4'].map((n) => [n, readFileSync(`public/models/${n}.json`, 'utf8')]));

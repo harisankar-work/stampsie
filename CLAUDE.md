@@ -4,14 +4,14 @@ A browser app that turns photos into postage stamps, arranges them on a slambook
 
 `DAAKBOOK.md` is the full specification. Read only the part you need: 3 requirements (IDs such as CROP-3), 4 architecture, 5 design, 6 plan, 7 testing, 8 algorithms. If two parts disagree, Part 3 wins: say so and fix the wrong one.
 
-The name lives in `src/name.ts`, `index.html`, `welcome/index.html` and `README.md`.
+The name lives in `src/name.ts`, `index.html`, `app/index.html` and `README.md`.
 
 ## Commands
 
 - `npm run dev`: local server
 - `npm run check`: typecheck, lint, unit tests
 - `npm run e2e`: Playwright at phone and laptop sizes, on the production build with its CSP. It reuses a server already on port 4173, so rebuild first if one is running
-- `npm run build`: production build, then the landing page (`welcome/index.html`, `src/welcome/`), which opens at `/welcome/`
+- `npm run build`: builds the app (`app/index.html`), which opens at `/app/`, then the landing page (`index.html`, `src/welcome/`), which opens at `/`
 
 ## Rules
 
