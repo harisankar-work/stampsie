@@ -10,15 +10,16 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
   // Presses do not wait for the puncher: each finishes the stamp before it.
   for (let i = 0; i < 5; i++) await next.click();
   await expect(count).toHaveText('Stamp of Hibiscus punched', { timeout: 15_000 });
-  // An ink changes the page and the stamps with it.
-  const seen = () => page.evaluate(() => [getComputedStyle(document.body).color, document.querySelector<HTMLCanvasElement>('#stamp')!.toDataURL().length]);
-  const red = await seen(); await page.getByRole('radio', { name: 'Blue' }).check();
-  await expect.poll(async () => (await seen())[1]).not.toBe(red[1]); expect((await seen())[0]).toBe('rgb(29, 63, 148)');
-  // The slider works by key.
-  const slide = page.getByRole('slider'); await slide.focus(); await page.keyboard.press('Home');
-  await expect.poll(() => page.locator('#wipe').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--at'))).toBe('0%');
+  // Any stamp in the book can be picked up, by press or by key, and the one in hand goes back.
+  const chai = page.getByRole('button', { name: 'Pick up the stamp of Cutting chai' }).first();
+  await chai.click(); await expect(count).toHaveText('Stamp of Cutting chai picked up');
+  await expect(page.getByRole('button', { name: 'Pick up the stamp of Hibiscus' })).toHaveCount(3);
+  await page.locator('.pages .row').first().locator('button').first().focus();
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+  await expect(count).toHaveText('Stamp of Fishing boat picked up');
+  await expect(page.locator('.pages .out')).toHaveCount(1); await expect(page.locator('.ghost')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, summary, nav a, a.go, #inks label')].filter((e) => e.offsetParent && (e.offsetHeight < 44 || e.offsetWidth < 44)).map((e) => e.textContent))).toEqual([]);
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, summary, nav a, a.go, .pages button')].filter((e) => e.offsetParent && (e.offsetHeight < 44 || e.offsetWidth < 44)).map((e) => e.textContent))).toEqual([]);
   for (const id of ['how', 'questions']) await expect(page.locator(`#${id}`)).toHaveCount(1);
   await page.getByRole('link', { name: 'Make your first stamp' }).first().click();
   await expect(page).toHaveURL(/\/app\/$/); await expect(page.locator('.thumb')).toHaveCount(6);

@@ -11,8 +11,8 @@
     <meta property="og:description" content="Punch a stamp out of any photo, stick it in a slambook or build a collection. Your photos stay on your device." />
     <meta property="og:image" content="https://daakbook.vercel.app/share.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f8c6d0" />
-    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#17191f" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/welcome/welcome.css" />
   </head>
@@ -30,9 +30,12 @@
     <main id="main">
       <section class="hero" id="top">
         <div class="say">
-          <h1>Photos<br />into<br />stamps</h1>
-          <p>Punch a stamp from any picture, then keep it in a slambook.</p>
-          <a class="go" href="/app/">Make your first stamp</a>
+          <h1>A stock book for your best days</h1>
+          <p>Turn photos into stamps and collect them.</p>
+          <div class="do">
+            <a class="go" href="/app/">Make your first stamp</a>
+            <button type="button" id="next">Punch another picture</button>
+          </div>
           <p class="proof">No sign up. Your photos never leave your device.</p>
         </div>
         <div class="demo">
@@ -49,37 +52,16 @@
             </div>
           </div>
         </div>
-        <div class="press">
-          <fieldset id="inks">
-            <legend>Change the ink</legend>
-            <label><input type="radio" name="ink" value="crimson" checked /><span>Crimson</span></label>
-            <label><input type="radio" name="ink" value="blue" /><span>Blue</span></label>
-            <label><input type="radio" name="ink" value="green" /><span>Bottle green</span></label>
-            <label><input type="radio" name="ink" value="black" /><span>Black</span></label>
-          </fieldset>
-          <button type="button" id="next">Punch another picture</button>
+        <div class="pages">
+          <p id="hint">Pick up any stamp to look closer.</p>
+          <div class="strip"><div class="row" role="toolbar" aria-label="Stamps in the top row"></div></div>
+          <div class="strip"><div class="row" role="toolbar" aria-label="Stamps in the bottom row"></div></div>
           <p id="count" class="quiet" role="status"></p>
         </div>
       </section>
 
-      <div class="screen" aria-hidden="true"></div>
-      <section class="turn">
-        <h2>Drag to see it print</h2>
-        <div class="wipe" id="wipe">
-          <canvas id="before" role="img" aria-label="A fishing boat stamp in full colour"></canvas>
-          <canvas id="after" role="img" aria-label="The same stamp printed in dots of one ink"></canvas>
-          <input type="range" id="slide" min="0" max="100" value="50" aria-label="How much of the stamp is printed in ink" />
-        </div>
-      </section>
-
-      <section class="looks rise">
-        <h2>Six ways to print it</h2>
-        <p>Pick a print style, then an edge and a layout. Add a caption, a number or a postmark, or leave the picture to speak.</p>
-        <ul id="looks"></ul>
-      </section>
-
-      <section class="book rise">
-        <canvas id="book" role="img" aria-label="A ruled slambook page with six stamps taped onto it"></canvas>
+      <section class="book">
+        <canvas id="book" class="rise" role="img" aria-label="A ruled slambook page with six stamps taped onto it"></canvas>
         <div>
           <h2>Fill a slambook page</h2>
           <p>Your best photos are buried under screenshots. Pick the ones that matter and tape them onto ruled paper, a pink diary or a kraft album.</p>
@@ -87,12 +69,16 @@
         </div>
       </section>
 
-      <section class="set rise">
-        <div>
-          <h2>Build a collection</h2>
-          <p>Line your stamps up in a stock book, on an album page or as a full sheet. A trip, a birthday or a whole year fits on one page.</p>
-        </div>
-        <canvas id="set" role="img" aria-label="A stock book page holding six stamps in rows"></canvas>
+      <section class="looks">
+        <h2>Six ways to print it</h2>
+        <p>Pick a print style, then an edge and a layout. Add a caption, a number or a postmark, or leave the picture to speak.</p>
+        <ul id="looks"></ul>
+      </section>
+
+      <section class="set">
+        <h2>Build a collection</h2>
+        <p>A trip, a birthday or a whole year fits on one page. Choose how it is kept.</p>
+        <ul id="set" class="rise"></ul>
       </section>
 
       <section class="how" id="how">
@@ -117,14 +103,14 @@
         </div>
       </section>
 
-      <div class="screen" aria-hidden="true"></div>
       <section class="last">
-        <h2>Some days deserve a stamp</h2>
+        <h2>Your first pocket is empty</h2>
         <a class="go" href="/app/">Make your first stamp</a>
+        <div class="strip" aria-hidden="true"><div class="row" id="end"></div></div>
       </section>
     </main>
     <footer><span class="mark">Daakbook</span></footer>
     <script type="module" src="/src/welcome/main.ts"></script>
-    <noscript><style>.demo, .press, .turn, .screen, .book canvas, .set canvas, #looks { display: none; }</style></noscript>
+    <noscript><style>.demo, .pages, #next, .book canvas, #looks, #set, .last .strip { display: none; }</style></noscript>
   </body>
 </html>
