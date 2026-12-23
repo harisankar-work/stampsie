@@ -1,10 +1,10 @@
-# Daakbook (working name)
+# Stampsie
 
 A browser app that turns photos into postage stamps, arranges them on a slambook page or as a collection, and exports HD images. No server: photos never leave the device.
 
-`DAAKBOOK.md` is the full specification. Read only the part you need: 3 requirements (IDs such as CROP-3), 4 architecture, 5 design, 6 plan, 7 testing, 8 algorithms. If two parts disagree, Part 3 wins: say so and fix the wrong one.
+`STAMPSIE.md` is the full specification. Read only the part you need: 3 requirements (IDs such as CROP-3), 4 architecture, 5 design, 6 plan, 7 testing, 8 algorithms. If two parts disagree, Part 3 wins: say so and fix the wrong one.
 
-The name lives in `src/name.ts`, `index.html`, `app/index.html` and `README.md`.
+The name lives in `src/name.ts`, `index.html`, `app/index.html` and `README.md`. The storage names `daakbook`, `daakbook-sound` and `daakbook-theme` come from the first name and must stay, or people lose saved work.
 
 ## Commands
 
@@ -26,7 +26,7 @@ The name lives in `src/name.ts`, `index.html`, `app/index.html` and `README.md`.
 - No real postal authority names, logos or currency marks by default.
 - Ask before adding a runtime dependency.
 - British English in the interface. Short, plain sentences. No emoji.
-- The `landing-page-design` skill (from github.com/elayadesign/ai-design-skills, MIT) is only for a separate page that introduces Daakbook. Do not apply it to the app: the app keeps its own look, set in `src/style.css` and Part 5 of the spec.
+- The `landing-page-design` skill (from github.com/elayadesign/ai-design-skills, MIT) is only for a separate page that introduces Stampsie. Do not apply it to the app: the app keeps its own look, set in `src/style.css` and Part 5 of the spec.
 
 ## Working
 

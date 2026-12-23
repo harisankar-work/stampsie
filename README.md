@@ -1,4 +1,4 @@
-# Daakbook
+# Stampsie
 
 Turn photos into postage stamps, stick them on a slambook page or keep them as a collection, and save them in HD, 4K or larger. Everything happens in the browser: photos never leave the device.
 
@@ -8,7 +8,6 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 ![A slambook page in the app, in dark mode, with six stamps taped to ruled paper](docs/slambook-dark.png)
 
-The name is not final. To change it, see [Changing the name](#changing-the-name).
 
 ## Contents
 
@@ -114,7 +113,7 @@ Then open the address it prints. The landing page is at `/` and the app is at `/
 | `npm run e2e` | Runs the browser tests at phone and laptop sizes |
 | `npm run build` | Writes the finished site to `dist/` |
 | `npm run preview` | Serves `dist/` with the real security policy |
-| `node tools/standalone.mjs` | Packs the app, without the landing page, into one file, `dist/daakbook.html`. Run it after `npm run build` |
+| `node tools/standalone.mjs` | Packs the app, without the landing page, into one file, `dist/stampsie.html`. Run it after `npm run build` |
 
 ## How it is built
 
@@ -146,11 +145,13 @@ A few rules keep it sound:
 - TensorFlow.js is large, so it loads only when Upscale is opened.
 - Colours are set at the top of `src/style.css` (the app), `src/welcome/welcome.css` (the landing page) and `src/shared.css` (both).
 
-[DAAKBOOK.md](DAAKBOOK.md) is the full specification: requirements, architecture, design, plan and algorithms. [CLAUDE.md](CLAUDE.md) has the short working rules.
+[STAMPSIE.md](STAMPSIE.md) is the full specification: requirements, architecture, design, plan and algorithms. [CLAUDE.md](CLAUDE.md) has the short working rules.
 
 ### Changing the name
 
 Change it in `src/name.ts`, `index.html`, `app/index.html` and this file. The picture shown when a link is shared is `public/share.png`.
+
+The site was first called Daakbook. Browsers still keep saved work under that name (`daakbook`, `daakbook-sound` and `daakbook-theme`). Leave those as they are, or people lose their stamps.
 
 ## Tests
 
@@ -182,6 +183,6 @@ Search engines are asked not to list the landing page, by the `robots` line in `
 - TensorFlow.js, Apache 2.0
 - Fonts through Fontsource: Yatra One, Mukta, Rozha One, Oswald, Caveat, Kalam and Gochi Hand (SIL Open Font Licence), and Special Elite (Apache 2.0). Manrope on the landing page has its own licence file (`src/welcome/fonts/LICENSE.txt`)
 
-Daakbook's own code has no licence yet, so all rights are reserved.
+Stampsie's own code has no licence yet, so all rights are reserved.
 
 These stamps are keepsakes. They are not valid for postage.

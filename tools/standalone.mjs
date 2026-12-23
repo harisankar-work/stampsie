@@ -12,5 +12,5 @@ const shim = `const M=${JSON.stringify(models)},F=window.fetch;window.fetch=(u,o
 const html = page.replace('<script src="/theme.js"></script>', () => `<script>${safe(readFileSync('public/theme.js', 'utf8'))}</script>`).replace(/<script[^>]*src=[^>]*><\/script>/g, '').replace(/<link[^>]*(stylesheet|icon)[^>]*>/g, '')
   .replace('</head>', () => `<style>${css.map(text).join('')}</style></head>`)
   .replace('</body>', () => `<script>${safe(shim)}</script><script type="module">${safe(text(js[0]))}</script></body>`);
-writeFileSync('dist/daakbook.html', html);
-console.log('dist/daakbook.html', (html.length / 1e6).toFixed(1), 'MB');
+writeFileSync('dist/stampsie.html', html);
+console.log('dist/stampsie.html', (html.length / 1e6).toFixed(1), 'MB');

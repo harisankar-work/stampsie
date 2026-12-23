@@ -3,6 +3,7 @@ import type { Doc } from '../core/types';
 import { migrate } from './doc';
 
 let db: Promise<IDBPDatabase> | null = null;
+/** 'daakbook' is the site's first name. Browsers keep saved work under it, so it must never change. The sound and theme settings do the same. */
 const open = () => (db ??= openDB('daakbook', 1, { upgrade(d) { d.createObjectStore('doc'); d.createObjectStore('blobs'); } }));
 let writing: Promise<unknown> = Promise.resolve();
 

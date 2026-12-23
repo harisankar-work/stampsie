@@ -152,7 +152,7 @@ test('words are typed onto the finished stamp, and clearing one takes it off (ST
   await expect(page.locator('.word')).toHaveCount(0);
   await page.getByRole('button', { name: 'Add a caption or number' }).click();
   const field = (n: string) => page.locator('.strip').getByLabel(n);
-  await expect(field('Caption')).toBeFocused(); await field('Number').fill('25'); await field('Name').fill('Daakbook');
+  await expect(field('Caption')).toBeFocused(); await field('Number').fill('25'); await field('Name').fill('Stampsie');
   await expect(page.locator('.word')).toHaveCount(2); await page.keyboard.press('Enter');
   await expect(page.locator('.strip')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Edit the words' })).toBeFocused();
   // Press the number on the stamp itself.

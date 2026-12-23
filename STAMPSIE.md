@@ -1,4 +1,4 @@
-# Daakbook: full build specification
+# Stampsie: full build specification
 
 A browser app that turns photos into postage stamps, arranges them on a slambook page or as a collection, and exports HD images. Photos never leave the device.
 
@@ -21,7 +21,7 @@ This one file holds the brief, requirements, architecture, design, plan, tests a
 ### Set up
 
 1. Install Node.js (current LTS), Git and Claude Code: https://code.claude.com/docs/en/quickstart
-2. Make a folder called `daakbook` and put this file in it as `DAAKBOOK.md`.
+2. Make a folder called `stampsie` and put this file in it as `STAMPSIE.md`.
 3. Open a terminal there and run `git init`, then `claude`.
 
 Do not rename this file to `CLAUDE.md`. Claude Code loads that file in every session, and this one is long enough to waste a lot of context. The first prompt makes a short `CLAUDE.md` that points here.
@@ -30,7 +30,7 @@ Do not rename this file to `CLAUDE.md`. Claude Code loads that file in every ses
 
 Switch to plan mode, then paste:
 
-> Read DAAKBOOK.md, Parts 1 to 7, and skim the headings of Part 8. Do not write code yet. Tell me: (1) anything unclear, contradictory or wrong, (2) which library versions you would use after checking they work together, and (3) your plan for Phase 0 only. Phase 0 starts by writing a short CLAUDE.md from Part 1 that points to DAAKBOOK.md for details.
+> Read STAMPSIE.md, Parts 1 to 7, and skim the headings of Part 8. Do not write code yet. Tell me: (1) anything unclear, contradictory or wrong, (2) which library versions you would use after checking they work together, and (3) your plan for Phase 0 only. Phase 0 starts by writing a short CLAUDE.md from Part 1 that points to STAMPSIE.md for details.
 
 Settle its questions, then:
 
@@ -38,7 +38,7 @@ Settle its questions, then:
 
 ### For each later phase
 
-> Start Phase N from Part 6 of DAAKBOOK.md. Re-read the requirements it lists. Plan first, including which functions from Part 8 you will port and which tests you will write. Wait for my go-ahead.
+> Start Phase N from Part 6 of STAMPSIE.md. Re-read the requirements it lists. Plan first, including which functions from Part 8 you will port and which tests you will write. Wait for my go-ahead.
 
 When it says it is done:
 
@@ -143,7 +143,7 @@ The original brief, in Harisankar's words, and how each idea was read. Where a l
 
 ### Added along the way, not asked for
 
-Cut any of these if they get in the way: postmark, stickers, engraved and halftone prints, undo, saving on the device, ZIP download, the name "Daakbook" (from *daak*, post) and the red post-office look.
+Cut any of these if they get in the way: postmark, stickers, engraved and halftone prints, undo, saving on the device, ZIP download, the name (it was "Daakbook", from *daak*, post, until 23 December 2026) and the red post-office look.
 
 ### Reading to confirm
 
@@ -164,7 +164,7 @@ The stamper could also be something the person **drags onto the photo themselves
 
 **Problem.** Phone photos end up in a camera roll and are never looked at again. Making them into something worth keeping needs several apps: one to crop, one to sharpen, one to lay out.
 
-**Product.** Daakbook turns photos into stamps in one tap, with a stamping animation, and lets people stick them on a slambook page or keep them as a collection.
+**Product.** Stampsie turns photos into stamps in one tap, with a stamping animation, and lets people stick them on a slambook page or keep them as a collection.
 
 **Audience (assumption, not yet tested with users).** Students and young adults in India who share photo dumps on Instagram and remember slambooks.
 
@@ -652,7 +652,7 @@ One phase per session or two. Each ends with something you can open and try. Do 
 ### Phase 0: Set up
 
 - [x] Vite, React, TypeScript strict, lint, Vitest, Playwright (390 x 844 touch, 1280 x 800)
-- [x] `CLAUDE.md` written from Part 1, under 60 lines, pointing to `DAAKBOOK.md`
+- [x] `CLAUDE.md` written from Part 1, under 60 lines, pointing to `STAMPSIE.md`
 - [x] The four scripts in Part 1
 - [x] Bundled fonts, colour tokens, empty three-tab shell with phone bottom bar
 - [x] First commit
