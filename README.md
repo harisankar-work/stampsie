@@ -169,7 +169,7 @@ The live site is on Vercel. Every push to `main` updates it. The main address is
 
 Any static host works: run `npm run build` and serve `dist/` from the top of an address. Send the headers in `vercel.json` too. The security policy is written in both `vercel.json` and `csp.json`, and the two must match.
 
-Search engines are asked not to list the landing page, by the `robots` line in `index.html`. Remove that line when the site is ready to be found.
+Search engines may list the site. The `canonical` lines in `index.html` and `app/index.html` tell them that stampsie.vercel.app is the main address, because the first address shows the same pages. Change both lines if the address changes.
 
 ## What is not tested yet
 
