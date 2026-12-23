@@ -169,7 +169,7 @@ The live site is on Vercel. Every push to `main` updates it. The main address is
 
 Any static host works: run `npm run build` and serve `dist/` from the top of an address. Send the headers in `vercel.json` too. The security policy is written in both `vercel.json` and `csp.json`, and the two must match.
 
-Search engines may list the site. The `canonical` lines in `index.html` and `app/index.html` tell them that stampsie.vercel.app is the main address, because the first address shows the same pages. Change both lines if the address changes.
+Search engines may list the site. The `canonical` lines in `index.html` and `app/index.html` tell them that stampsie.vercel.app is the main address, because the first address shows the same pages. Change both lines if the address changes. The `google-site-verification` line in `index.html` proves to Google Search Console who owns the site. It is not a secret, but the site stops being verified if it is removed.
 
 ## What is not tested yet
 
