@@ -13,7 +13,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 
-PEN = 21  # half the width of the line
+PEN = 23  # half the width of the line
 WIDE = 1.2  # letters are broad and a little squat
 # Each glyph is its width and its strokes. A stroke starting with 'c' is a curve through its points; others are straight.
 c = 'c'
@@ -117,8 +117,9 @@ for code in range(0xC0, 0x17F):
         wide, strokes = G[d[0].upper()]; put(f'u{code:04X}', code, wide, strokes + move(MARKS[d[1]], wide / 2), code, d[0].islower())
 pairs = [(f'u{65 + i:04X}', f'u{97 + i:04X}') for i in range(26)]
 rules = '\n'.join(f"sub {a} {a}' by {b};\nsub {b} {b}' by {a};" for a, b in pairs)
-f = FontBuilder(1000, isTTF=True); f.setupGlyphOrder(list(glyphs)); f.setupCharacterMap(cmap); f.setupGlyf(glyphs); f.setupHorizontalMetrics(widths)
-f.setupHorizontalHeader(ascent=900, descent=-200); f.setupOS2(sTypoAscender=900, sTypoDescender=-200, usWinAscent=950, usWinDescent=220, sCapHeight=670, sxHeight=670)
+# More units to the em makes the letters smaller, so a line is about as long as in the other pens.
+f = FontBuilder(1200, isTTF=True); f.setupGlyphOrder(list(glyphs)); f.setupCharacterMap(cmap); f.setupGlyf(glyphs); f.setupHorizontalMetrics(widths)
+f.setupHorizontalHeader(ascent=1000, descent=-300); f.setupOS2(sTypoAscender=1000, sTypoDescender=-300, usWinAscent=1000, usWinDescent=300, sCapHeight=670, sxHeight=670)
 f.setupNameTable({'familyName': 'Scrawl', 'styleName': 'Regular', 'licenseDescription': 'MIT, part of Stampsie'}); f.setupPost()
 addOpenTypeFeaturesFromString(f.font, f'feature calt {{\n{rules}\n}} calt;')
 f.font.flavor = 'woff2'; f.save(sys.argv[1] if len(sys.argv) > 1 else 'src/fonts/scrawl.woff2')

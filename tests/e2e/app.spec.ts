@@ -223,6 +223,8 @@ test('the Scrawl pen loads, is kept and changes the writing (SLB-4)', async ({ p
   const title = page.getByRole('button', { name: /^Writing, Stuck/ }), wide = async () => (await title.boundingBox())!.width; await title.focus(); const before = await wide();
   await pick(page, 'Scrawl'); await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => /Scrawl/.test(f.family) && f.status === 'loaded'))).toBe(true);
   expect(await wide()).not.toBeCloseTo(before, 0);
+  // The usual title still has room at both sides.
+  expect(await wide()).toBeLessThan((await page.locator('.page').boundingBox())!.width * 0.92);
   await page.waitForTimeout(700); await page.reload(); await settled(page, 1); await button(page, 'Slambook').click(); await title.focus(); await expect(page.getByRole('radio', { name: 'Scrawl' })).toBeChecked();
 });
 

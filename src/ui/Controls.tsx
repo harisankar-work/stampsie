@@ -77,7 +77,7 @@ function Design({ p }: { p: Photo }) {
   );
 }
 /** These faces are drawn small, so their names are set larger to be read. */
-const SMALL: Partial<Record<FontId, string>> = { caveat: '1.3rem', gochi: '1.2rem', scrawl: '1.15rem', kalam: '1.1rem' };
+const SMALL: Partial<Record<FontId, string>> = { caveat: '1.3rem', gochi: '1.2rem', scrawl: '1.35rem', kalam: '1.1rem' };
 const fontOptions = FONT_NAMES.map(([id, name]) => ({ id, name, style: { fontFamily: font(id, 1).slice(4), fontSize: SMALL[id] } }));
 function Words({ p }: { p: Photo }) {
   const l = p.look, change = (c: Partial<Look>) => { setLook(c); void fontsFor(); };
