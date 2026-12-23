@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { NAME } from '../name';
 import { setSound, soundOn } from '../motion/sound';
-import { fontsFor, importFiles, start } from '../state/actions';
+import { saveNow, fontsFor, importFiles, start } from '../state/actions';
 import { app, go, set, undo, useApp, type View } from '../state/store';
 import { Collection } from './Collection';
 import { CollectionControls, PunchControls, SlambookControls, StampControls } from './Controls';
@@ -61,11 +61,20 @@ function Buttons() {
     </>
   );
 }
+/** The name leads to the landing page. The last change is saved first, and it only asks when leaving would lose something. */
+async function leave(e: React.MouseEvent) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;   // a new tab leaves nothing behind
+  e.preventDefault();
+  await saveNow();
+  const { importing, upscaling, unsaved, doc } = app();
+  const why = importing ? 'Your photos are still being added.' : upscaling ? 'A photo is still being upscaled.' : unsaved && doc.photos.some((p) => !p.sample) ? 'This browser could not save your work.' : '';
+  if (!why || confirm(`${why} Leave anyway?`)) location.assign('/');
+}
 function Header({ view }: { view: View }) {
   const canUndo = useApp((s) => s.canUndo && !s.importing), importing = useApp((s) => !!s.importing), [on, setOn] = useState(soundOn), dark = useSyncExternalStore(onTheme, isDark), at = VIEWS.findIndex(([v]) => v === view);
   return (
     <header>
-      <h1>{NAME}</h1>
+      <h1><a href="/" aria-label={`${NAME}, home page`} onClick={leave}>{NAME}</a></h1>
       <nav aria-label="Views" style={{ '--at': at } as React.CSSProperties}>
         {VIEWS.map(([v, n]) => <button key={v} type="button" aria-current={v === view ? 'page' : undefined} disabled={importing && v !== view} onClick={() => go(v)}>{n}</button>)}
       </nav>

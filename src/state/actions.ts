@@ -37,19 +37,22 @@ export const start = () => (started ??= (async () => {
   watch();
 })());
 
+/** Saves at once and settles when the work is safe on the device, or when saving has failed. */
+export let saveNow: () => Promise<void> = async () => {};
 function watch() {
-  let timer: ReturnType<typeof setTimeout> | undefined, last = app().doc;
+  let timer: ReturnType<typeof setTimeout> | undefined, last = app().doc, writing = Promise.resolve();
   const save = () => {
     clearTimeout(timer);
     const { doc } = app();
     // Samples are never saved. Once they are gone the document always is, even when it is empty.
-    if (doc === last || doc.photos.some((p) => p.sample)) return;
+    if (doc === last || doc.photos.some((p) => p.sample)) return writing;
     last = doc;
-    saveDoc(doc).catch(unsaved);
+    return (writing = saveDoc(doc).catch(unsaved));
   };
+  saveNow = save;
   useApp.subscribe((s, before) => { if (s.doc !== before.doc) { clearTimeout(timer); timer = setTimeout(save, 400); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); skip(); } });
-  addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { void save(); skip(); } });
+  addEventListener('pagehide', () => void save());
 }
 let faces = -1;
 /** Loads the fonts the document uses, for the letters it uses. Stamps are drawn again only when another font has arrived. */

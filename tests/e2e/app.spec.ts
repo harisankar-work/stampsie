@@ -228,6 +228,23 @@ test('the Scrawl pen loads, is kept and changes the writing (SLB-4)', async ({ p
   await page.waitForTimeout(700); await page.reload(); await settled(page, 1); await button(page, 'Slambook').click(); await title.focus(); await expect(page.getByRole('radio', { name: 'Scrawl' })).toBeChecked();
 });
 
+test('the name goes to the landing page, and work is still there after coming back (SAV-1)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'h.jpg', 600, 750)]); await settled(page, 1);
+  const home = page.getByRole('link', { name: 'Stampsie, home page' });
+  expect((await home.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // Leave straight after a change, before the usual save.
+  await button(page, 'Slambook').click(); await page.getByRole('radio', { name: 'Teak table' }).evaluate((e) => (e as HTMLElement).click()); await home.click();
+  await expect(page).toHaveURL('http://localhost:4173/'); await page.locator('a.go:visible').first().click();
+  await settled(page, 1); await button(page, 'Slambook').click(); await expect(page.getByRole('radio', { name: 'Teak table' })).toBeChecked();
+});
+
+test('leaving asks first when work could not be saved (SAV-4)', async ({ page, browser }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('blocked'); } }); });
+  await open(page); await add(page, [await photo(browser, 'n.jpg', 500, 600)]); await settled(page, 1);
+  let asked = ''; page.once('dialog', (d) => { asked = d.message(); void d.dismiss(); });
+  await page.getByRole('link', { name: 'Stampsie, home page' }).click(); await expect.poll(() => asked).toContain('Leave anyway?'); await expect(thumbs(page)).toHaveCount(1); expect(page.url()).toContain('/app/');
+});
+
 test('every page style is different, is kept, and reaches the file (SLB-3)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 's.jpg', 600, 750)]); await settled(page, 1);
   await button(page, 'Slambook').click();
