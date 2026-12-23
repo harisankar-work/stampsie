@@ -3,7 +3,9 @@ export type LayoutId = 'classic' | 'bleed' | 'frame' | 'air' | 'modern';
 export type EdgeId = 'perf' | 'fine' | 'scallop' | 'cut' | 'round';
 export type FilterId = 'none' | 'vintage' | 'mono' | 'ink' | 'engrave' | 'dots';
 export type FontId = 'rozha' | 'yatra' | 'oswald' | 'type' | 'caveat' | 'kalam' | 'gochi';
-export type ThemeId = 'ruled' | 'pink' | 'kraft' | 'graph' | 'night' | 'sky' | 'crumple' | 'torn' | 'cork' | 'picnic' | 'music' | 'map';
+export type ThemeId = 'ruled' | 'pink' | 'kraft' | 'graph' | 'night' | 'sky' | 'crumple' | 'torn' | 'cork' | 'picnic' | 'music' | 'map' | 'lights' | 'slate' | 'teak' | 'opposite' | 'deep' | 'dusk' | 'tint' | 'mount';
+/** How the stamps are arranged when the app does it. */
+export type ArrangeId = 'scrap' | 'feature' | 'mosaic' | 'rows' | 'pile';
 export type StickerId = 'heart' | 'star' | 'flower' | 'smile' | 'bolt' | 'arrow' | 'squiggle' | 'mark';
 export type StickId = 'tape' | 'corners' | 'none';
 export type CollectionMode = 'stock' | 'album' | 'sheet' | 'wall';
@@ -23,10 +25,12 @@ export interface Crop {
   angle: number;                // -20 to 20 degrees
   flip: boolean;
 }
+/** What a picture looks like as a whole: lightness, colour strength, contrast, and how much of each hue. */
+export interface Tone { l: number; c: number; k: number; hues: number[] }
 /** `blob` and `upscaled` are keys into the media store, never the data itself. */
 export interface Photo {
   id: string; name: string; blob: string; width: number; height: number;
-  look: Look; crop: Crop; upscaled?: string; sample: boolean;
+  look: Look; crop: Crop; upscaled?: string; sample: boolean; tone?: Tone;
 }
 interface Placed { id: string; x: number; y: number; size: number; rotation: number }
 export type StampItem = Placed & { kind: 'stamp'; photoId: string };
@@ -40,7 +44,7 @@ export interface CollectionDoc {
 export interface Doc {
   version: 1;
   photos: Photo[];
-  slambook: { format: FormatId; theme: ThemeId; stick: StickId; seed: number; touched: boolean; items: Item[] };
+  slambook: { format: FormatId; theme: ThemeId; stick: StickId; arrange: ArrangeId; seed: number; touched: boolean; items: Item[] };
   collection: CollectionDoc;
   /** `auto` is the largest size the photos fill. */
   export: { width: SizeId | 'auto'; type: FileType; background: string };

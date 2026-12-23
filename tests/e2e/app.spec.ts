@@ -188,14 +188,31 @@ test('slambook items move, resize, tilt and survive a reload (SLB-2, SAV-1)', as
   await expect(page.locator('.item.text')).toHaveCount(3);
 });
 
+test('arranging: five ways, new words keep it on, a hand-made page can be arranged again (SLB-1, SLB-5)', async ({ page, browser }) => {
+  await open(page); const one = await photo(browser, 'a.jpg', 600, 750);
+  await add(page, Array.from({ length: 7 }, (_, i) => ({ ...one, name: `p${i}.jpg` }))); await settled(page, 7);
+  await button(page, 'Slambook').click();
+  const spots = () => page.locator('.item.stamp').evaluateAll((all) => all.map((e) => (e as HTMLElement).style.transform + (e as HTMLElement).style.width).join());
+  const ways = page.getByRole('radiogroup', { name: 'Arrange' }).getByRole('radio'), seen = new Set<string>();
+  await expect(ways).toHaveCount(5); await expect(page.getByRole('radio', { name: 'Scrapbook' })).toBeChecked();
+  for (const w of await ways.all()) { await w.check({ force: true }); seen.add(await spots()); }
+  expect(seen.size).toBe(5);
+  await page.getByRole('button', { name: /^Writing, Stuck/ }).focus(); await page.locator('#writing').fill('Pilgrimage');
+  await expect(page.getByRole('radio', { name: 'Loose pile' })).toBeChecked();
+  await page.locator('.item.stamp').first().focus(); await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('radiogroup', { name: 'Arrange' }).getByRole('radio', { checked: true })).toHaveCount(0);
+  await pick(page, 'Loose pile'); expect(seen.has(await spots())).toBe(true);
+});
+
 test('every page style is different, is kept, and reaches the file (SLB-3)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 's.jpg', 600, 750)]); await settled(page, 1);
   await button(page, 'Slambook').click();
   const pages = page.getByRole('radiogroup', { name: 'Page', exact: true }).getByRole('radio'), look = () => page.locator('.stage canvas').first().evaluate((c) => (c as HTMLCanvasElement).toDataURL());
-  await expect(pages).toHaveCount(12);
+  const matched = page.getByRole('radiogroup', { name: 'Matched pages' }).getByRole('radio');
+  await expect(pages).toHaveCount(15); await expect(matched).toHaveCount(5);
   const seen = new Set<string>();
-  for (const one of await pages.all()) { await one.check({ force: true }); await page.waitForTimeout(60); seen.add(await look()); }
-  expect(seen.size).toBe(12);
+  for (const one of [...await pages.all(), ...await matched.all()]) { await one.check({ force: true }); await page.waitForTimeout(60); seen.add(await look()); }
+  expect(seen.size).toBe(20);
   await pick(page, 'Crumpled'); await page.waitForTimeout(700); await page.reload(); await settled(page, 1);
   await button(page, 'Slambook').click(); await expect(page.getByRole('radio', { name: 'Crumpled' })).toBeChecked();
   await button(page, 'Download').click(); await pick(page, 'Slambook page');

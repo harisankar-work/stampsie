@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { collectionLayout } from '../../src/core/collection';
 import { cropMath, panCrop, zoomCrop } from '../../src/core/crop';
-import { rng } from '../../src/core/draw';
+import { rgb, rng } from '../../src/core/draw';
 import { nativeWidth, pageSize, stampSize } from '../../src/core/export';
 import { DEFAULT_CROP, DEFAULT_LOOK, FORMATS } from '../../src/core/formats';
 import { punchLayout } from '../../src/core/punch';
-import { autoLayout } from '../../src/core/slambook';
+import { autoLayout } from '../../src/core/arrange';
+import { lch, schemeFor, toLch, toneOf, type Matched } from '../../src/core/colour';
+import { MATCHED, PENS } from '../../src/core/formats';
 import type { Crop, FormatId, StampItem } from '../../src/core/types';
 import { zip } from '../../src/core/zip';
 import { emptyDoc } from '../../src/state/doc';
@@ -74,6 +76,22 @@ describe('automatic layout (SLB-1)', () => {
       }
     }
   });
+  it('keeps every arrangement on the page, and only a pile overlaps (SLB-1)', () => {
+    for (const arrange of ['scrap', 'feature', 'mosaic', 'rows', 'pile'] as const) for (const H of [530, 1000, 1250, 1778]) for (const n of [1, 2, 3, 5, 9, 16, 30, 60]) for (const mixed of [false, true]) {
+      const ar = (s: StampItem) => (mixed ? [0.8, 1, 1.9, 0.5625][Number(s.id.replace(/\D/g, '')) % 4]! : 0.8), out = autoLayout(stamps(n), ar, H, n, { arrange, top: 130, bottom: 80 });
+      const boxes = out.map((s) => { const h = s.size / ar(s), c = Math.cos(s.rotation), t = Math.abs(Math.sin(s.rotation)); return { x: s.x, y: s.y, w: s.size * c + h * t, h: h * c + s.size * t }; });
+      expect(out.map((s) => s.id)).toEqual(stamps(n).map((s) => s.id));
+      for (const b of boxes) { expect(b.w).toBeGreaterThan(20); expect(b.x - b.w / 2).toBeGreaterThan(0); expect(b.x + b.w / 2).toBeLessThan(1000); expect(b.y - b.h / 2).toBeGreaterThan(0); expect(b.y + b.h / 2).toBeLessThan(H); }
+      if (arrange !== 'pile') boxes.forEach((a, i) => boxes.slice(0, i).forEach((b) => expect(Math.min((a.w + b.w) / 2 - Math.abs(a.x - b.x), (a.h + b.h) / 2 - Math.abs(a.y - b.y)), `${arrange} ${H} ${n} ${mixed}`).toBeLessThan(1)));
+    }
+  });
+  it('keeps two copies of a picture apart and leads with a strong one', () => {
+    for (let seed = 1; seed < 12; seed++) {
+      const all = stamps(12), out = autoLayout(all, () => 0.8, 1250, seed, { alike: (a, b) => (new Set([a, b]).size === 2 && [a, b].every((s) => s === all[0] || s === all[1]) ? 6 : 0), strong: (s) => (s === all[5] ? 1 : 0) });
+      expect(Math.hypot(out[0]!.x - out[1]!.x, out[0]!.y - out[1]!.y)).toBeGreaterThan((out[0]!.size + out[1]!.size) * 0.9);
+      expect(out[5]!.size).toBeGreaterThan(Math.max(...out.map((s) => s.size)) * 0.999);
+    }
+  });
   it('gives the same page for the same seed', () => {
     expect(autoLayout(stamps(9), () => 0.8, 1250, 5)).toEqual(autoLayout(stamps(9), () => 0.8, 1250, 5));
     expect(autoLayout(stamps(9), () => 0.8, 1250, 5)).not.toEqual(autoLayout(stamps(9), () => 0.8, 1250, 6));
@@ -115,6 +133,24 @@ describe('punch', () => {
     for (const [u, v] of [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]] as const) {
       const x = p.cx + u * cs - v * sn, y = p.cy + u * sn + v * cs;
       expect(x).toBeGreaterThan(b.x); expect(x).toBeLessThan(b.x + b.w); expect(y).toBeGreaterThan(b.y); expect(y).toBeLessThan(b.y + b.h);
+    }
+  });
+});
+
+describe('page colours', () => {
+  const tone = (r: number, g: number, b: number) => toneOf(new Uint8ClampedArray([r, g, b, 255]));
+  const hue = (hex: string) => toLch(...rgb(hex))[2], apart = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+  it('come from the photos: the same hue, or the one across the wheel', () => {
+    for (const [r, g, b] of [[230, 120, 30], [40, 90, 200], [60, 150, 70], [200, 40, 90]] as const) {
+      const t = tone(r, g, b), h = toLch(r, g, b)[2];
+      expect(apart(hue(schemeFor('deep', [t]).base), h)).toBeLessThan(25); expect(apart(hue(schemeFor('opposite', [t]).base), h)).toBeGreaterThan(150);
+    }
+  });
+  it('always leave the writing easy to read', () => {
+    const light = (hex: string) => { const [r, g, b] = rgb(hex).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    for (const [theme] of MATCHED) for (let i = 0; i <= 24; i++) {
+      const [r, g, b] = i === 24 ? [128, 128, 128] as const : rgb(lch(0.65, 0.2, i * 15)), s = schemeFor(theme as Matched, [tone(r, g, b)]), pen = light(PENS[theme]);
+      for (const page of [s.base, s.deep, s.glow]) { const l = light(page); expect((Math.max(pen, l) + 0.05) / (Math.min(pen, l) + 0.05), `${theme} ${page}`).toBeGreaterThan(4.5); }
     }
   });
 });

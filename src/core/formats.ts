@@ -1,4 +1,4 @@
-import type { CollectionMode, Crop, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, Size, StickerId, ThemeId } from './types';
+import type { ArrangeId, CollectionMode, Crop, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, Size, StickerId, ThemeId } from './types';
 
 export const FORMATS: { id: FormatId; name: string; ratio: number }[] = [
   { id: 'p45', name: 'Portrait 4:5', ratio: 4 / 5 },
@@ -14,7 +14,10 @@ export const LAYOUTS: [LayoutId, string][] = [['classic', 'Classic'], ['bleed', 
 export const EDGES: [EdgeId, string][] = [['perf', 'Perforated'], ['fine', 'Fine teeth'], ['scallop', 'Scalloped'], ['cut', 'Straight cut'], ['round', 'Oval']];
 export const FILTERS: [FilterId, string][] = [['none', 'Original'], ['vintage', 'Faded print'], ['mono', 'Black & white'], ['ink', 'One ink'], ['engrave', 'Engraved'], ['dots', 'Halftone']];
 export const THEMES: [ThemeId, string][] = [['ruled', 'Ruled notebook'], ['pink', 'Pink diary'], ['kraft', 'Kraft album'], ['graph', 'Graph paper'], ['night', 'Night album'], ['sky', 'Inland letter'],
-  ['crumple', 'Crumpled'], ['torn', 'Torn paper'], ['cork', 'Cork board'], ['picnic', 'Picnic cloth'], ['music', 'Music sheet'], ['map', 'Trail map']];
+  ['crumple', 'Crumpled'], ['torn', 'Torn paper'], ['cork', 'Cork board'], ['picnic', 'Picnic cloth'], ['music', 'Music sheet'], ['map', 'Trail map'], ['lights', 'Festival lights'], ['slate', 'Black card'], ['teak', 'Teak table']];
+/** Pages that take their colours from the photos. */
+export const MATCHED: [ThemeId, string][] = [['opposite', 'Opposite'], ['deep', 'Deep tone'], ['dusk', 'Dusk glow'], ['tint', 'Soft tint'], ['mount', 'Quiet grey']];
+export const ARRANGES: [ArrangeId, string][] = [['scrap', 'Scrapbook'], ['feature', 'One big stamp'], ['mosaic', 'Mosaic'], ['rows', 'Neat rows'], ['pile', 'Loose pile']];
 export const COLLECTIONS: [CollectionMode, string][] = [['stock', 'Stock book'], ['album', 'Album page'], ['sheet', 'Mint sheet'], ['wall', 'Plain wall']];
 export const STICKERS: [StickerId, string][] = [['heart', 'Heart'], ['star', 'Star'], ['flower', 'Flower'], ['smile', 'Smiley'], ['bolt', 'Bolt'], ['arrow', 'Arrow'], ['squiggle', 'Squiggle'], ['mark', 'Postmark']];
 
@@ -22,7 +25,8 @@ export const STICKERS: [StickerId, string][] = [['heart', 'Heart'], ['star', 'St
 export const INKS: [string, string][] = [['#a3142a', 'Crimson'], ['#d8452b', 'Vermilion'], ['#b36a00', 'Ochre'], ['#1c5b3f', 'Bottle green'], ['#0d6c74', 'Teal'], ['#1d3f94', 'Blue'], ['#5a2a7a', 'Violet'], ['#26222b', 'Black']];
 export const PAPERS: [string, string][] = [['#ffffff', 'White'], ['#fbf3df', 'Cream'], ['#fbe3e6', 'Pink'], ['#dff0f6', 'Sky'], ['#e9f2dc', 'Mint'], ['#26222b', 'Black']];
 export const WALLS: [string, string][] = [['#d7262e', 'Post-box red'], ['#ffffff', 'White'], ['#26222b', 'Black'], ['#1d3f94', 'Blue'], ['#ffc42e', 'Yellow'], ['#ffb3c7', 'Pink'], ['#0d6c74', 'Teal'], ['#c69a68', 'Kraft']];
-export const PENS: Record<ThemeId, string> = { ruled: '#1d3f94', pink: '#a3143f', kraft: '#3a2113', graph: '#1d3f94', night: '#ffe9b0', sky: '#123f7a', crumple: '#3a2113', torn: '#1d3f94', cork: '#26130a', picnic: '#7a1230', music: '#26222b', map: '#3a2113' };
+export const PENS: Record<ThemeId, string> = { ruled: '#1d3f94', pink: '#a3143f', kraft: '#3a2113', graph: '#1d3f94', night: '#ffe9b0', sky: '#123f7a', crumple: '#3a2113', torn: '#1d3f94', cork: '#26130a', picnic: '#7a1230', music: '#26222b', map: '#3a2113', lights: '#ffe9b0', slate: '#ffffff', teak: '#ffe9b0', opposite: '#ffe9b0', deep: '#ffe9b0', dusk: '#ffe9b0', tint: '#26222b', mount: '#26222b' };
+export const DARK_PAGES: ThemeId[] = ['night', 'lights', 'slate', 'teak', 'opposite', 'deep', 'dusk'];
 export const PEN_COLOURS: [string, string][] = [['#1d3f94', 'Blue'], ['#a3143f', 'Rose'], ['#d7262e', 'Red'], ['#1c5b3f', 'Green'], ['#3a2113', 'Brown'], ['#26222b', 'Black'], ['#ffe9b0', 'Cream'], ['#ffffff', 'White']];
 
 export const FONTS: Record<FontId, string> = { rozha: '"Rozha One"', yatra: '"Yatra One"', oswald: 'Oswald', type: '"Special Elite"', caveat: 'Caveat', kalam: 'Kalam', gochi: '"Gochi Hand"' };

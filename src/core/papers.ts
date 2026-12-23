@@ -1,3 +1,4 @@
+import type { Matched, Scheme } from './colour';
 import { context, make } from './canvas';
 import { rng } from './draw';
 
@@ -174,4 +175,98 @@ function map(x: Ctx, H: number) {
   x.lineCap = 'butt';
 }
 
-export const TEXTURES = { crumple: crumpled, torn, cork, picnic, music, map };
+/** Fine fibres and flecks, light and dark, so a flat colour reads as paper. */
+function fibres(x: Ctx, H: number, seed: number, n: number, light: string, dark: string) {
+  const r = rng(seed);
+  for (const colour of [light, dark]) {
+    x.strokeStyle = colour; x.lineWidth = 1.1; x.beginPath();
+    for (let i = 0; i < (H * n) / 1000; i++) { const a = r() * W, b = r() * H, t = r() * 6.3, l = 3 + r() * 11; x.moveTo(a, b); x.quadraticCurveTo(a + Math.cos(t) * l, b + Math.sin(t) * l, a + Math.cos(t + 0.5) * l * 1.7, b + Math.sin(t + 0.5) * l * 1.7); }
+    x.stroke();
+  }
+}
+/** A soft round light. Colours are six-digit hex. */
+function glow(x: Ctx, a: number, b: number, s: number, colour: string, alpha: string) {
+  const g = x.createRadialGradient(a, b, 0, a, b, s); g.addColorStop(0, colour + alpha); g.addColorStop(1, `${colour}00`);
+  x.fillStyle = g; x.fillRect(a - s, b - s, s * 2, s * 2);
+}
+/** Lights the middle of the page and lets the corners fall away. */
+function pool(x: Ctx, H: number, s: Scheme) {
+  const g = x.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.hypot(W, H) * 0.62);
+  g.addColorStop(0, s.glow); g.addColorStop(0.5, s.base); g.addColorStop(1, s.deep); x.fillStyle = g; x.fillRect(0, 0, W, H);
+}
+function border(x: Ctx, H: number, colour: string, at: number, w: number) { x.strokeStyle = colour; x.lineWidth = w; x.strokeRect(at, at, W - 2 * at, H - 2 * at); }
+
+/** Book cloth: a crossed weave. */
+function linen(x: Ctx, H: number, s: Scheme) {
+  pool(x, H, s);
+  const r = rng(61);
+  for (const [colour, down] of [['rgba(255,255,255,.055)', false], ['rgba(0,0,0,.1)', true]] as const) for (const w of [1, 2.2]) {
+    x.strokeStyle = colour; x.lineWidth = w; x.beginPath();
+    for (let a = 0; a < (down ? W : H); a += 4) { const from = r() * 260 - 200, step = 150 + r() * 420; for (let b = from; b < (down ? H : W); b += step) { if (down) { x.moveTo(a, b); x.lineTo(a, b + step * 0.72); } else { x.moveTo(b, a); x.lineTo(b + step * 0.72, a); } } }
+    x.stroke();
+  }
+  border(x, H, `${s.line}99`, 22, 1.6);
+}
+/** Heavy album card with a double rule. */
+function card(x: Ctx, H: number, s: Scheme) {
+  pool(x, H, s); fibres(x, H, 62, 2600, 'rgba(255,255,255,.06)', 'rgba(0,0,0,.16)');
+  border(x, H, `${s.line}b3`, 20, 2.4); border(x, H, `${s.line}66`, 28, 1);
+}
+function dusk(x: Ctx, H: number, s: Scheme) {
+  const g = x.createLinearGradient(0, 0, W * 0.25, H); g.addColorStop(0, s.deep); g.addColorStop(0.45, s.base); g.addColorStop(1, s.glow); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const r = rng(63);
+  for (let i = 0; i < 34; i++) { const b = H * (0.25 + 0.8 * Math.sqrt(r())), a = r() * W, z = 14 + r() * 46; glow(x, a, b, z * 1.7, s.line, '2e'); x.fillStyle = `${s.line}1f`; x.beginPath(); x.arc(a, b, z * 0.8, 0, 7); x.fill(); }
+  fibres(x, H, 64, 900, 'rgba(255,255,255,.05)', 'rgba(0,0,0,.08)');
+}
+/** Watercolour paper with a wash that dried unevenly. */
+function tint(x: Ctx, H: number, s: Scheme) {
+  x.fillStyle = s.base; x.fillRect(0, 0, W, H);
+  const r = rng(65);
+  for (let i = 0; i < 26; i++) glow(x, r() * W, r() * H, 130 + r() * 260, i % 3 ? s.glow : s.deep, i % 3 ? 'b0' : '66');
+  for (const [a, b] of [[0, 0], [W, 0], [0, H], [W, H]] as const) glow(x, a, b, 330, s.deep, 'c0');
+  fibres(x, H, 66, 1700, 'rgba(255,255,255,.4)', 'rgba(60,50,50,.055)');
+}
+/** A picture mount: a cut window with a pale bevel. */
+function mount(x: Ctx, H: number, s: Scheme) {
+  x.fillStyle = s.deep; x.fillRect(0, 0, W, H); fibres(x, H, 67, 1200, 'rgba(255,255,255,.1)', 'rgba(0,0,0,.05)');
+  x.fillStyle = s.base; x.fillRect(24, 24, W - 48, H - 48); fibres(x, H, 68, 1700, 'rgba(255,255,255,.2)', 'rgba(0,0,0,.045)');
+  border(x, H, 'rgba(255,255,255,.75)', 24, 3); border(x, H, 'rgba(0,0,0,.13)', 27, 1.4);
+}
+
+/** Paper stars and bulbs on strings, over a night that is bright with other lights. */
+function lights(x: Ctx, H: number) {
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#150f28'); g.addColorStop(0.55, '#2a1739'); g.addColorStop(1, '#4a1c3d'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const r = rng(71), hues = ['#ffb347', '#ff5d7e', '#6cc3ff', '#ffd98a', '#c58bff'];
+  for (let i = 0; i < 46; i++) { const c = hues[Math.floor(r() * 5)]!, a = r() * W, b = r() * H, z = 9 + r() * 34; glow(x, a, b, z * 2, c, '30'); x.fillStyle = `${c}22`; x.beginPath(); x.arc(a, b, z, 0, 7); x.fill(); }
+  const string = (y0: number, y1: number, sag: number, n: number, seed: number) => {
+    const q = rng(seed), at = (t: number) => [t * W, y0 + (y1 - y0) * t + sag * 4 * t * (1 - t)] as const;
+    x.strokeStyle = 'rgba(12,6,16,.85)'; x.lineWidth = 2.4; x.beginPath(); for (let i = 0; i <= 40; i++) { const p = at(i / 40); if (i) x.lineTo(...p); else x.moveTo(...p); } x.stroke();
+    for (let i = 0; i < n; i++) { const [a, b] = at((i + 0.5) / n), c = hues[Math.floor(q() * 4)]!; glow(x, a, b + 9, 40, c, '99'); x.fillStyle = '#fff3d6'; x.beginPath(); x.ellipse(a, b + 9, 5, 7.5, 0, 0, 7); x.fill(); }
+  };
+  string(6, 10, 9, 15, 5); string(H - 40, H - 62, 34, 11, 6);
+  const star = (a: number, b: number, s: number, c: string, d: string) => {
+    x.strokeStyle = 'rgba(12,6,16,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, 0); x.lineTo(a, b); x.stroke(); glow(x, a, b, s * 2.3, c, '88');
+    for (let i = 0; i < 10; i++) { const t = (i * Math.PI) / 5 - Math.PI / 2, u = t + Math.PI / 5, R = i % 2 ? 0.44 : 1, Q = i % 2 ? 1 : 0.44; x.fillStyle = i % 2 ? c : d; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * s * R, b + Math.sin(t) * s * R); x.lineTo(a + Math.cos(u) * s * Q, b + Math.sin(u) * s * Q); x.fill(); }
+    x.fillStyle = '#fff6dc'; for (let i = 0; i < 5; i++) { const t = (i * Math.PI) / 2.5 - Math.PI / 2; x.beginPath(); x.arc(a + Math.cos(t) * s * 0.5, b + Math.sin(t) * s * 0.5, s * 0.055, 0, 7); x.fill(); }
+  };
+  star(70, 84, 40, '#ff8a5c', '#e2456a'); star(W - 66, 88, 36, '#ffd07a', '#f09a3e');
+}
+function slate(x: Ctx, H: number) {
+  fibres(x, H, 72, 3400, 'rgba(255,255,255,.075)', 'rgba(0,0,0,.28)');
+  // White pencil, drawn round twice by hand.
+  const r = rng(73); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1.8;
+  for (let i = 0; i < 2; i++) for (const [a, b, c, d] of [[24, 24, W - 24, 24], [W - 24, 24, W - 24, H - 24], [W - 24, H - 24, 24, H - 24], [24, H - 24, 24, 24]] as const) { const o = () => (r() - 0.5) * 9; x.beginPath(); x.moveTo(a + o(), b + o()); x.quadraticCurveTo((a + c) / 2 + o(), (b + d) / 2 + o(), c + o(), d + o()); x.stroke(); }
+}
+function teak(x: Ctx, H: number) {
+  const r = rng(74), n = 5, w = W / n, shade = ['#5f3c25', '#55341f', '#664229', '#4e301d', '#5b3a24'];
+  for (let i = 0; i < n; i++) {
+    x.save(); x.beginPath(); x.rect(i * w, 0, w, H); x.clip(); x.fillStyle = shade[i]!; x.fillRect(i * w, 0, w, H);
+    const eye = r() * w, far = r() * H, bend = 14 + r() * 26;
+    for (let k = -4; k < 34; k++) { const a = i * w + k * (w / 28) + r() * 4; x.strokeStyle = r() < 0.6 ? 'rgba(30,14,6,.24)' : 'rgba(255,205,150,.09)'; x.lineWidth = 1 + r() * 2.6; const push = (eye - k * (w / 28) < 0 ? 1 : -1) * bend; x.beginPath(); x.moveTo(a, -10); x.bezierCurveTo(a, far - 220, a + push, far - 90, a + push, far); x.bezierCurveTo(a + push, far + 90, a, far + 220, a + r() * 14, H + 10); x.stroke(); }
+    x.restore(); x.fillStyle = 'rgba(18,8,3,.75)'; x.fillRect(i * w - 1.6, 0, 3.2, H); x.fillStyle = 'rgba(255,210,160,.12)'; x.fillRect(i * w + 1.6, 0, 2, H);
+  }
+  const g = x.createRadialGradient(W * 0.4, H * 0.3, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.6); g.addColorStop(0, 'rgba(255,214,160,.16)'); g.addColorStop(1, 'rgba(20,8,4,.42)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+}
+
+export const TEXTURES = { crumple: crumpled, torn, cork, picnic, music, map, lights, slate, teak };
+export const MATCHES: Record<Matched, (x: Ctx, H: number, s: Scheme) => void> = { opposite: linen, deep: card, dusk, tint, mount };

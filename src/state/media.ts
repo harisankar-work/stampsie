@@ -1,11 +1,12 @@
 import { decode, free, resized } from '../core/canvas';
+import { toneOf } from '../core/colour';
 import { nativeWidth } from '../core/export';
 import { renderStamp, type Keep } from '../core/stamp';
-import type { Drawable, Look, Photo, Size } from '../core/types';
+import type { Drawable, Look, Photo, Size, Tone } from '../core/types';
 import { sharpness } from '../upscale/analyse';
 
 /** Blobs, previews and drawn stamps live here, outside the store, because the store must survive JSON. */
-interface Media { blob: Blob; preview: HTMLCanvasElement; width: number; height: number; sharp?: number }
+interface Media { blob: Blob; preview: HTMLCanvasElement; width: number; height: number; tone: Tone; sharp?: number }
 const media = new Map<string, Media>();
 export const PREVIEW = 1500;
 
@@ -13,7 +14,9 @@ export async function prepare(blob: Blob): Promise<Media> {
   const { image, close } = await decode(blob);
   try {
     const { width, height } = image, k = Math.min(1, PREVIEW / Math.max(width, height));
-    return { blob, preview: resized(image, width * k, height * k), width, height };
+    const preview = resized(image, width * k, height * k), small = resized(preview, 48, 48);
+    const tone = toneOf(small.getContext('2d')!.getImageData(0, 0, 48, 48).data); free(small);
+    return { blob, preview, width, height, tone };
   } finally { close(); }
 }
 export const addMedia = (key: string, m: Media) => { media.set(key, m); };

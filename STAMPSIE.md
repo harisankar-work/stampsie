@@ -260,9 +260,9 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 
 | ID | Pri | Requirement | Accept when |
 |---|---|---|---|
-| SLB-1 | M | All stamps are laid out on one page automatically | 1, 5, 12 and 30 stamps fit without leaving the page |
+| SLB-1 | M | All stamps are laid out on one page automatically, in one of 5 arrangements | 1, 5, 12 and 30 stamps fit without leaving the page |
 | SLB-2 | M | Move, resize, tilt, bring to front, copy, take off | By touch, mouse and buttons; arrow keys and Delete too |
-| SLB-3 | M | 12 page styles; stuck with washi tape, photo corners or glue only | No corners on oval stamps |
+| SLB-3 | M | 20 page styles, 5 of them coloured from the photos; stuck with washi tape, photo corners or glue only | No corners on oval stamps |
 | SLB-4 | M | Add and edit writing (font, colour), and 8 stickers | Title and footer can be removed |
 | SLB-5 | M | Shuffle | Text and stickers stay |
 | SLB-6 | M | Hand-made layouts are never overwritten by automatic layout | Move one item, add a photo, and nothing else moves |
@@ -352,8 +352,10 @@ src/
     grade.ts       print styles and colour
     edges.ts       perforation masks
     stamp.ts       renderStamp()
-    slambook.ts    page themes, tape, stickers, autoLayout()
-    papers.ts      the crumpled, torn, cork, picnic, music and map pages
+    slambook.ts    page themes, tape, stickers
+    arrange.ts     autoLayout() and the 5 arrangements
+    colour.ts      reads each photo's colours and mixes the matched pages
+    papers.ts      every page drawn after the first six
     collection.ts  collection layout and drawing
     export.ts      output sizes, makeStamp(), makePage()
     zip.ts         store-only ZIP writer
@@ -475,6 +477,8 @@ Hole radius is 0.29 x spacing. Round the count so that holes meet exactly at the
 - Engraved and halftone stamps drawn under 720 px wide turn to zigzags. Draw them at 720 or more, then shrink.
 
 #### Slambook layout (`autoLayout`)
+
+> Replaced. `src/core/arrange.ts` now splits the page again and again into parts, tries hundreds of collages with a seeded generator, and keeps the one that fills the page best with one clear leader and no tiny stamps. Then it swaps pictures so that a strong one leads and similar ones stay apart. Editing words keeps automatic arranging on; moving, resizing or tilting anything turns it off. The text below and the code in Part 8 describe the first version.
 
 Try every column count, keep the one with the largest smallest stamp, then add seeded offsets and tilt. The same seed gives the same page.
 
@@ -1007,7 +1011,7 @@ function sticker(ctx, k, s, col, it) {
 
 Units: the page is 1000 wide. Scale the canvas context, then draw: `pageBase`, then each item in order.
 
-The first six pages are below. The other six (Crumpled, Torn paper, Cork board, Picnic cloth, Music sheet, Trail map) are in `src/core/papers.ts`. They are drawn by code too, never from a picture file, and look the same at every size.
+The first six pages are below. The others are in `src/core/papers.ts`. They are drawn by code too, never from a picture file, and look the same at every size.
 
 ```js
 // ---------- slambook page: 1000 units wide ----------

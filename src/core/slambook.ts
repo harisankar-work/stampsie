@@ -1,18 +1,23 @@
 import { hash, rng, stripes } from './draw';
-import { clamp, font } from './formats';
-import { TEXTURES } from './papers';
+import { isMatched, schemeFor, type Matched, type Scheme } from './colour';
+import { clamp, DARK_PAGES, font } from './formats';
+import { MATCHES, TEXTURES } from './papers';
 import { postmark } from './stamp';
-import type { StampItem, StickerId, StickerItem, StickId, TextItem, ThemeId } from './types';
+import type { StampItem, StickerId, StickerItem, StickId, TextItem, ThemeId, Tone } from './types';
 
 type Ctx = CanvasRenderingContext2D;
 const TAPES = ['#ffd257', '#ff9db5', '#8fd3e6', '#b9dd8b', '#f6a56b'];
-const BASE: Record<ThemeId, string> = { ruled: '#fffef8', pink: '#ffc2d3', kraft: '#c69a68', graph: '#fdfefe', night: '#1d1a26', sky: '#a9d6ee', crumple: '#e2d0bb', torn: '#5f8f94', cork: '#cb9c62', picnic: '#fffaf4', music: '#f6ecd6', map: '#f1ecd8' };
+const BASE: Record<Exclude<ThemeId, Matched>, string> = { ruled: '#fffef8', pink: '#ffc2d3', kraft: '#c69a68', graph: '#fdfefe', night: '#1d1a26', sky: '#a9d6ee', crumple: '#e2d0bb', torn: '#5f8f94', cork: '#cb9c62', picnic: '#fffaf4', music: '#f6ecd6', map: '#f1ecd8', lights: '#1b1430', slate: '#232326', teak: '#5b3a24' };
+export const TAPE_FOR: Partial<Record<ThemeId, string[]>> = { lights: ['#ffb84d', '#e8557a', '#6fb7e0'], slate: ['#e9e2d2', '#c9a96a', '#a8b5ae'], teak: ['#efe0bd', '#d98a4e', '#8fae9b'] };
+/** The colours of a matched page, or nothing for a page with its own. */
+export const schemeOf = (theme: ThemeId, tones: Tone[]): Scheme | undefined => (isMatched(theme) ? schemeFor(theme, tones) : undefined);
 
 /** The empty page, 1000 units wide. */
-export function pageBase(x: Ctx, theme: ThemeId, H: number) {
+export function pageBase(x: Ctx, theme: ThemeId, H: number, scheme?: Scheme) {
   const W = 1000, r = rng(11);
   const line = (a: number, b: number, c: number, d: number) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
   const disc = (a: number, b: number, s: number) => { x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); };
+  if (isMatched(theme)) { MATCHES[theme](x, H, scheme ?? schemeFor(theme, [])); return; }
   x.fillStyle = BASE[theme]; x.fillRect(0, 0, W, H);
   if (theme === 'ruled') {
     x.strokeStyle = '#b9d4ee'; x.lineWidth = 1.6; for (let y = 130; y < H; y += 38) line(0, y, W, y);
@@ -45,26 +50,29 @@ export function pageBase(x: Ctx, theme: ThemeId, H: number) {
 }
 
 /** Draws a stamp item about its own centre: shadow, stamp, then tape or corners. */
-export function drawStampItem(x: Ctx, it: StampItem, cv: HTMLCanvasElement, stick: StickId, oval: boolean, theme: ThemeId) {
+export function drawStampItem(x: Ctx, it: StampItem, cv: HTMLCanvasElement, stick: StickId, oval: boolean, theme: ThemeId, scheme?: Scheme) {
   const w = it.size, h = (w * cv.height) / cv.width, k = Math.hypot(x.getTransform().a, x.getTransform().b);
   // Canvas shadows ignore rotation. Turning the offset with the item keeps the screen and the file the same.
   const t = x.getTransform(), a = Math.atan2(t.b, t.a);
   x.save(); x.shadowColor = 'rgba(30,12,16,.42)'; x.shadowBlur = 13 * k;
   x.shadowOffsetX = (3 * Math.cos(a) - 6 * Math.sin(a)) * k; x.shadowOffsetY = (3 * Math.sin(a) + 6 * Math.cos(a)) * k;
-  x.imageSmoothingQuality = 'high'; x.drawImage(cv, -w / 2, -h / 2, w, h); x.restore();
-  if (stick === 'tape') tape(x, it.id, w, h);
+  x.imageSmoothingQuality = 'high'; x.drawImage(cv, -w / 2, -h / 2, w, h);
+  // A thin light edge keeps a dark picture from sinking into a dark page.
+  if (DARK_PAGES.includes(theme)) { x.shadowColor = 'rgba(255,240,214,.62)'; x.shadowBlur = 3.2 * k; x.shadowOffsetX = x.shadowOffsetY = 0; x.drawImage(cv, -w / 2, -h / 2, w, h); }
+  x.restore();
+  if (stick === 'tape') tape(x, it.id, w, h, scheme?.tapes ?? TAPE_FOR[theme] ?? TAPES);
   if (stick === 'corners' && !oval) {
     const c = Math.min(w, h) * 0.17, g = 7;
-    x.fillStyle = theme === 'night' ? '#ffe9b0' : '#26222b';
+    x.fillStyle = scheme ? scheme.line : DARK_PAGES.includes(theme) ? '#ffe9b0' : '#26222b';
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
       const X = sx * (w / 2 + g), Y = sy * (h / 2 + g);
       x.beginPath(); x.moveTo(X, Y); x.lineTo(X - sx * c, Y); x.lineTo(X, Y - sy * c); x.fill();
     }
   }
 }
-function tape(x: Ctx, id: string, w: number, h: number) {
-  const r = rng(hash(id)), colour = TAPES[Math.floor(r() * 5)]!;
-  const pieces = w > 330 && r() < 0.5 ? [[-w * 0.46, -h * 0.47, -0.75], [w * 0.46, -h * 0.47, 0.75]] : [[(r() - 0.5) * w * 0.3, -h / 2, (r() - 0.5) * 0.3]];
+function tape(x: Ctx, id: string, w: number, h: number, colours: string[]) {
+  const r = rng(hash(id)), colour = colours[Math.floor(r() * colours.length)]!;
+  const pieces = w > 520 && r() < 0.5 ? [[-w * 0.46, -h * 0.47, -0.75], [w * 0.46, -h * 0.47, 0.75]] : [[(r() - 0.5) * w * 0.3, -h / 2, (r() - 0.5) * 0.3]];
   for (const [a, b, q] of pieces as [number, number, number][]) {
     const L = clamp(w * 0.36, 50, 130), k = L * 0.3;
     x.save(); x.translate(a, b); x.rotate(q); x.globalAlpha = 0.8; x.fillStyle = colour;
@@ -114,25 +122,4 @@ export function drawSticker(x: Ctx, it: Pick<StickerItem, 'sticker' | 'size' | '
     x.globalAlpha = 0.75; x.translate(-0.18, 0); x.scale(0.01, 0.01); postmark(x, 27, it.place ?? '', it.date ?? '', it.colour);
   }
   x.restore();
-}
-
-/** Lays every stamp out in loose, tilted rows that fill the page. Returns new items; same seed, same result. */
-export function autoLayout(stamps: StampItem[], ratioOf: (it: StampItem) => number, H: number, seed: number): StampItem[] {
-  const n = stamps.length;
-  if (!n) return [];
-  const r = rng(seed), wide = H < 800, side = 70, top = wide ? 105 : 165, w = 1000 - 2 * side, h = H - top - (wide ? 60 : 125);
-  const ars = stamps.map(ratioOf);
-  let best = { v: 0, c: 1, rows: n, cw: w, ch: h / n };
-  for (let c = 1; c <= n; c++) {
-    const rows = Math.ceil(n / c), cw = w / c, ch = h / rows, v = Math.min(...ars.map((a) => Math.min(cw, ch * a) ** 2 / a));
-    if (v > best.v) best = { v, c, rows, cw, ch };
-  }
-  return stamps.map((s, i) => {
-    const row = Math.floor(i / best.c), inRow = Math.min(best.c, n - row * best.c), a = ars[i]!;
-    const size = Math.min(best.cw, best.ch * a) * (n === 1 ? 0.84 : 1 + r() * 0.13);
-    const x = 500 + ((i % best.c) - (inRow - 1) / 2) * best.cw + (r() - 0.5) * best.cw * 0.08;
-    const y = top + (row + 0.5) * best.ch + (r() - 0.5) * Math.max(best.ch * 0.07, (best.ch - size / a) * 0.5);
-    const rotation = (r() - 0.5) * (n === 1 ? 0.1 : 0.26), hh = size / a / 2;
-    return { ...s, size, rotation, x: clamp(x, 32 + size / 2, 968 - size / 2), y: clamp(y, Math.min(H / 2, 16 + hh), Math.max(H / 2, H - 16 - hh)) };
-  });
 }

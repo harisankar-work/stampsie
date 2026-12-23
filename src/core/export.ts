@@ -1,10 +1,11 @@
 import { context, free, make } from './canvas';
 import { collectionBase, collectionCell, collectionLayout, collectionTop } from './collection';
+import { printed } from './colour';
 import { cropMath } from './crop';
 import { aspect, font, FONTS, pageRatio, sizeAt } from './formats';
-import { drawStampItem, drawSticker, drawTextItem, pageBase } from './slambook';
+import { drawStampItem, drawSticker, drawTextItem, pageBase, schemeOf } from './slambook';
 import { photoBox, renderStamp } from './stamp';
-import type { Doc, Drawable, FontId, Look, Photo, Size, SizeId } from './types';
+import type { Doc, Drawable, FontId, Look, Photo, Size, SizeId, Tone } from './types';
 
 /** The largest canvas area to trust. iOS fails without a useful error above its limit. */
 export function areaLimit(): number {
@@ -45,9 +46,14 @@ export async function makeStamp(p: Photo, look: Look, width: number, source: Sou
   } finally { close(); }
 }
 
+/** The colours on the slambook page, one for each stamp. An empty page goes by the whole collection. */
+export const pageTones = (doc: Pick<Doc, 'photos' | 'slambook'>): Tone[] => {
+  const on = doc.slambook.items.flatMap((i) => (i.kind === 'stamp' ? doc.photos.filter((p) => p.id === i.photoId) : []));
+  return (on.length ? on : doc.photos).map(printed);
+};
 export async function makeSlambook(doc: Doc, width: number, source: Source, noWords: boolean): Promise<HTMLCanvasElement> {
-  const { slambook: s } = doc, size = sizeAt(width, pageRatio(s.format)), cv = make(size.width, size.height), x = context(cv), k = width / 1000;
-  x.scale(k, k); pageBase(x, s.theme, 1000 / pageRatio(s.format));
+  const { slambook: s } = doc, size = sizeAt(width, pageRatio(s.format)), cv = make(size.width, size.height), x = context(cv), k = width / 1000, scheme = schemeOf(s.theme, pageTones(doc));
+  x.scale(k, k); pageBase(x, s.theme, 1000 / pageRatio(s.format), scheme);
   for (const it of s.items) {
     if (noWords && (it.kind === 'text' || (it.kind === 'sticker' && it.sticker === 'mark'))) continue;
     const p = it.kind === 'stamp' ? doc.photos.find((p) => p.id === it.photoId) : undefined;
@@ -55,7 +61,7 @@ export async function makeSlambook(doc: Doc, width: number, source: Source, noWo
     x.save(); x.translate(it.x, it.y); x.rotate(it.rotation);
     if (it.kind === 'text') drawTextItem(x, it);
     else if (it.kind === 'sticker') drawSticker(x, it);
-    else if (stamp && look) { drawStampItem(x, it, stamp, s.stick, look.edge === 'round', s.theme); free(stamp); }
+    else if (stamp && look) { drawStampItem(x, it, stamp, s.stick, look.edge === 'round', s.theme, scheme); free(stamp); }
     x.restore();
   }
   return cv;

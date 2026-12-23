@@ -1,7 +1,8 @@
 import { rng } from '../core/draw';
 import { aspect, DEFAULT_LOOK, pageRatio, PENS } from '../core/formats';
-import { autoLayout } from '../core/slambook';
-import type { Doc, Item, Look, Photo, StampItem } from '../core/types';
+import { autoLayout } from '../core/arrange';
+import { alike, printed, same, strong } from '../core/colour';
+import type { ArrangeId, Doc, Item, Look, Photo, StampItem } from '../core/types';
 
 /** Pure changes to the document. Every function returns a new Doc and leaves the old one alone. */
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -11,10 +12,10 @@ export function emptyDoc(): Doc {
   return {
     version: 1, photos: [],
     slambook: {
-      format: 'p45', theme: 'ruled', stick: 'tape', seed: 7, touched: false,
+      format: 'p45', theme: 'opposite', stick: 'tape', arrange: 'scrap', seed: 7, touched: false,
       items: [
-        { id: 'title', kind: 'text', text: 'Stuck here so we remember', font: 'caveat', colour: PENS.ruled, x: 540, y: 88, size: 72, rotation: -0.02 },
-        { id: 'footer', kind: 'text', text: month, font: 'kalam', colour: PENS.ruled, x: 800, y: 1190, size: 38, rotation: -0.03 },
+        { id: 'title', kind: 'text', text: 'Stuck here so we remember', font: 'caveat', colour: PENS.opposite, x: 500, y: 88, size: 72, rotation: -0.02 },
+        { id: 'footer', kind: 'text', text: month, font: 'kalam', colour: PENS.opposite, x: 800, y: 1190, size: 38, rotation: -0.03 },
       ],
     },
     collection: { mode: 'stock', columns: 0, title: 'My stamps', background: '#d7262e', names: false, format: 'auto' },
@@ -34,15 +35,30 @@ export function migrate(saved: unknown): Doc | null {
 }
 
 const pageHeight = (d: Doc) => 1000 / pageRatio(d.slambook.format);
+/** The same picture twice must end up far apart. */
+const kin = (a: Photo, b: Photo) => (a.blob === b.blob || (a.tone && b.tone && same(a.tone, b.tone)) ? 6 : alike(printed(a), printed(b)));
+/** Writing near the top or bottom keeps its place, and the stamps take the rest. */
+function margins(d: Doc) {
+  const H = pageHeight(d);
+  let top = 46, bottom = 46;
+  for (const i of d.slambook.items) if (i.kind === 'text' && i.text.trim()) {
+    const half = (i.size * 1.12 * i.text.split('\n').length) / 2;
+    if (i.y < H * 0.25) top = Math.max(top, Math.min(H * 0.35, i.y + half + 14));
+    else if (i.y > H * 0.8) bottom = Math.max(bottom, Math.min(H * 0.25, H - i.y + half + 18));
+  }
+  return { top, bottom };
+}
 /** Runs the automatic layout, but only while nobody has moved anything by hand. */
 export function relayout(d: Doc): Doc {
   if (d.slambook.touched) return d;
   const byId = new Map(d.photos.map((p) => [p.id, p]));
   const stamps = d.slambook.items.filter((i): i is StampItem => i.kind === 'stamp' && byId.has(i.photoId));
-  const laid = new Map(autoLayout(stamps, (i) => { const p = byId.get(i.photoId)!; return aspect(p.look, p.crop, p); }, pageHeight(d), d.slambook.seed).map((i) => [i.id, i]));
+  const laid = new Map(autoLayout(stamps, (i) => { const p = byId.get(i.photoId)!; return aspect(p.look, p.crop, p); }, pageHeight(d), d.slambook.seed, { arrange: d.slambook.arrange, ...margins(d), alike: (a, b) => kin(byId.get(a.photoId)!, byId.get(b.photoId)!), strong: (a) => strong(printed(byId.get(a.photoId)!)) }).map((i) => [i.id, i]));
   return { ...d, slambook: { ...d.slambook, items: d.slambook.items.map((i) => laid.get(i.id) ?? i) } };
 }
 export const shuffle = (d: Doc): Doc => relayout({ ...d, slambook: { ...d.slambook, seed: d.slambook.seed + 1, touched: false } });
+/** Arranges the page afresh, also one that was moved by hand. An old title that never moved comes to the middle. */
+export const arrangeAs = (d: Doc, arrange: ArrangeId): Doc => relayout({ ...d, slambook: { ...d.slambook, arrange, touched: false, items: d.slambook.items.map((i) => (i.id === 'title' && i.x === 540 && i.y === 88 ? { ...i, x: 500 } : i)) } });
 
 /** Puts a stamp on the page. On a hand-made page it takes the emptiest spot and nothing else moves. */
 export function stick(d: Doc, photoId: string): Doc {
@@ -92,7 +108,8 @@ export function duplicatePhoto(d: Doc, id: string, newId: string): Doc {
   if (!p) return d;
   return stick({ ...d, photos: [...d.photos.slice(0, at + 1), { ...p, id: newId }, ...d.photos.slice(at + 1)] }, newId);
 }
-export const patchItem = (d: Doc, id: string, change: Partial<Item>): Doc => ({ ...d, slambook: { ...d.slambook, touched: true, items: d.slambook.items.map((i) => (i.id === id ? ({ ...i, ...change } as Item) : i)) } });
+/** New words, pens and colours leave the arranging on. Moving, resizing or tilting anything turns it off. */
+export const patchItem = (d: Doc, id: string, change: Partial<Item>): Doc => ({ ...d, slambook: { ...d.slambook, touched: d.slambook.touched || ['x', 'y', 'size', 'rotation'].some((k) => k in change), items: d.slambook.items.map((i) => (i.id === id ? ({ ...i, ...change } as Item) : i)) } });
 export const setItems = (d: Doc, items: Item[]): Doc => ({ ...d, slambook: { ...d.slambook, touched: true, items } });
 /** A new page shape keeps a hand-made layout, and moves it with the page's height. */
 export function setPageFormat(d: Doc, format: Doc['slambook']['format']): Doc {

@@ -1,6 +1,8 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { aspect, clamp, pageRatio, STICKERS } from '../core/formats';
-import { drawStampItem, drawSticker, drawTextItem, pageBase, textSize } from '../core/slambook';
+import { drawStampItem, drawSticker, drawTextItem, pageBase, schemeOf, textSize } from '../core/slambook';
+import type { Scheme } from '../core/colour';
+import { pageTones } from '../core/export';
 import type { Doc, Item, Photo } from '../core/types';
 import { sound } from '../motion/sound';
 import { openCrop } from '../state/actions';
@@ -25,17 +27,18 @@ export function Slambook() {
   const s = useApp((a) => a.doc.slambook), photos = useApp((a) => a.doc.photos), selected = useApp((a) => a.item), tick = useApp((a) => a.mediaTick);
   const area = useRef<HTMLDivElement>(null), ratio = pageRatio(s.format), H = 1000 / ratio, k = usePageScale(area, ratio, true);
   const seen = new Set<string>(), it = s.items.find((i) => i.id === selected);
+  const scheme = schemeOf(s.theme, pageTones({ photos, slambook: s })), look = JSON.stringify(scheme);
   return (
     <>
       <div className="stage pages" ref={area} onPointerDown={(e) => { if (!(e.target as Element).closest('.item')) set({ item: null }); }}>
         <div className="page" style={{ width: 1000 * k, height: H * k }} role="group" aria-label="Slambook page">
-          <Paint w={1000} h={H} k={k} deps={[s.theme]} draw={(x) => { x.translate(-500, -H / 2); pageBase(x, s.theme, H); }} />
+          <Paint w={1000} h={H} k={k} deps={[s.theme, look]} draw={(x) => { x.translate(-500, -H / 2); pageBase(x, s.theme, H, scheme); }} />
           {s.items.map((i) => {
             const p = i.kind === 'stamp' ? photos.find((p) => p.id === i.photoId) : undefined;
             if (i.kind === 'stamp' && !p) return null;
             const first = p && !seen.has(p.id);
             if (p) seen.add(p.id);
-            return <Piece key={i.id} it={i} photo={p} k={k} H={H} stick={s.stick} theme={s.theme} on={i.id === selected} tick={tick} glide={first ? p.id : undefined} />;
+            return <Piece key={i.id} it={i} photo={p} k={k} H={H} stick={s.stick} theme={s.theme} scheme={scheme} look={look} on={i.id === selected} tick={tick} glide={first ? p.id : undefined} />;
           })}
         </div>
       </div>
@@ -49,7 +52,7 @@ export const nudge = (it: Item, change: Partial<Item>) => edit((d) => patchItem(
 export const takeOff = (id: string) => { set({ item: null }); edit((d) => setItems(d, d.slambook.items.filter((i) => i.id !== id))); };
 const toFront = (id: string) => edit((d) => setItems(d, [...d.slambook.items.filter((i) => i.id !== id), ...d.slambook.items.filter((i) => i.id === id)]));
 
-function Piece({ it, photo, k, H, stick, theme, on, tick, glide }: { it: Item; photo?: Photo; k: number; H: number; stick: Slam['stick']; theme: Slam['theme']; on: boolean; tick: number; glide?: string }) {
+function Piece({ it, photo, k, H, stick, theme, scheme, look, on, tick, glide }: { it: Item; photo?: Photo; k: number; H: number; stick: Slam['stick']; theme: Slam['theme']; scheme?: Scheme; look?: string; on: boolean; tick: number; glide?: string }) {
   const ref = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>()), start = useRef<{ x: number; y: number; d: number; a: number; it: Item; handle: boolean } | null>(null), live = useRef<Item | null>(null);
   const text = it.kind === 'text' ? textSize(measure(), it) : null;
@@ -114,10 +117,10 @@ function Piece({ it, photo, k, H, stick, theme, on, tick, glide }: { it: Item; p
       onFocus={() => { if (!on && !pointers.current.size) set({ item: it.id, ...(photo && { selected: photo.id }) }); }}
       onDoubleClick={() => { if (photo) openCrop(photo.id); else document.querySelector<HTMLElement>('#writing')?.focus(); }}>
       <div className="inner" ref={inner} data-glide={glide} data-tilt={it.rotation}>
-        <Paint w={w} h={h} pad={it.kind === 'text' ? it.size * 0.4 : 44} k={k} deps={[JSON.stringify({ ...it, x: 0, y: 0, rotation: 0 }), photo, stick, theme, tick]} draw={(x, px) => {
+        <Paint w={w} h={h} pad={it.kind === 'text' ? it.size * 0.4 : 44} k={k} deps={[JSON.stringify({ ...it, x: 0, y: 0, rotation: 0 }), photo, stick, theme, look, tick]} draw={(x, px) => {
           if (it.kind === 'text') drawTextItem(x, it);
           else if (it.kind === 'sticker') drawSticker(x, it);
-          else { const c = photo && stampFor(photo, photo.look, it.size * px); if (c) drawStampItem(x, it, c, stick, photo.look.edge === 'round', theme); }
+          else { const c = photo && stampFor(photo, photo.look, it.size * px); if (c) drawStampItem(x, it, c, stick, photo.look.edge === 'round', theme, scheme); }
         }} />
         {on && <span className="handle" />}
       </div>

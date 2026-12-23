@@ -1,10 +1,11 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
-import { COLLECTIONS, EDGES, FILTERS, font, FONT_NAMES, FORMATS, INKS, LAYOUTS, PAPERS, pageRatio, PEN_COLOURS, PENS, STICKERS, THEMES, WALLS } from '../core/formats';
-import { drawSticker, pageBase } from '../core/slambook';
-import type { CollectionDoc, Doc, FontId, FormatId, Item, Look, Photo, StickerItem } from '../core/types';
+import { pageTones } from '../core/export';
+import { ARRANGES, COLLECTIONS, EDGES, FILTERS, font, FONT_NAMES, FORMATS, INKS, LAYOUTS, MATCHED, PAPERS, pageRatio, PEN_COLOURS, PENS, STICKERS, THEMES, WALLS } from '../core/formats';
+import { drawSticker, pageBase, schemeOf } from '../core/slambook';
+import type { ArrangeId, CollectionDoc, Doc, FontId, FormatId, Item, Look, Photo, StickerItem, ThemeId } from '../core/types';
 import { sound } from '../motion/sound';
 import { fontsFor, needsUpscale, openCrop, stopUpscale, upscalePhotos } from '../state/actions';
-import { lookEverywhere, patchPhoto, setItems, setPageFormat, shuffle, uid } from '../state/doc';
+import { arrangeAs, lookEverywhere, patchPhoto, setItems, setPageFormat, shuffle, uid } from '../state/doc';
 import { mediaOf, originalOf } from '../state/media';
 import { current, edit, say, set, setLook, useApp, type Tab } from '../state/store';
 import { warmUp } from '../upscale/model';
@@ -164,7 +165,10 @@ function add(it: Item) { edit((d) => setItems(d, [...d.slambook.items, it])); se
 const middle = (format: FormatId) => ({ x: 420 + Math.random() * 160, y: (500 / pageRatio(format)) * (0.85 + Math.random() * 0.3) });
 
 export function SlambookControls() {
-  const s = useApp((a) => a.doc.slambook), id = useApp((a) => a.item), it = s.items.find((i) => i.id === id), pen = PENS[s.theme];
+  const s = useApp((a) => a.doc.slambook), id = useApp((a) => a.item), it = s.items.find((i) => i.id === id), pen = PENS[s.theme], photos = useApp((a) => a.doc.photos), tones = pageTones({ photos, slambook: s });
+  // Writing in the old page's pen takes the new page's pen. A colour picked by hand stays.
+  const turn = (theme: ThemeId) => edit((d) => ({ ...d, slambook: { ...d.slambook, theme, items: d.slambook.items.map((i) => (i.kind === 'text' && i.colour === PENS[d.slambook.theme] ? { ...i, colour: PENS[theme] } : i)) } }));
+  const mini = ([id, name]: [ThemeId, string]) => { const scheme = schemeOf(id, tones); return { id, name, art: <span className="mini"><Paint w={1000} h={1000} k={0.074} deps={[JSON.stringify(scheme)]} draw={(x) => { x.translate(-500, -500); pageBase(x, id, 1000, scheme); }} /></span> }; };
   return (
     <div className="panel">
       {it?.kind === 'text' && (
@@ -184,10 +188,9 @@ export function SlambookControls() {
         <button type="button" className="quiet" onClick={() => { edit(shuffle); sound('stick'); }}><Icon name="shuffle" />Shuffle</button>
         <button type="button" className="quiet" onClick={() => { add({ id: uid(), kind: 'text', text: 'Write here', font: 'caveat', colour: pen, size: 60, rotation: -0.04, ...middle(s.format) }); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#writing')?.select()); }}><Icon name="text" />Add writing</button>
       </div>
-      <Group title="Page">
-        <Choices kind="cards" label="Page" value={s.theme} onChange={(theme) => edit((d) => ({ ...d, slambook: { ...d.slambook, theme, items: d.slambook.items.map((i) => (i.kind === 'text' && i.colour === PENS[d.slambook.theme] ? { ...i, colour: PENS[theme] } : i)) } }))}
-          options={THEMES.map(([id, name]) => ({ id, name, art: <span className="mini"><Paint w={1000} h={1000} k={0.074} deps={[]} draw={(x) => { x.translate(-500, -500); pageBase(x, id, 1000); }} /></span> }))} />
-      </Group>
+      <Group title="Arrange"><Choices label="Arrange" options={ARRANGES.map(([id, name]) => ({ id, name }))} value={s.touched ? ('' as ArrangeId) : s.arrange} onChange={(a) => { edit((d) => arrangeAs(d, a)); sound('stick'); }} /></Group>
+      <Group title="Matched to your photos"><Choices kind="cards" label="Matched pages" value={s.theme} onChange={turn} options={MATCHED.map(mini)} /></Group>
+      <Group title="More pages"><Choices kind="cards" label="Page" value={s.theme} onChange={turn} options={THEMES.map(mini)} /></Group>
       <Group title="Stuck with"><Choices label="Stuck with" options={[{ id: 'tape', name: 'Washi tape' }, { id: 'corners', name: 'Photo corners' }, { id: 'none', name: 'Glue only' }]} value={s.stick} onChange={(stick) => { page({ stick: stick as Doc['slambook']['stick'] }); sound('stick'); }} /></Group>
       <Group title="Stickers">
         <div className="stickers">

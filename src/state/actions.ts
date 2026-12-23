@@ -27,6 +27,11 @@ export const start = () => (started ??= (async () => {
   const load = async (key: string, blob: Blob) => { try { addMedia(key, await prepare(blob)); redraw(); } catch { /* the photo stays blank; its blob is kept */ } };
   if (saved) for (const [key, blob] of saved.blobs) await load(key, blob);
   else await Promise.all(doc.photos.map((p) => load(p.blob, sampleBlob(p.blob))));
+  // Samples, and photos saved by older versions, have no tone yet.
+  if (app().doc.photos.some((p) => !p.tone)) {
+    const d = app().doc, toned = { ...d, photos: d.photos.map((p) => (p.tone ? p : { ...p, tone: originalOf(p)?.tone })) };
+    set({ doc: toned }); if (d === doc) history.reset(toned);
+  }
   set({ ready: true });
   void fontsFor();
   watch();
@@ -80,7 +85,7 @@ async function run(files: File[]) {
       try {
         const m = await prepare(f), key = uid();
         addMedia(key, m); saveBlob(key, f).catch(unsaved);
-        slots[i]!({ photo: { id: uid(), name: f.name, blob: key, width: m.width, height: m.height, look: { ...look }, crop: { ...DEFAULT_CROP }, sample: false } });
+        slots[i]!({ photo: { id: uid(), name: f.name, blob: key, width: m.width, height: m.height, tone: m.tone, look: { ...look }, crop: { ...DEFAULT_CROP }, sample: false } });
       } catch { failed.push(f.name); slots[i]!(null); }
     }
   };
