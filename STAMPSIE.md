@@ -262,7 +262,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 |---|---|---|---|
 | SLB-1 | M | All stamps are laid out on one page automatically | 1, 5, 12 and 30 stamps fit without leaving the page |
 | SLB-2 | M | Move, resize, tilt, bring to front, copy, take off | By touch, mouse and buttons; arrow keys and Delete too |
-| SLB-3 | M | 6 page styles; stuck with washi tape, photo corners or glue only | No corners on oval stamps |
+| SLB-3 | M | 12 page styles; stuck with washi tape, photo corners or glue only | No corners on oval stamps |
 | SLB-4 | M | Add and edit writing (font, colour), and 8 stickers | Title and footer can be removed |
 | SLB-5 | M | Shuffle | Text and stickers stay |
 | SLB-6 | M | Hand-made layouts are never overwritten by automatic layout | Move one item, add a photo, and nothing else moves |
@@ -353,6 +353,7 @@ src/
     edges.ts       perforation masks
     stamp.ts       renderStamp()
     slambook.ts    page themes, tape, stickers, autoLayout()
+    papers.ts      the crumpled, torn, cork, picnic, music and map pages
     collection.ts  collection layout and drawing
     export.ts      output sizes, makeStamp(), makePage()
     zip.ts         store-only ZIP writer
@@ -1005,6 +1006,8 @@ function sticker(ctx, k, s, col, it) {
 ### 4. Slambook page
 
 Units: the page is 1000 wide. Scale the canvas context, then draw: `pageBase`, then each item in order.
+
+The first six pages are below. The other six (Crumpled, Torn paper, Cork board, Picnic cloth, Music sheet, Trail map) are in `src/core/papers.ts`. They are drawn by code too, never from a picture file, and look the same at every size.
 
 ```js
 // ---------- slambook page: 1000 units wide ----------

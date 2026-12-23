@@ -47,7 +47,7 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 **Fix small or blurry photos.** Upscale 2x or 4x, or use "Fix a blurry photo". It runs on the device, shows a before and after, and can go back to the original. Where the device is too slow for it, a simpler resize and sharpen is used and the app says so.
 
-**Fill a slambook page.** Six papers (Ruled notebook, Pink diary, Kraft album, Graph paper, Night album, Inland letter), washi tape or photo corners, handwriting and eight stickers. Move, resize and tilt anything, or press Shuffle.
+**Fill a slambook page.** Twelve papers (Ruled notebook, Pink diary, Kraft album, Graph paper, Night album, Inland letter, Crumpled, Torn paper, Cork board, Picnic cloth, Music sheet, Trail map), washi tape or photo corners, handwriting and eight stickers. Move, resize and tilt anything, or press Shuffle.
 
 **Build a collection.** Show the stamps as a stock book, an album page, a mint sheet or a plain wall.
 

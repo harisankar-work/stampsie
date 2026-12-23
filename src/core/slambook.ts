@@ -1,11 +1,12 @@
 import { hash, rng, stripes } from './draw';
 import { clamp, font } from './formats';
+import { TEXTURES } from './papers';
 import { postmark } from './stamp';
 import type { StampItem, StickerId, StickerItem, StickId, TextItem, ThemeId } from './types';
 
 type Ctx = CanvasRenderingContext2D;
 const TAPES = ['#ffd257', '#ff9db5', '#8fd3e6', '#b9dd8b', '#f6a56b'];
-const BASE: Record<ThemeId, string> = { ruled: '#fffef8', pink: '#ffc2d3', kraft: '#c69a68', graph: '#fdfefe', night: '#1d1a26', sky: '#a9d6ee' };
+const BASE: Record<ThemeId, string> = { ruled: '#fffef8', pink: '#ffc2d3', kraft: '#c69a68', graph: '#fdfefe', night: '#1d1a26', sky: '#a9d6ee', crumple: '#e2d0bb', torn: '#5f8f94', cork: '#cb9c62', picnic: '#fffaf4', music: '#f6ecd6', map: '#f1ecd8' };
 
 /** The empty page, 1000 units wide. */
 export function pageBase(x: Ctx, theme: ThemeId, H: number) {
@@ -35,6 +36,8 @@ export function pageBase(x: Ctx, theme: ThemeId, H: number) {
       for (let a = 0; a < W; a += step) line(a, 0, a, H);
       for (let a = 0; a < H; a += step) line(0, a, W, a);
     }
+  } else if (theme !== 'sky') {
+    TEXTURES[theme](x, H);
   } else {
     x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(26, 26, W - 52, H - 52); x.clip('evenodd');
     stripes(x, W, H, 34, ['#d8322f', '#fff', '#1d4fa8', '#fff']); x.restore();

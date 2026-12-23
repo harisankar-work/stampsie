@@ -188,6 +188,20 @@ test('slambook items move, resize, tilt and survive a reload (SLB-2, SAV-1)', as
   await expect(page.locator('.item.text')).toHaveCount(3);
 });
 
+test('every page style is different, is kept, and reaches the file (SLB-3)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 's.jpg', 600, 750)]); await settled(page, 1);
+  await button(page, 'Slambook').click();
+  const pages = page.getByRole('radiogroup', { name: 'Page', exact: true }).getByRole('radio'), look = () => page.locator('.stage canvas').first().evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  await expect(pages).toHaveCount(12);
+  const seen = new Set<string>();
+  for (const one of await pages.all()) { await one.check({ force: true }); await page.waitForTimeout(60); seen.add(await look()); }
+  expect(seen.size).toBe(12);
+  await pick(page, 'Crumpled'); await page.waitForTimeout(700); await page.reload(); await settled(page, 1);
+  await button(page, 'Slambook').click(); await expect(page.getByRole('radio', { name: 'Crumpled' })).toBeChecked();
+  await button(page, 'Download').click(); await pick(page, 'Slambook page');
+  const c = inspect((await download(page)).path).corner; expect(c[0]! - c[2]!).toBeGreaterThan(15); expect(c[3]).toBe(255);
+});
+
 test('an empty page stays empty after a reload, and undo brings a photo back (SAV-2, SAV-3)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 'e.jpg', 500, 600)]); await settled(page, 1);
   await page.locator('.tool', { hasText: 'Remove' }).click(); await expect(thumbs(page)).toHaveCount(0);
