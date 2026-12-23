@@ -2,7 +2,7 @@
 
 Turn photos into postage stamps, stick them on a slambook page or keep them as a collection, and save them in HD, 4K or larger. Everything happens in the browser: photos never leave the device.
 
-**Open it: https://daakbook.vercel.app** (the app itself is at [/app/](https://daakbook.vercel.app/app/)). No account and nothing to install.
+**Open it: https://stampsie.vercel.app** (the app itself is at [/app/](https://stampsie.vercel.app/app/)). No account and nothing to install.
 
 ![The landing page in light mode: a red stamp puncher over a book of stamps](docs/landing-light.png)
 
@@ -165,7 +165,7 @@ The browser tests reuse a server already running on port 4173, so rebuild first 
 
 ## Putting it online
 
-The live site is on Vercel. Every push to `main` updates it. The main address is public; test versions from other branches need a Vercel login.
+The live site is on Vercel. Every push to `main` updates it. The main address is public; test versions from other branches need a Vercel login. The first address, daakbook.vercel.app, still works. Browsers keep saved work separately for each address, so do not switch it off or redirect it without thinking of the people who saved stamps there.
 
 Any static host works: run `npm run build` and serve `dist/` from the top of an address. Send the headers in `vercel.json` too. The security policy is written in both `vercel.json` and `csp.json`, and the two must match.
 
