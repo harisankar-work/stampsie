@@ -183,6 +183,6 @@ Search engines are asked not to list the landing page, by the `robots` line in `
 - TensorFlow.js, Apache 2.0
 - Fonts through Fontsource: Yatra One, Mukta, Rozha One, Oswald, Caveat, Kalam and Gochi Hand (SIL Open Font Licence), and Special Elite (Apache 2.0). Manrope on the landing page has its own licence file (`src/welcome/fonts/LICENSE.txt`)
 
-Stampsie's own code has no licence yet, so all rights are reserved.
+Stampsie's own code is under the [MIT licence](LICENSE). The items above keep their own licences, and so does the `landing-page-design` skill in `.claude/skills` (MIT, with its own licence file).
 
 These stamps are keepsakes. They are not valid for postage.
