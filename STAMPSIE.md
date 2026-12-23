@@ -262,7 +262,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 |---|---|---|---|
 | SLB-1 | M | All stamps are laid out on one page automatically, in one of 5 arrangements | 1, 5, 12 and 30 stamps fit without leaving the page |
 | SLB-2 | M | Move, resize, tilt, bring to front, copy, take off | By touch, mouse and buttons; arrow keys and Delete too |
-| SLB-3 | M | 20 page styles, 5 of them coloured from the photos; stuck with washi tape, photo corners or glue only | No corners on oval stamps |
+| SLB-3 | M | 20 page styles, 5 of them coloured from the photos; stuck with glue only (the default), washi tape or photo corners, for the page or for one stamp | No corners on oval stamps |
 | SLB-4 | M | Add and edit writing (font, colour), and 8 stickers | Title and footer can be removed |
 | SLB-5 | M | Shuffle | Text and stickers stay |
 | SLB-6 | M | Hand-made layouts are never overwritten by automatic layout | Move one item, add a photo, and nothing else moves |
@@ -581,7 +581,7 @@ Selected means filled or underlined with ink, never a new colour. A switch that 
 |---|---|
 | App name | Yatra One |
 | Interface and headings | Manrope, with Mukta for Indian scripts |
-| Stamps | Rozha One, Yatra One, Oswald, Special Elite, Caveat, Kalam, Gochi Hand |
+| Stamps | Rozha One, Yatra One, Oswald, Special Elite, Caveat, Kalam, Gochi Hand, and our own Scrawl (`tools/make-scrawl.py`) |
 
 Interface text is 16 px, notes 14 px. Inputs stay at 16 px or iOS zooms in.
 

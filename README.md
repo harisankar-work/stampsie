@@ -47,7 +47,7 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 **Fix small or blurry photos.** Upscale 2x or 4x, or use "Fix a blurry photo". It runs on the device, shows a before and after, and can go back to the original. Where the device is too slow for it, a simpler resize and sharpen is used and the app says so.
 
-**Fill a slambook page.** The app arranges your stamps in one of five ways (Scrapbook, One big stamp, Mosaic, Neat rows, Loose pile). It varies the sizes, gives a strong picture the big place and keeps pictures that look alike apart. Five pages take their colours from your photos (Opposite, Deep tone, Dusk glow, Soft tint, Quiet grey), and 15 more have their own, from Ruled notebook to Festival lights. Add washi tape or photo corners, handwriting and eight stickers. Move, resize and tilt anything, or press Shuffle.
+**Fill a slambook page.** The app arranges your stamps in one of five ways (Scrapbook, One big stamp, Mosaic, Neat rows, Loose pile). It varies the sizes, gives a strong picture the big place and keeps pictures that look alike apart. Five pages take their colours from your photos (Opposite, Deep tone, Dusk glow, Soft tint, Quiet grey), and 15 more have their own, from Ruled notebook to Festival lights. Stamps are glued down, and you can add washi tape or photo corners to all of them or to just one. Add handwriting and eight stickers. Move, resize and tilt anything, or press Shuffle.
 
 **Build a collection.** Show the stamps as a stock book, an album page, a mint sheet or a plain wall.
 
@@ -181,6 +181,7 @@ Search engines may list the site. The `canonical` lines in `index.html` and `app
 
 - Upscaling models: ESRGAN slim from [UpscalerJS](https://github.com/thekevinscott/UpscalerJS) by Kevin Scott, MIT licence (`public/models/LICENSE.txt`)
 - TensorFlow.js, Apache 2.0
+- The Scrawl font was drawn for this project by `tools/make-scrawl.py` (MIT, like the rest)
 - Fonts through Fontsource: Yatra One, Mukta, Rozha One, Oswald, Caveat, Kalam and Gochi Hand (SIL Open Font Licence), and Special Elite (Apache 2.0). Manrope on the landing page has its own licence file (`src/welcome/fonts/LICENSE.txt`)
 
 Stampsie's own code is under the [MIT licence](LICENSE). The items above keep their own licences, and so does the `landing-page-design` skill in `.claude/skills` (MIT, with its own licence file).

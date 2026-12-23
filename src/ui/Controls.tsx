@@ -1,11 +1,11 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { pageTones } from '../core/export';
-import { ARRANGES, COLLECTIONS, EDGES, FILTERS, font, FONT_NAMES, FORMATS, INKS, LAYOUTS, MATCHED, PAPERS, pageRatio, PEN_COLOURS, PENS, STICKERS, THEMES, WALLS } from '../core/formats';
+import { ARRANGES, COLLECTIONS, EDGES, FILTERS, font, FONT_NAMES, FORMATS, INKS, LAYOUTS, MATCHED, PAPERS, pageRatio, PEN_COLOURS, PENS, STICKERS, STICKS, THEMES, WALLS } from '../core/formats';
 import { drawSticker, pageBase, schemeOf } from '../core/slambook';
-import type { ArrangeId, CollectionDoc, Doc, FontId, FormatId, Item, Look, Photo, StickerItem, ThemeId } from '../core/types';
+import type { ArrangeId, CollectionDoc, FontId, FormatId, Item, Look, Photo, StickerItem, ThemeId } from '../core/types';
 import { sound } from '../motion/sound';
 import { fontsFor, needsUpscale, openCrop, stopUpscale, upscalePhotos } from '../state/actions';
-import { arrangeAs, lookEverywhere, patchPhoto, setItems, setPageFormat, shuffle, uid } from '../state/doc';
+import { arrangeAs, lookEverywhere, patchPhoto, setItems, setPageFormat, shuffle, stickAll, uid } from '../state/doc';
 import { mediaOf, originalOf } from '../state/media';
 import { current, edit, say, set, setLook, useApp, type Tab } from '../state/store';
 import { warmUp } from '../upscale/model';
@@ -77,7 +77,7 @@ function Design({ p }: { p: Photo }) {
   );
 }
 /** These faces are drawn small, so their names are set larger to be read. */
-const SMALL: Partial<Record<FontId, string>> = { caveat: '1.3rem', gochi: '1.2rem', kalam: '1.1rem' };
+const SMALL: Partial<Record<FontId, string>> = { caveat: '1.3rem', gochi: '1.2rem', scrawl: '1.15rem', kalam: '1.1rem' };
 const fontOptions = FONT_NAMES.map(([id, name]) => ({ id, name, style: { fontFamily: font(id, 1).slice(4), fontSize: SMALL[id] } }));
 function Words({ p }: { p: Photo }) {
   const l = p.look, change = (c: Partial<Look>) => { setLook(c); void fontsFor(); };
@@ -160,7 +160,6 @@ function Compare({ p }: { p: Photo }) {
 }
 
 // ---------- slambook ----------
-const page = (change: Partial<Doc['slambook']>) => edit((d) => ({ ...d, slambook: { ...d.slambook, ...change } }));
 function add(it: Item) { edit((d) => setItems(d, [...d.slambook.items, it])); set({ item: it.id }); sound('stick'); }
 const middle = (format: FormatId) => ({ x: 420 + Math.random() * 160, y: (500 / pageRatio(format)) * (0.85 + Math.random() * 0.3) });
 
@@ -178,6 +177,7 @@ export function SlambookControls() {
           <Swatches label="Pen colour" options={PEN_COLOURS} value={it.colour} onChange={(colour) => nudge(it, { colour })} />
         </Group>
       )}
+      {it?.kind === 'stamp' && <Group title="This stamp"><Choices label="This stamp is stuck with" options={STICKS.map(([id, name]) => ({ id, name }))} value={it.stick ?? s.stick} onChange={(stick) => { nudge(it, { stick }); sound('stick'); }} /></Group>}
       {it?.kind === 'sticker' && (
         <Group title="Sticker">
           {it.sticker === 'mark' && <div className="pair"><Field label="Place" value={it.place ?? ''} onChange={(place) => nudge(it, { place })} max={20} /><Field label="Date" value={it.date ?? ''} onChange={(date) => nudge(it, { date })} max={14} /></div>}
@@ -191,7 +191,7 @@ export function SlambookControls() {
       <Group title="Arrange"><Choices label="Arrange" options={ARRANGES.map(([id, name]) => ({ id, name }))} value={s.touched ? ('' as ArrangeId) : s.arrange} onChange={(a) => { edit((d) => arrangeAs(d, a)); sound('stick'); }} /></Group>
       <Group title="Matched to your photos"><Choices kind="cards" label="Matched pages" value={s.theme} onChange={turn} options={MATCHED.map(mini)} /></Group>
       <Group title="More pages"><Choices kind="cards" label="Page" value={s.theme} onChange={turn} options={THEMES.map(mini)} /></Group>
-      <Group title="Stuck with"><Choices label="Stuck with" options={[{ id: 'tape', name: 'Washi tape' }, { id: 'corners', name: 'Photo corners' }, { id: 'none', name: 'Glue only' }]} value={s.stick} onChange={(stick) => { page({ stick: stick as Doc['slambook']['stick'] }); sound('stick'); }} /></Group>
+      <Group title="Every stamp stuck with"><Choices label="Stuck with" options={STICKS.map(([id, name]) => ({ id, name }))} value={s.stick} onChange={(stick) => { edit((d) => stickAll(d, stick)); sound('stick'); }} /></Group>
       <Group title="Stickers">
         <div className="stickers">
           {STICKERS.map(([id, name]) => {

@@ -1,4 +1,4 @@
-import type { ArrangeId, CollectionMode, Crop, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, Size, StickerId, ThemeId } from './types';
+import type { ArrangeId, CollectionMode, Crop, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, Size, StickerId, StickId, ThemeId } from './types';
 
 export const FORMATS: { id: FormatId; name: string; ratio: number }[] = [
   { id: 'p45', name: 'Portrait 4:5', ratio: 4 / 5 },
@@ -29,8 +29,9 @@ export const PENS: Record<ThemeId, string> = { ruled: '#1d3f94', pink: '#a3143f'
 export const DARK_PAGES: ThemeId[] = ['night', 'lights', 'slate', 'teak', 'opposite', 'deep', 'dusk'];
 export const PEN_COLOURS: [string, string][] = [['#1d3f94', 'Blue'], ['#a3143f', 'Rose'], ['#d7262e', 'Red'], ['#1c5b3f', 'Green'], ['#3a2113', 'Brown'], ['#26222b', 'Black'], ['#ffe9b0', 'Cream'], ['#ffffff', 'White']];
 
-export const FONTS: Record<FontId, string> = { rozha: '"Rozha One"', yatra: '"Yatra One"', oswald: 'Oswald', type: '"Special Elite"', caveat: 'Caveat', kalam: 'Kalam', gochi: '"Gochi Hand"' };
-export const FONT_NAMES: [FontId, string][] = [['rozha', 'Heavy serif'], ['yatra', 'Signboard'], ['oswald', 'Condensed'], ['type', 'Typewriter'], ['caveat', 'Quick pen'], ['kalam', 'School pen'], ['gochi', 'Marker']];
+export const FONTS: Record<FontId, string> = { rozha: '"Rozha One"', yatra: '"Yatra One"', oswald: 'Oswald', type: '"Special Elite"', caveat: 'Caveat', kalam: 'Kalam', gochi: '"Gochi Hand"', scrawl: 'Scrawl' };
+export const FONT_NAMES: [FontId, string][] = [['rozha', 'Heavy serif'], ['yatra', 'Signboard'], ['oswald', 'Condensed'], ['type', 'Typewriter'], ['caveat', 'Quick pen'], ['kalam', 'School pen'], ['gochi', 'Marker'], ['scrawl', 'Scrawl']];
+export const STICKS: [StickId, string][] = [['none', 'Glue only'], ['tape', 'Washi tape'], ['corners', 'Photo corners']];
 export const font = (id: FontId, px: number) => `${px}px ${FONTS[id] ?? FONTS.rozha}, Georgia, serif`;
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

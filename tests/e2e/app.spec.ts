@@ -204,6 +204,28 @@ test('arranging: five ways, new words keep it on, a hand-made page can be arrang
   await pick(page, 'Loose pile'); expect(seen.has(await spots())).toBe(true);
 });
 
+test('stamps are glued by default, and one or all of them can be taped (SLB-3)', async ({ page, browser }) => {
+  await open(page); const one = await photo(browser, 'a.jpg', 600, 750);
+  await add(page, [one, { ...one, name: 'b.jpg' }]); await settled(page, 2); await button(page, 'Slambook').click();
+  const all = page.getByRole('radiogroup', { name: 'Stuck with', exact: true }), single = page.getByRole('radiogroup', { name: 'This stamp is stuck with' });
+  const look = () => page.locator('.item.stamp canvas').evaluateAll((cs) => cs.map((c) => (c as HTMLCanvasElement).toDataURL())), choose = (g: typeof all, name: string) => g.getByRole('radio', { name }).check({ force: true });
+  await expect(all.getByRole('radio', { name: 'Glue only' })).toBeChecked(); await expect(single).toHaveCount(0);
+  await page.locator('.item.stamp').first().focus(); await page.waitForTimeout(300); const glued = await look();
+  await choose(single, 'Washi tape'); await page.waitForTimeout(150); const mixed = await look();
+  expect(mixed[0]).not.toBe(glued[0]); expect(mixed[1]).toBe(glued[1]);
+  await choose(all, 'Photo corners'); await page.waitForTimeout(150); const corners = await look();
+  expect(corners[0]).not.toBe(mixed[0]); expect(corners[1]).not.toBe(glued[1]);
+  await choose(all, 'Glue only'); await page.waitForTimeout(150); expect(await look()).toEqual(glued);
+});
+
+test('the Scrawl pen loads, is kept and changes the writing (SLB-4)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 's.jpg', 600, 750)]); await settled(page, 1); await button(page, 'Slambook').click();
+  const title = page.getByRole('button', { name: /^Writing, Stuck/ }), wide = async () => (await title.boundingBox())!.width; await title.focus(); const before = await wide();
+  await pick(page, 'Scrawl'); await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => /Scrawl/.test(f.family) && f.status === 'loaded'))).toBe(true);
+  expect(await wide()).not.toBeCloseTo(before, 0);
+  await page.waitForTimeout(700); await page.reload(); await settled(page, 1); await button(page, 'Slambook').click(); await title.focus(); await expect(page.getByRole('radio', { name: 'Scrawl' })).toBeChecked();
+});
+
 test('every page style is different, is kept, and reaches the file (SLB-3)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 's.jpg', 600, 750)]); await settled(page, 1);
   await button(page, 'Slambook').click();

@@ -2,7 +2,7 @@ export type FormatId = 'p34' | 'p45' | 'sq' | 'land' | 'story' | 'cover' | 'prof
 export type LayoutId = 'classic' | 'bleed' | 'frame' | 'air' | 'modern';
 export type EdgeId = 'perf' | 'fine' | 'scallop' | 'cut' | 'round';
 export type FilterId = 'none' | 'vintage' | 'mono' | 'ink' | 'engrave' | 'dots';
-export type FontId = 'rozha' | 'yatra' | 'oswald' | 'type' | 'caveat' | 'kalam' | 'gochi';
+export type FontId = 'rozha' | 'yatra' | 'oswald' | 'type' | 'caveat' | 'kalam' | 'gochi' | 'scrawl';
 export type ThemeId = 'ruled' | 'pink' | 'kraft' | 'graph' | 'night' | 'sky' | 'crumple' | 'torn' | 'cork' | 'picnic' | 'music' | 'map' | 'lights' | 'slate' | 'teak' | 'opposite' | 'deep' | 'dusk' | 'tint' | 'mount';
 /** How the stamps are arranged when the app does it. */
 export type ArrangeId = 'scrap' | 'feature' | 'mosaic' | 'rows' | 'pile';
@@ -33,7 +33,7 @@ export interface Photo {
   look: Look; crop: Crop; upscaled?: string; sample: boolean; tone?: Tone;
 }
 interface Placed { id: string; x: number; y: number; size: number; rotation: number }
-export type StampItem = Placed & { kind: 'stamp'; photoId: string };
+export type StampItem = Placed & { kind: 'stamp'; photoId: string; /** Only this stamp. Without it, the page's choice counts. */ stick?: StickId };
 export type TextItem = Placed & { kind: 'text'; text: string; font: FontId; colour: string };
 export type StickerItem = Placed & { kind: 'sticker'; sticker: StickerId; colour: string; place?: string; date?: string };
 export type Item = StampItem | TextItem | StickerItem;

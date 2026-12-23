@@ -2,7 +2,7 @@ import { rng } from '../core/draw';
 import { aspect, DEFAULT_LOOK, pageRatio, PENS } from '../core/formats';
 import { autoLayout } from '../core/arrange';
 import { alike, printed, same, strong } from '../core/colour';
-import type { ArrangeId, Doc, Item, Look, Photo, StampItem } from '../core/types';
+import type { ArrangeId, Doc, Item, Look, Photo, StampItem, StickId } from '../core/types';
 
 /** Pure changes to the document. Every function returns a new Doc and leaves the old one alone. */
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -12,7 +12,7 @@ export function emptyDoc(): Doc {
   return {
     version: 1, photos: [],
     slambook: {
-      format: 'p45', theme: 'opposite', stick: 'tape', arrange: 'scrap', seed: 7, touched: false,
+      format: 'p45', theme: 'opposite', stick: 'none', arrange: 'scrap', seed: 7, touched: false,
       items: [
         { id: 'title', kind: 'text', text: 'Stuck here so we remember', font: 'caveat', colour: PENS.opposite, x: 500, y: 88, size: 72, rotation: -0.02 },
         { id: 'footer', kind: 'text', text: month, font: 'kalam', colour: PENS.opposite, x: 800, y: 1190, size: 38, rotation: -0.03 },
@@ -108,6 +108,8 @@ export function duplicatePhoto(d: Doc, id: string, newId: string): Doc {
   if (!p) return d;
   return stick({ ...d, photos: [...d.photos.slice(0, at + 1), { ...p, id: newId }, ...d.photos.slice(at + 1)] }, newId);
 }
+/** One choice for the whole page. It also clears what single stamps had. */
+export const stickAll = (d: Doc, stick: StickId): Doc => ({ ...d, slambook: { ...d.slambook, stick, items: d.slambook.items.map((i) => (i.kind === 'stamp' && i.stick ? { ...i, stick: undefined } : i)) } });
 /** New words, pens and colours leave the arranging on. Moving, resizing or tilting anything turns it off. */
 export const patchItem = (d: Doc, id: string, change: Partial<Item>): Doc => ({ ...d, slambook: { ...d.slambook, touched: d.slambook.touched || ['x', 'y', 'size', 'rotation'].some((k) => k in change), items: d.slambook.items.map((i) => (i.id === id ? ({ ...i, ...change } as Item) : i)) } });
 export const setItems = (d: Doc, items: Item[]): Doc => ({ ...d, slambook: { ...d.slambook, touched: true, items } });

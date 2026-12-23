@@ -50,8 +50,8 @@ export function pageBase(x: Ctx, theme: ThemeId, H: number, scheme?: Scheme) {
 }
 
 /** Draws a stamp item about its own centre: shadow, stamp, then tape or corners. */
-export function drawStampItem(x: Ctx, it: StampItem, cv: HTMLCanvasElement, stick: StickId, oval: boolean, theme: ThemeId, scheme?: Scheme) {
-  const w = it.size, h = (w * cv.height) / cv.width, k = Math.hypot(x.getTransform().a, x.getTransform().b);
+export function drawStampItem(x: Ctx, it: StampItem, cv: HTMLCanvasElement, page: StickId, oval: boolean, theme: ThemeId, scheme?: Scheme) {
+  const stick = it.stick ?? page, w = it.size, h = (w * cv.height) / cv.width, k = Math.hypot(x.getTransform().a, x.getTransform().b);
   // Canvas shadows ignore rotation. Turning the offset with the item keeps the screen and the file the same.
   const t = x.getTransform(), a = Math.atan2(t.b, t.a);
   x.save(); x.shadowColor = 'rgba(30,12,16,.42)'; x.shadowBlur = 13 * k;
