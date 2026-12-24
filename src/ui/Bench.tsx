@@ -21,21 +21,27 @@ const lean = (v: number) => Math.max(-LEAN, Math.min(LEAN, v * 14));
 /** The photo waiting under the open puncher. It can be moved and zoomed until it sits right in the window. */
 export function useBench({ photo, on, w, h, lay, scene, stamp, arm, tilt, deps }: Parts) {
   const [punching, setPunching] = useState(false), laid = useRef<Laid | null>(null), waiting = on && !punching, id = photo.id;
+  const b = photoBox(photo.look, w, h), draft = useRef<Crop>(photo.crop), speed = useRef({ x: 0, y: 0, t: 0 }), grabbed = useRef(id);
+  // A photo that is held or still sliding is ahead of the document, so a new render must not pull it back. `ahead` keeps whose move it is.
+  const ahead = useRef({ held: false, frame: 0, id, crop: photo.crop });
+  if (!(ahead.current.held || ahead.current.frame) || ahead.current.id !== id) draft.current = photo.crop;
   useLayoutEffect(() => {
     const s = scene.current!, c = stamp.current!;
     if (!waiting || !(laid.current = lay())) return;
+    if (draft.current !== photo.crop) laid.current.slide(draft.current);   // drawn again while the photo is held or slides
     s.hidden = false; c.style.visibility = 'hidden';
     return () => { s.hidden = true; c.style.visibility = ''; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, photo, w, h, ...deps]);
 
-  const b = photoBox(photo.look, w, h), draft = useRef<Crop>(photo.crop);
-  // A photo that is still sliding is ahead of the document, so a new render must not pull it back.
-  const slide = useRef({ frame: 0, id, crop: photo.crop, end: () => {} }), speed = useRef({ x: 0, y: 0, t: 0 });
-  if (!slide.current.frame || slide.current.id !== id) draft.current = photo.crop;
   const save = (crop: Crop) => edit((d) => patchPhoto(d, id, { crop }));
-  // A flicked photo slides on. Whatever comes next stops it where it is and saves it there.
-  const settle = () => { const s = slide.current; if (s.frame) { cancelAnimationFrame(s.frame); s.frame = 0; s.end(); } };
+  // Whatever comes next stops a held or sliding photo where it is and saves it there, on the photo that was moved.
+  const settle = () => {
+    const a = ahead.current;
+    if (!a.held && !a.frame) return;
+    cancelAnimationFrame(a.frame); a.frame = 0; a.held = false;
+    edit((d) => patchPhoto(d, a.id, { crop: a.crop }));
+  };
   const pan = (dx: number, dy: number) => {
     const l = laid.current!, was = draft.current;
     draft.current = panCrop(was, photo, b.w, b.h, dx / l.k, dy / l.k); l.slide(draft.current);
@@ -44,15 +50,13 @@ export function useBench({ photo, on, w, h, lay, scene, stamp, arm, tilt, deps }
   const glide = () => {
     const v = speed.current;
     let t = performance.now();
-    slide.current.end = () => save(slide.current.crop);
-    slide.current.crop = draft.current; slide.current.id = id;
     const go = (now: number) => {
       const dt = Math.min(32, Math.max(0, now - t)), moved = !dt || (!!laid.current && pan(v.x * dt, v.y * dt));
-      slide.current.crop = draft.current;
+      ahead.current.crop = draft.current;
       t = now; v.x *= Math.exp(-dt / GLIDE); v.y *= Math.exp(-dt / GLIDE);
-      if (moved && Math.hypot(v.x, v.y) > 0.03) slide.current.frame = requestAnimationFrame(go); else settle();
+      if (moved && Math.hypot(v.x, v.y) > 0.03) ahead.current.frame = requestAnimationFrame(go); else settle();
     };
-    slide.current.frame = requestAnimationFrame(go);
+    ahead.current.frame = requestAnimationFrame(go); ahead.current.held = false;
   };
   // Choosing another photo finishes a punch that is still running.
   useEffect(() => () => skip(), [id]);
@@ -66,20 +70,21 @@ export function useBench({ photo, on, w, h, lay, scene, stamp, arm, tilt, deps }
   // While a finger is down only the print is drawn again. The document changes once, when it lifts.
   const drag = useDrag((dx, dy, grow) => {
     const l = laid.current;
-    if (!l) return;
+    if (!l || grabbed.current !== id) return;   // a finger still down from the photo before does not move this one
     const v = speed.current, now = performance.now(), dt = Math.max(1, now - v.t);
     const moved = pan(dx, dy);
     if (grow !== 1) { draft.current = zoomCrop(draft.current, photo, b.w, b.h, draft.current.zoom * grow); l.slide(draft.current); v.x = v.y = 0; }
     else { v.x = v.x * 0.6 + (dx / dt) * 0.4; v.y = v.y * 0.6 + (dy / dt) * 0.4; }
     v.t = now;
+    Object.assign(ahead.current, { held: true, id, crop: draft.current });
     // The puncher leans with the hand, and further when the photo can go no further. The stage lets it spring back.
     if (!calm() && dx * dx + dy * dy) { const x = lean(v.x * (moved ? 1 : 1.6)), y = lean(v.y * (moved ? 1 : 1.6)); Object.assign(tilt.current!.style, { transition: 'none', transform: `translate(${x * 0.35}px,${y * 0.35}px) rotate(${x * 0.12}deg)` }); }
   }, () => {
     const v = speed.current;
-    if (draft.current === photo.crop) return;
-    if (!calm() && performance.now() - v.t < 60 && Math.hypot(v.x, v.y) > 0.12) glide(); else save(draft.current);
+    if (!ahead.current.held) return;
+    if (!calm() && performance.now() - v.t < 60 && Math.hypot(v.x, v.y) > 0.12) glide(); else settle();
   });
-  const onPointerDown = (e: PointerEvent) => { settle(); speed.current = { x: 0, y: 0, t: performance.now() }; drag.onPointerDown(e); };
+  const onPointerDown = (e: PointerEvent) => { if (ahead.current.frame) settle(); grabbed.current = id; speed.current = { x: 0, y: 0, t: performance.now() }; drag.onPointerDown(e); };
   // Read from the draft, which is ahead of the document while the photo slides.
   const zoomTo = (zoom: number) => { settle(); save(zoomCrop(draft.current, photo, b.w, b.h, zoom)); };
   const onKeyDown = (e: KeyboardEvent) => {

@@ -205,7 +205,7 @@ Priority: **M** = must have, **S** = should have.
 | CROP-3 | M | Recrop at any time from Stamps, Slambook and Collection, always from the full original | Crop tight, reopen, and the full photo is still there |
 | CROP-4 | M | Cancel restores the previous crop and format; Done applies it | Escape behaves as Cancel |
 | CROP-5 | M | Crop window shows the area outside the frame dimmed, with a thirds grid | Seen in a screenshot |
-| CROP-7 | M | On the punch step the photo can be moved and zoomed in the puncher's window by finger, wheel, keys and buttons | A drag, with the slide after a flick, is one undo step, and the stamp shows what the window showed |
+| CROP-7 | M | On the punch step the photo can be moved and zoomed in the puncher's window by finger, wheel, keys and buttons | A drag, with the slide after a flick, is one undo step, the stamp shows what the window showed, and a redraw or another photo chosen meanwhile never loses the move |
 
 | Format | Ratio (w:h) | HD size, px |
 |---|---|---|

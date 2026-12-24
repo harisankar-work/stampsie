@@ -411,20 +411,58 @@ test('choosing another photo or pressing again during a punch is never blocked',
   await expect(page.locator('.tool', { hasText: 'Punch again' })).toBeVisible({ timeout: 1000 });
 });
 
-test('a flicked photo slides on, and is kept as one step on the right photo (CROP-7)', async ({ page }) => {
+/** What the puncher shows. A short move only shifts the print, so its place counts as well as its pixels. */
+const printed = (page: Page) => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.print')!, k = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let s = 0; for (const v of k) s = (s * 31 + v) | 0; return `${s} at ${c.style.left} ${c.style.top}`; });
+/** A photo with room to move, waiting under the puncher, and the middle of the window. */
+const zoomedIn = async (page: Page) => {
   await open(page, false); await page.waitForTimeout(600);
   const zoomIn = page.getByRole('button', { name: 'Zoom in' }); for (let i = 0; i < 3; i++) await zoomIn.click(); await page.waitForTimeout(900);   // quick edits share one undo step
-  const crop = (n: number) => page.evaluate((n) => new Promise<string>((done) => { const c = document.querySelectorAll<HTMLCanvasElement>('.print')[n]!, k = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let s = 0; for (const v of k) s = (s * 31 + v) | 0; done(String(s)); }), n);
-  const before = await crop(0), b = (await page.locator('.grab').boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
-  const flick = async () => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 14, y); await page.mouse.move(x - 34, y); await page.mouse.up(); };
-  await flick(); const freed = await crop(0); await page.waitForTimeout(1200); const rest = await crop(0);
-  expect(freed).not.toBe(before); expect(rest).not.toBe(freed);
-  await page.getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(500); expect(await crop(0)).toBe(before);
+  const b = (await page.locator('.grab').boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+test('a flicked photo slides on, and is kept as one step on the right photo (CROP-7)', async ({ page }) => {
+  const { x, y } = await zoomedIn(page), before = await printed(page);
+  // The page itself moves and lifts, in one go: a busy computer must not turn the flick into a slow drag. `next` is chosen while the photo slides.
+  const flick = async (next?: number) => {
+    await page.mouse.move(x, y); await page.mouse.down();
+    await page.locator('.grab').evaluate((el, { x, y, next }) => {
+      const send = (type: string, dx: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', pointerId: 1, clientX: x + dx, clientY: y })), wait = () => { const t = performance.now(); while (performance.now() - t < 16); };
+      wait(); send('pointermove', -14); wait(); send('pointermove', -34); send('pointerup', -34);
+      if (next !== undefined) document.querySelectorAll<HTMLElement>('.thumb')[next]!.click();
+      else (window as unknown as { freed: string }).freed = document.querySelector<HTMLElement>('.print')!.style.left;
+    }, { x, y, next });
+    await page.mouse.up();
+  };
+  const left = () => page.locator('.print').evaluate((e) => (e as HTMLElement).style.left);
+  const start = await left();
+  await flick(); await page.waitForTimeout(1200);
+  const freed = await page.evaluate(() => (window as unknown as { freed: string }).freed);
+  expect(freed).not.toBe(start); expect(await left()).not.toBe(freed);
+  await page.getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(500); expect(await printed(page)).toBe(before);
   // Another photo is chosen while this one slides: neither is mixed up with the other.
-  await thumbs(page).nth(1).click(); await page.waitForTimeout(500); const second = await crop(0);
-  await thumbs(page).nth(0).click(); await page.waitForTimeout(500); await flick(); await thumbs(page).nth(1).click(); await page.waitForTimeout(500);
-  expect(await crop(0)).toBe(second);
-  await thumbs(page).nth(0).click(); await page.waitForTimeout(500); expect(await crop(0)).not.toBe(before);
+  await thumbs(page).nth(1).click(); await page.waitForTimeout(500); const second = await printed(page);
+  await thumbs(page).nth(0).click(); await page.waitForTimeout(500); await flick(1); await page.waitForTimeout(500);
+  expect(await printed(page)).toBe(second);
+  await thumbs(page).nth(0).click(); await page.waitForTimeout(500); expect(await printed(page)).not.toBe(before);
+});
+
+test('a move is kept when the stage is drawn again or another photo is chosen before the finger lifts (CROP-7)', async ({ page }) => {
+  const { x, y } = await zoomedIn(page), size = page.viewportSize()!, before = await printed(page);
+  const undo = async () => { await page.waitForTimeout(500); await page.getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(500); expect(await printed(page)).toBe(before); };
+  // Held still before it lifts, so nothing slides.
+  const drag = async (meanwhile: () => Promise<void>) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 14, y); await page.mouse.move(x - 34, y); await page.waitForTimeout(150); await meanwhile(); await page.mouse.up(); await page.waitForTimeout(500); };
+  await drag(async () => {}); const kept = await printed(page); expect(kept).not.toBe(before); await undo();
+  await drag(async () => {
+    const held = await printed(page);
+    for (const height of [size.height - 20, size.height]) { await page.setViewportSize({ ...size, height }); await page.waitForTimeout(200); }
+    expect(await printed(page)).toBe(held);
+  });
+  expect(await printed(page)).toBe(kept); await undo();
+  await thumbs(page).nth(1).click(); await page.waitForTimeout(500); const second = await printed(page); await thumbs(page).nth(0).click(); await page.waitForTimeout(500);
+  await drag(async () => { await thumbs(page).nth(1).evaluate((e: HTMLElement) => e.click()); await page.waitForTimeout(200); await page.mouse.move(x - 60, y); });
+  expect(await printed(page)).toBe(second);
+  await thumbs(page).nth(0).click(); await page.waitForTimeout(500); expect(await printed(page)).toBe(kept);
 });
 
 test('holding Punch brings the lever down, and letting go elsewhere punches nothing', async ({ page }) => {
