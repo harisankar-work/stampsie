@@ -1,4 +1,5 @@
 import { context, free, make } from './canvas';
+import { backOf, edgeColours, paintBack, planBack } from './cardback';
 import { collectionBase, collectionCell, collectionLayout, collectionTop } from './collection';
 import { printed } from './colour';
 import { cropMath } from './crop';
@@ -93,5 +94,11 @@ export async function makeCollection(doc: Doc, width: number, source: Source, no
     x.save(); x.translate(c.x, c.y); collectionCell(x, o, c, stamp, p.look.caption); x.restore(); free(stamp);
   }
   collectionTop(x, o, L);
+  return cv;
+}
+/** The back of the card. `on` is the photo whose stamp goes on it, and `real` its true pixels. */
+export async function makeCardBack(p: Photo, on: Photo, real: Size, drawing: Doodle, size: Size, source: Source): Promise<HTMLCanvasElement> {
+  const plan = planBack(size.width / size.height, aspect(on.look, on.crop, real)), stamp = await makeStamp(on, on.look, Math.max(16, Math.round((plan.stamp.w * size.width) / plan.W)), source, 'transparent'), cv = make(size.width, size.height);
+  paintBack(context(cv), size, plan, backOf(p), edgeColours(drawing), stamp); free(stamp);
   return cv;
 }

@@ -43,3 +43,11 @@
 .deck { position: absolute; inset: calc(var(--out-by) - var(--rim)); }
 /* Its lower edge is where the ink meets the paper */
 .blade { --wet: #e9c33f; position: absolute; inset: auto 0 100%; height: calc(var(--u) * .15); will-change: transform; border-radius: calc(var(--u) * .03) calc(var(--u) * .03) 0 0; background: linear-gradient(var(--wet), var(--wet)) bottom / 100% 9% no-repeat, linear-gradient(#3a4347, #23292c) bottom / 100% 30% no-repeat, linear-gradient(#ef5a4d, var(--enamel) 30%, var(--enamel-deep)); box-shadow: 0 5px 7px color-mix(in srgb, var(--shade) 45%, transparent); }
+
+/* The back of the card, and the wooden stamp that puts the postmark on it */
+.desk { position: relative; }
+.marked { mix-blend-mode: multiply; }
+.handstamp { position: absolute; z-index: 3; width: calc(var(--u) * .27); height: calc(var(--u) * .37); opacity: 0; pointer-events: none; will-change: transform; transform-origin: 50% 100%; filter: drop-shadow(0 calc(var(--u) * .012) calc(var(--u) * .014) color-mix(in srgb, var(--shade) 45%, transparent)); }
+.handstamp::before { content: ""; position: absolute; inset: 0 19% 34%; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #f8e2b8, #d9a865 36%, #a8703a 74%, #7f5127); }
+.handstamp i { position: absolute; inset: 50% 37% 24%; background: linear-gradient(90deg, #7f5127, #d9a865 36%, #b67c42 64%, #6e4a22); }
+.handstamp::after { content: ""; position: absolute; inset: 72% 0 0; border-radius: 10% 10% 8% 8% / 34% 34% 14% 14%; background: linear-gradient(#0000 78%, #23292c 78%), linear-gradient(#ffffff40, #0000 30%), linear-gradient(90deg, #7f5127, #d9a865 26%, #b67c42 62%, #6e4a22); }

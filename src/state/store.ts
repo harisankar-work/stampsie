@@ -18,6 +18,7 @@ interface App {
   mediaTick: number;          // goes up when previews or fonts arrive, so pictures are drawn again
   view: View; step: Step; tab: Tab;
   selected: string | null; item: string | null;
+  side: 'front' | 'back';     // of the postcard
   dialog: 'crop' | 'download' | null;
   importing: { done: number; total: number } | null;
   upscaling: Progress | null;
@@ -25,7 +26,7 @@ interface App {
   message: { text: string; id: number } | null;
 }
 export const useApp = create<App>(() => ({
-  doc: emptyDoc(), ready: false, mediaTick: 0, view: 'stamps', step: 'punch', tab: 'design', selected: null, item: null, dialog: null,
+  doc: emptyDoc(), ready: false, mediaTick: 0, view: 'stamps', step: 'punch', tab: 'design', selected: null, item: null, side: 'front', dialog: null,
   importing: null, upscaling: null, canUndo: false, unsaved: false, message: null,
 }));
 export const app = () => useApp.getState();

@@ -53,6 +53,8 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 **Make a postcard.** Your photo goes onto a small screen-printing press. A squeegee pulls the colours down and the black lines back up, and out comes the same scene as a crooked cartoon. Pick a shape (story, 3:4, square, 4:3 or 3:2), the colours, the detail and how wobbly the lines are, and press **Print again** for another version. A small free model on your own device draws the lines, so nothing is sent anywhere and it costs nothing. Download one postcard, or all of them in one ZIP.
 
+**Write on the back.** Press **Turn over** and the card flips. One of your own stamps drops into the corner and a wooden hand stamp thumps a postmark over it. Write a message and who it is for, choose the stamp, the pen, and the place and date on the postmark, or leave the postmark off. Download the front, the back, or both.
+
 **Save or share.** Download one stamp, all of them in a ZIP, the slambook page, the collection or a postcard.
 
 - Sizes: HD (1080 wide), 2K (1440), 4K (2160), or Max, the largest the device can make

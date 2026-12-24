@@ -85,6 +85,8 @@ export function removePhotos(d: Doc, gone: (p: Photo) => boolean): Doc {
   const ids = new Set(d.photos.filter(gone).map((p) => p.id));
   return relayout({ ...d, photos: d.photos.filter((p) => !ids.has(p.id)), slambook: { ...d.slambook, items: d.slambook.items.filter((i) => i.kind !== 'stamp' || !ids.has(i.photoId)) } });
 }
+/** The stamp on the back of a photo's card. */
+export const stampOn = (photos: Photo[], p: Photo): Photo => photos.find((q) => q.id === p.back?.stamp) ?? p;
 export const patchPhoto = (d: Doc, id: string, change: Partial<Photo>): Doc => relayout({ ...d, photos: d.photos.map((p) => (p.id === id ? { ...p, ...change } : p)) });
 
 /** Fills in what a saved look lacks. Older saves had one switch, `words`, for all three. */

@@ -1,3 +1,4 @@
+import { planBack, wrap } from '../../src/core/cardback';
 import { doodle, rasterFor } from '../../src/core/doodle';
 import { penSize } from '../../src/pen/model';
 import { execFileSync } from 'node:child_process';
@@ -182,4 +183,21 @@ describe('doodle', () => {
     }
   });
   it('manages a plain picture', () => { const d = doodle(new Uint8ClampedArray(600 * 400 * 4).fill(128), size, options); expect(d.fills.length).toBe(1); expect(d.blobs.length).toBe(0); });
+});
+
+describe('back of the postcard', () => {
+  it('keeps every part on the card and apart, in every shape and for every stamp', () => {
+    for (const { sides: [a, b] } of CARDS) for (const ratio of [0.56, 0.75, 1, 1.5, 2.6]) {
+      const p = planBack(a / b, ratio), low = p.to.lines.at(-1)!;
+      expect(p.W / p.H).toBeCloseTo(a / b); expect(p.stamp.w / p.stamp.h).toBeCloseTo(ratio);
+      for (const r of [p.stamp, p.note]) { expect(Math.min(r.x, r.y)).toBeGreaterThan(40); expect(r.x + r.w).toBeLessThan(p.W - 40); expect(r.y + r.h).toBeLessThan(p.H - 40); }
+      expect(low).toBeLessThan(p.H - 40); expect(p.to.x + p.to.w).toBeLessThan(p.W - 40);
+      if (a < b) { expect(low).toBeLessThan(p.note.y); expect(p.stamp.y + p.stamp.h).toBeLessThan(p.note.y); expect(p.to.x + p.to.w).toBeLessThan(p.mark.x - p.mark.r); }
+      else { expect(p.note.x + p.note.w).toBeLessThan(p.to.x); expect(p.stamp.y + p.stamp.h).toBeLessThan(p.to.lines[0]!); }
+    }
+  });
+  it('breaks writing into lines that fit, and loses nothing', () => {
+    const lines = wrap((s) => s.length, 'one two three\n\nabcdefghijklmnop end', 8);
+    expect(lines).toEqual(['one two', 'three', '', 'abcdefgh', 'ijklmnop', 'end']);
+  });
 });

@@ -252,7 +252,7 @@ test('prints a postcard that shows only the drawing, in every shape (CARD-1, CAR
   for (const c of ['.under', '.colours']) await expect(bed.locator(c)).toBeHidden();
   const look = () => bed.locator('.final').evaluate((c) => (c as HTMLCanvasElement).toDataURL()), first = await look();
   await page.getByRole('button', { name: 'Zoom in' }).click(); await expect(card).toHaveAttribute('aria-busy', 'true'); await ready(); const near = await look(); expect(near).not.toBe(first);
-  await page.locator('.mailcard .grab').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await expect.poll(look).not.toBe(near); await ready(); const moved = await look();
+  await page.locator('.mailcard .grab').first().focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await expect.poll(look).not.toBe(near); await ready(); const moved = await look();
   await pick(page, 'Two inks'); await expect.poll(look).not.toBe(moved); await ready(); const inks = await look();
   // A press during the print starts the next one at once.
   const again = button(page, 'Print again'); await again.click(); await page.waitForTimeout(400); await again.click(); await expect.poll(look).not.toBe(inks); await ready();
@@ -275,6 +275,24 @@ test('saves every postcard in one ZIP (CARD-6)', async ({ page, browser }) => {
   await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
   await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, 'All 2 postcards (ZIP)'); const f = await download(page); expect(f.name).toBe('postcards.zip');
   expect(execFileSync('python3', ['-I', '-c', "import sys,io,zipfile;from PIL import Image;z=zipfile.ZipFile(sys.argv[1]);print([(n,Image.open(io.BytesIO(z.read(n))).size) for n in z.namelist()])", f.path]).toString().trim()).toBe("[('1 a.png', (1080, 1440)), ('2 b.png', (1080, 1440))]");
+});
+
+test('turns a postcard over, stamps it and saves both sides (CARD-8, CARD-9, CARD-10)', async ({ page, browser }) => {
+  await open(page, false); await add(page, [await photo(browser, 'a.jpg', 900, 600), await photo(browser, 'b.jpg', 600, 900)]); await expect(thumbs(page)).toHaveCount(2);
+  await button(page, 'Postcard').click(); const front = page.locator('.bed'), desk = page.locator('.desk'), look = (part: string) => desk.locator(part).evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  await expect(front).toHaveAttribute('data-phase', 'done', { timeout: 15_000 }); await expect(desk).toBeHidden();
+  await button(page, 'Turn over').click(); await expect(desk).toHaveAttribute('data-phase', 'post'); await expect(front).toBeHidden(); await expect(desk).toHaveAttribute('data-phase', 'done'); await expect(page.locator('.handstamp')).toHaveCSS('opacity', '0');
+  const blank = await look('.written'), stamp = await look('.stuck'), mark = await look('.marked');
+  // Writing starts from the card, and typing never waits for the stamp.
+  await button(page, 'Stamp again').click(); await expect.poll(() => look('.marked')).not.toBe(mark); await page.getByRole('button', { name: 'Write on the card' }).click(); await expect(page.locator('#card-note')).toBeFocused(); await page.keyboard.type('Hello from the hills'); await page.locator('#card-to').fill('Asha\n12 Hill Road'); await expect.poll(() => look('.written')).not.toBe(blank);
+  await page.getByLabel('Place').fill('Munnar'); const other = page.getByRole('radiogroup', { name: 'Stamp on the card' }).getByRole('radio'); await other.nth(await other.nth(0).isChecked() ? 1 : 0).check({ force: true }); await expect.poll(() => look('.stuck')).not.toBe(stamp);
+  await expect(desk).toHaveAttribute('data-phase', 'done'); await page.waitForTimeout(700); const [written, stuck, marked] = [await look('.written'), await look('.stuck'), await look('.marked')];
+  // Another photo has its own back.
+  const at = page.locator('.thumb[aria-current=true]'), name = (await at.getAttribute('aria-label'))!; await page.locator('.thumb[aria-current=false]').click(); await expect(page.locator('#card-note')).toHaveValue(''); await page.getByRole('button', { name, exact: true }).click(); await expect(page.locator('#card-note')).toHaveValue('Hello from the hills');
+  await button(page, 'Download').click(); await pick(page, 'HD'); await expect(page.getByRole('radio', { name: 'Back', exact: true })).toBeChecked(); await pick(page, 'Both sides (ZIP)'); const f = await download(page); expect(f.name).toMatch(/^[ab] postcard\.zip$/);
+  expect(execFileSync('python3', ['-I', '-c', "import sys,io,zipfile;from PIL import Image;z=zipfile.ZipFile(sys.argv[1]);print([(n[1:],Image.open(io.BytesIO(z.read(n))).size) for n in z.namelist()])", f.path]).toString().trim()).toBe("[(' postcard front.png', (1080, 1440)), (' postcard back.png', (1080, 1440))]");
+  await page.keyboard.press('Escape'); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload(); await button(page, 'Postcard').click(); await expect(front).toHaveAttribute('data-phase', 'done', { timeout: 15_000 }); await page.getByRole('button', { name, exact: true }).click(); await expect(front).toHaveAttribute('data-phase', 'done', { timeout: 15_000 }); await button(page, 'Turn over').click(); await expect(desk).toHaveAttribute('data-phase', 'done');
+  await expect(page.locator('#card-to')).toHaveValue('Asha\n12 Hill Road'); await expect.poll(async () => [await look('.written'), await look('.stuck'), await look('.marked')]).toEqual([written, stuck, marked]);
 });
 
 test('traces the postcard when the pen network cannot be loaded (CARD-2)', async ({ page }) => {

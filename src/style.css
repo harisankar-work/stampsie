@@ -131,6 +131,13 @@ nav button:not([aria-current]) { font-weight: 500; }
 
 /* The postcard on its press */
 .mailcard { display: grid; place-items: center; position: relative; }
+.face { display: grid; place-items: center; position: relative; grid-area: 1 / 1; }
+.face[inert] { visibility: hidden; }
+.stage:has(.desk[data-phase=post]) { overflow: visible; z-index: 2; }
+.write { width: 100%; cursor: text; }
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; max-width: 560px; justify-self: center; }
+.sides .press { max-width: none; font-size: clamp(1.375rem, 6.4vw, 1.875rem); }
+.sides .quiet { background: var(--bg); }
 .mailcard .grab:focus-visible { outline: 3px solid #fff; outline-offset: -6px; box-shadow: inset 0 0 0 3px #1d2b28; }
 .about { font-size: .875rem; }
 

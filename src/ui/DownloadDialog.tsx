@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { free, toBlob } from '../core/canvas';
-import { areaLimit, collectionLook, layoutCollection, lookFor, makeCollection, makePostcard, makeSlambook, makeStamp, pageSize, postcardSize, stampSize } from '../core/export';
+import { areaLimit, collectionLook, layoutCollection, lookFor, makeCollection, makeCardBack, makePostcard, makeSlambook, makeStamp, pageSize, postcardSize, stampSize } from '../core/export';
 import { pageRatio, PAPERS } from '../core/formats';
 import type { Doc, FileType, Photo, SizeId } from '../core/types';
 import { zip } from '../core/zip';
 import { fontsFor } from '../state/actions';
+import { stampOn } from '../state/doc';
 import { doodleFor } from '../state/doodles';
 import { detailWidth, sourceFor, trueSize } from '../state/media';
 import { app, current, edit, set, useApp } from '../state/store';
@@ -12,6 +13,8 @@ import { Choices, Group, Icon, Modal, Swatches, Toggle } from './kit';
 
 type What = 'stamp' | 'all' | 'slambook' | 'collection' | 'postcard' | 'postcards';
 const SIZES: [SizeId, string][] = [['1080', 'HD'], ['1440', '2K'], ['2160', '4K'], ['max', 'Max']];
+type Side = 'front' | 'back' | 'both';
+const SIDES: { id: Side; name: string }[] = [{ id: 'front', name: 'Front' }, { id: 'back', name: 'Back' }, { id: 'both', name: 'Both sides (ZIP)' }];
 const TYPES: [FileType, string][] = [['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP']];
 const clean = (s: string) => s.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'stamp';
 
@@ -31,8 +34,8 @@ function short(doc: Doc, what: What, photo: Photo | undefined, width: number, wo
 
 export function DownloadDialog() {
   const doc = useApp((s) => s.doc), photo = useApp(current), view = useApp((s) => s.view), { width, type, background } = doc.export;
-  const [what, setWhat] = useState<What>(view === 'stamps' ? 'stamp' : view), [noWords, setNoWords] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState(''), [file, setFile] = useState<{ url: string; file: File; picture: boolean } | null>(null);
+  const [what, setWhat] = useState<What>(view === 'stamps' ? 'stamp' : view), [noWords, setNoWords] = useState(false), [side, setSide] = useState<Side>(useApp((s) => s.side));
+  const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState(''), [file, setFile] = useState<{ url: string; file: File; picture: boolean; note?: string } | null>(null);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const option = (c: Partial<Doc['export']>) => edit((d) => ({ ...d, export: { ...d.export, ...c } }));
   const area = areaLimit(), sizeFor = (size: SizeId) => {
@@ -58,7 +61,7 @@ export function DownloadDialog() {
     try {
       await fontsFor();
       const d = app().doc, bg = type === 'jpg' && background === 'transparent' ? '#ffffff' : background;
-      let blob: Blob, name: string;
+      let blob: Blob, name: string, zipped = what === 'all' ? `${d.photos.length} stamps` : '';
       const finish = async (c: HTMLCanvasElement) => { try { return await toBlob(c, type); } finally { free(c); } };
       if (what === 'all') {
         const names = fileNames(d.photos, type), files = [];
@@ -68,16 +71,21 @@ export function DownloadDialog() {
           files.push({ name: names[i]!, blob: await finish(await makeStamp(p, look, wide, sourceFor, bg)) });
         }
         blob = await zip(files); name = 'stamps.zip';
-      } else if (what === 'postcards') {
-        const names = fileNames(d.photos, type), files = [];
-        for (const [i, p] of d.photos.entries()) { setBusy(`Printing postcard ${i + 1} of ${d.photos.length}`); files.push({ name: names[i]!, blob: await finish(makePostcard(await doodleFor(p, d.postcard), real)) }); }
-        blob = await zip(files); name = 'postcards.zip';
-      } else if (what === 'postcard') { blob = await finish(makePostcard(await doodleFor(photo!, d.postcard), real)); name = `${clean(photo!.look.caption || photo!.name)} postcard.${type}`; }
+      } else if (what === 'postcards' || what === 'postcard') {
+        const every = what === 'postcards', cards = every ? d.photos : [photo!], names = every ? fileNames(cards, type).map((n) => n.slice(0, -type.length - 1)) : [`${clean(photo!.look.caption || photo!.name)} postcard`], files: { name: string; blob: Blob }[] = [];
+        for (const [i, p] of cards.entries()) {
+          if (every) setBusy(`Printing postcard ${i + 1} of ${cards.length}`);
+          const drawing = await doodleFor(p, d.postcard), on = stampOn(d.photos, p);
+          if (side !== 'back') files.push({ name: `${names[i]}${side === 'both' ? ' front' : ''}.${type}`, blob: await finish(makePostcard(drawing, real)) });
+          if (side !== 'front') files.push({ name: `${names[i]} back.${type}`, blob: await finish(await makeCardBack(p, on, trueSize(on), drawing, real, sourceFor)) });
+        }
+        if (files.length === 1 && !every) { blob = files[0]!.blob; name = files[0]!.name; } else { blob = await zip(files); name = every ? 'postcards.zip' : `${names[0]}.zip`; zipped = `${files.length} pictures`; }
+      }
       else if (what === 'stamp') { blob = await finish(await makeStamp(photo!, lookFor(photo!.look, noWords), real.width, sourceFor, bg)); name = `${clean(photo!.look.caption || photo!.name)} stamp.${type}`; }
       else if (what === 'slambook') { blob = await finish(await makeSlambook(d, real.width, sourceFor, noWords)); name = `slambook.${type}`; }
       else { blob = await finish(await makeCollection(d, real.width, sourceFor, noWords)); name = `${clean(d.collection.title || 'collection')}.${type}`; }
       const f = new File([blob], name, { type: blob.type }), url = URL.createObjectURL(f);
-      setFile({ url, file: f, picture: what !== 'all' && what !== 'postcards' });
+      setFile({ url, file: f, picture: !zipped, note: zipped });
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
     } catch (e) { setError(e instanceof Error && e.message ? e.message : 'The picture could not be made. Choose a smaller size.'); }
     setBusy(null);
@@ -90,7 +98,7 @@ export function DownloadDialog() {
     <Modal title="Download" onClose={() => set({ dialog: null })}>
       {file && !busy ? (
         <div className="made">
-          {file.picture ? <><img src={file.url} alt="Your finished picture" /><p>Saved as {file.file.name}. If it did not save, press and hold the picture.</p></> : <p>Saved as {file.file.name}, with {doc.photos.length} {what === 'postcards' ? 'postcards' : 'stamps'} inside.</p>}
+          {file.picture ? <><img src={file.url} alt="Your finished picture" /><p>Saved as {file.file.name}. If it did not save, press and hold the picture.</p></> : <p>Saved as {file.file.name}, with {file.note} inside.</p>}
           <div className="actions">
             <button type="button" className="quiet" onClick={() => setFile(null)}>Change settings</button>
             {canShare ? <button type="button" className="main" onClick={() => void navigator.share({ files: [file.file] }).catch(() => {})}><Icon name="share" />Share</button>
@@ -100,6 +108,7 @@ export function DownloadDialog() {
       ) : (
         <fieldset className="sheet" disabled={!!busy}>
           <Group title="What to save"><Choices label="What to save" options={options} value={what} onChange={setWhat} /></Group>
+          {(what === 'postcard' || what === 'postcards') && <Group title="Side"><Choices label="Side" options={SIDES} value={side} onChange={setSide} /></Group>}
           <Group title="Size"><Choices label="Size" options={SIZES.map(([id, name]) => ({ id, name }))} value={size} onChange={(s) => option({ width: s })} /></Group>
           <Group title="File type"><Choices label="File type" options={TYPES.map(([id, name]) => ({ id, name }))} value={type} onChange={(t) => option({ type: t })} /></Group>
           {(what === 'stamp' || what === 'all') && <Group title="Behind the stamp"><Swatches label="Background" options={[['transparent', type === 'jpg' ? 'White, because JPG cannot be transparent' : 'Transparent'], ...PAPERS]} value={background} onChange={(b) => option({ background: b })} /></Group>}
