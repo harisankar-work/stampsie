@@ -2,7 +2,7 @@ import { context, free, make } from './canvas';
 import { collectionBase, collectionCell, collectionLayout, collectionTop } from './collection';
 import { printed } from './colour';
 import { cropMath } from './crop';
-import type { Doodle } from './doodle';
+import { drawDoodle, type Doodle } from './doodle';
 import { CARD, drawPostcard } from './postcard';
 import { aspect, cardCrop, font, FONTS, pageRatio, sizeAt } from './formats';
 import { drawStampItem, drawSticker, drawTextItem, pageBase, schemeOf } from './slambook';
@@ -73,6 +73,16 @@ export async function makeSlambook(doc: Doc, width: number, source: Source, noWo
 export function postcardSize(p: Photo, photo: Size, size: SizeId, area: number): Size {
   const wanted = size === 'max' ? Math.max(1080, CARD.width / cropMath(cardCrop(p), photo, CARD.width, CARD.half).scale) : Number(size), w = Math.floor(Math.min(wanted, largest(3 / 4, area)) / 3) * 3;
   return { width: w, height: (w / 3) * 4 };
+}
+/** The drawing alone is 3:2. It is made of shapes, so every size is equally sharp. */
+export function drawingSize(size: SizeId, area: number): Size {
+  const h = Math.floor(Math.min(size === 'max' ? 4000 : Number(size), largest(1.5, area) / 1.5) / 2) * 2;
+  return { width: h * 1.5, height: h };
+}
+export function makeDrawing(drawing: Doodle, size: Size): HTMLCanvasElement {
+  const cv = make(size.width, size.height), x = context(cv);
+  x.scale(size.width / CARD.width, size.width / CARD.width); drawDoodle(x, drawing);
+  return cv;
 }
 export function makePostcard(p: Photo, image: Drawable, drawing: Doodle, size: Size): HTMLCanvasElement {
   const cv = make(size.width, size.height), x = context(cv), k = size.width / CARD.width;

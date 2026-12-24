@@ -51,7 +51,7 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 **Build a collection.** Show the stamps as a stock book, an album page, a mint sheet or a plain wall.
 
-**Make a postcard.** The top half is your photo and the bottom half is the same scene as a crooked cartoon, with brushy black lines and flat colours. A small free model on your own device draws the lines, so nothing is sent anywhere and it costs nothing. Choose the colours, the detail and how wobbly the lines are.
+**Make a postcard.** The top half is your photo and the bottom half is the same scene as a crooked cartoon, with brushy black lines and flat colours. A small free model on your own device draws the lines, so nothing is sent anywhere and it costs nothing. Choose the colours, the detail and how wobbly the lines are. Download the drawing alone, the photo and drawing together, or all your drawings in one ZIP.
 
 **Save or share.** Download one stamp, all of them in a ZIP, the slambook page, the collection or a postcard.
 

@@ -29,7 +29,7 @@ export function Postcard() {
       if (!on) return;
       setShown({ key, photo: photo.id, crop: cardCrop(photo), drawing });
       if (had || calm()) return setShare(1);
-      const from = performance.now(), step = (t: number) => { const s = Math.min(1, Math.max(0.02, (t - from) / 1100)); setShare(s); if (s < 1) frame = requestAnimationFrame(step); };
+      const from = performance.now(), step = (t: number) => { const s = Math.min(1, Math.max(0.02, (t - from) / 600)); setShare(s); if (s < 1) frame = requestAnimationFrame(step); };
       setShare(0.02); frame = requestAnimationFrame(step);
     }).catch((e) => { if (on) { console.warn(e); say('This drawing could not be made. Try another photo.'); } });
     return () => { on = false; cancelAnimationFrame(frame); setShare(1); };

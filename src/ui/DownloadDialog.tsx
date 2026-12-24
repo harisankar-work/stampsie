@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { free, toBlob } from '../core/canvas';
-import { areaLimit, collectionLook, layoutCollection, lookFor, makeCollection, makePostcard, makeSlambook, makeStamp, pageSize, postcardSize, stampSize } from '../core/export';
+import { areaLimit, collectionLook, drawingSize, layoutCollection, lookFor, makeCollection, makeDrawing, makePostcard, makeSlambook, makeStamp, pageSize, postcardSize, stampSize } from '../core/export';
 import { cropMath } from '../core/crop';
 import { cardCrop, pageRatio, PAPERS } from '../core/formats';
 import type { Doc, FileType, Photo, SizeId } from '../core/types';
@@ -11,7 +11,7 @@ import { cardSource, detailWidth, sourceFor, trueSize } from '../state/media';
 import { app, current, edit, set, useApp } from '../state/store';
 import { Choices, Group, Icon, Modal, Swatches, Toggle } from './kit';
 
-type What = 'stamp' | 'all' | 'slambook' | 'collection' | 'postcard';
+type What = 'stamp' | 'all' | 'slambook' | 'collection' | 'postcard' | 'drawing' | 'drawings';
 const SIZES: [SizeId, string][] = [['1080', 'HD'], ['1440', '2K'], ['2160', '4K'], ['max', 'Max']];
 const TYPES: [FileType, string][] = [['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP']];
 const clean = (s: string) => s.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'stamp';
@@ -26,18 +26,20 @@ function short(doc: Doc, what: What, photo: Photo | undefined, width: number, wo
   if (what === 'all') return doc.photos.filter((p) => lacks(p, width)).length;
   if (what === 'slambook') return doc.slambook.items.filter((i) => i.kind === 'stamp' && lacks(doc.photos.find((p) => p.id === i.photoId)!, i.size * k)).length;
   if (what === 'postcard') return photo && cropMath(cardCrop(photo), trueSize(photo), width, (width * 2) / 3).scale > 1.12 ? 1 : 0;
+  if (what === 'drawing' || what === 'drawings') return 0;
   const { L } = layoutCollection(doc, words);
   return doc.photos.filter((p, i) => detailWidth(p, collectionLook(doc, p)) < L.cells[i]!.w * k * 0.9).length;
 }
 
 export function DownloadDialog() {
   const doc = useApp((s) => s.doc), photo = useApp(current), view = useApp((s) => s.view), { width, type, background } = doc.export;
-  const [what, setWhat] = useState<What>(view === 'stamps' ? 'stamp' : view), [noWords, setNoWords] = useState(false);
+  const [what, setWhat] = useState<What>(view === 'stamps' ? 'stamp' : view === 'postcard' ? 'drawing' : view), [noWords, setNoWords] = useState(false);
   const [busy, setBusy] = useState<string | null>(null), [error, setError] = useState(''), [file, setFile] = useState<{ url: string; file: File; picture: boolean } | null>(null);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const option = (c: Partial<Doc['export']>) => edit((d) => ({ ...d, export: { ...d.export, ...c } }));
   const area = areaLimit(), sizeFor = (size: SizeId) => {
     if (what === 'stamp' || what === 'all') { const p = what === 'stamp' ? photo : doc.photos[0]; return p ? stampSize(lookFor(p.look, noWords), p.crop, trueSize(p), size, area) : null; }
+    if (what === 'drawing' || what === 'drawings') return photo ? drawingSize(size, area) : null;
     if (what === 'postcard') return photo ? postcardSize(photo, trueSize(photo), size, area) : null;
     return pageSize(what === 'slambook' ? pageRatio(doc.slambook.format) : 1000 / layoutCollection(doc, noWords).L.H, size, area);
   };
@@ -69,7 +71,12 @@ export function DownloadDialog() {
           files.push({ name: names[i]!, blob: await finish(await makeStamp(p, look, wide, sourceFor, bg)) });
         }
         blob = await zip(files); name = 'stamps.zip';
-      } else if (what === 'stamp') { blob = await finish(await makeStamp(photo!, lookFor(photo!.look, noWords), real.width, sourceFor, bg)); name = `${clean(photo!.look.caption || photo!.name)} stamp.${type}`; }
+      } else if (what === 'drawings') {
+        const names = fileNames(d.photos, type), files = [];
+        for (const [i, p] of d.photos.entries()) { setBusy(`Drawing photo ${i + 1} of ${d.photos.length}`); files.push({ name: names[i]!, blob: await finish(makeDrawing(await doodleFor(p, d.postcard), real)) }); }
+        blob = await zip(files); name = 'drawings.zip';
+      } else if (what === 'drawing') { blob = await finish(makeDrawing(await doodleFor(photo!, d.postcard), real)); name = `${clean(photo!.look.caption || photo!.name)} drawing.${type}`; }
+      else if (what === 'stamp') { blob = await finish(await makeStamp(photo!, lookFor(photo!.look, noWords), real.width, sourceFor, bg)); name = `${clean(photo!.look.caption || photo!.name)} stamp.${type}`; }
       else if (what === 'postcard') {
         const drawing = await doodleFor(photo!, d.postcard), { image, close } = await cardSource(photo!, real.width);
         try { blob = await finish(makePostcard(photo!, image, drawing, real)); } finally { close(); }
@@ -77,18 +84,20 @@ export function DownloadDialog() {
       } else if (what === 'slambook') { blob = await finish(await makeSlambook(d, real.width, sourceFor, noWords)); name = `slambook.${type}`; }
       else { blob = await finish(await makeCollection(d, real.width, sourceFor, noWords)); name = `${clean(d.collection.title || 'collection')}.${type}`; }
       const f = new File([blob], name, { type: blob.type }), url = URL.createObjectURL(f);
-      setFile({ url, file: f, picture: what !== 'all' });
+      setFile({ url, file: f, picture: what !== 'all' && what !== 'drawings' });
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
     } catch (e) { setError(e instanceof Error && e.message ? e.message : 'The picture could not be made. Choose a smaller size.'); }
     setBusy(null);
   }
   const canShare = !!file && !!navigator.canShare?.({ files: [file.file] }) && matchMedia('(pointer: coarse)').matches;
-  const options: { id: What; name: string }[] = [{ id: 'stamp', name: 'This stamp' }, ...(doc.photos.length > 1 ? [{ id: 'all' as const, name: `All ${doc.photos.length} stamps (ZIP)` }] : []), { id: 'slambook', name: 'Slambook page' }, { id: 'collection', name: 'Collection' }, { id: 'postcard', name: 'Postcard' }];
+  const options: { id: What; name: string }[] = [{ id: 'stamp', name: 'This stamp' }, ...(doc.photos.length > 1 ? [{ id: 'all' as const, name: `All ${doc.photos.length} stamps (ZIP)` }] : []), { id: 'slambook', name: 'Slambook page' }, { id: 'collection', name: 'Collection' }, { id: 'drawing', name: 'Drawing only' }, { id: 'postcard', name: 'Photo and drawing' }, ...(doc.photos.length > 1 ? [{ id: 'drawings' as const, name: `All ${doc.photos.length} drawings (ZIP)` }] : [])];
+  // The choices for the page you are on come first.
+  if (view === 'postcard') options.sort((a, b) => Number(/draw|postcard/.test(b.id)) - Number(/draw|postcard/.test(a.id)));
   return (
     <Modal title="Download" onClose={() => set({ dialog: null })}>
       {file && !busy ? (
         <div className="made">
-          {file.picture ? <><img src={file.url} alt="Your finished picture" /><p>Saved as {file.file.name}. If it did not save, press and hold the picture.</p></> : <p>Saved as {file.file.name}, with {doc.photos.length} stamps inside.</p>}
+          {file.picture ? <><img src={file.url} alt="Your finished picture" /><p>Saved as {file.file.name}. If it did not save, press and hold the picture.</p></> : <p>Saved as {file.file.name}, with {doc.photos.length} {what === 'drawings' ? 'drawings' : 'stamps'} inside.</p>}
           <div className="actions">
             <button type="button" className="quiet" onClick={() => setFile(null)}>Change settings</button>
             {canShare ? <button type="button" className="main" onClick={() => void navigator.share({ files: [file.file] }).catch(() => {})}><Icon name="share" />Share</button>
@@ -101,7 +110,7 @@ export function DownloadDialog() {
           <Group title="Size"><Choices label="Size" options={SIZES.map(([id, name]) => ({ id, name }))} value={size} onChange={(s) => option({ width: s })} /></Group>
           <Group title="File type"><Choices label="File type" options={TYPES.map(([id, name]) => ({ id, name }))} value={type} onChange={(t) => option({ type: t })} /></Group>
           {(what === 'stamp' || what === 'all') && <Group title="Behind the stamp"><Swatches label="Background" options={[['transparent', type === 'jpg' ? 'White, because JPG cannot be transparent' : 'Transparent'], ...PAPERS]} value={background} onChange={(b) => option({ background: b })} /></Group>}
-          {what !== 'postcard' && <Toggle label="Just the stamps, no words anywhere" note="For this download only" on={noWords} onChange={setNoWords} />}
+          {what !== 'postcard' && what !== 'drawing' && what !== 'drawings' && <Toggle label="Just the stamps, no words anywhere" note="For this download only" on={noWords} onChange={setNoWords} />}
           {real && <p className="size" data-testid="size"><strong>{real.width} x {real.height}</strong> pixels{what === 'all' ? ' for the first stamp' : ''}</p>}
           {weak > 0 && <p className="warn">{what === 'stamp' || what === 'postcard' ? 'This photo has' : weak === 1 ? '1 photo has' : `${weak} photos have`} less detail than this size, so {what === 'stamp' || weak === 1 ? 'it' : 'they'} may look soft. Try a smaller size or Upscale.</p>}
           {error && <p className="warn" role="alert">{error}</p>}

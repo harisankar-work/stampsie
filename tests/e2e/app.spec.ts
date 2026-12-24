@@ -114,7 +114,7 @@ test('downloads every type at the size shown (DL-2, DL-4)', async ({ page, brows
 test('all stamps as a ZIP, the slambook page and the collection (DL-1)', async ({ page, browser }, info) => {
   const a = await photo(browser, 'x.jpg', 900, 1200);
   await open(page); await add(page, [a, { ...a, name: 'x.jpg' }, { ...a, name: 'डाक.jpg' }]); await settled(page, 3);
-  await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, /ZIP/);
+  await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, /stamps \(ZIP\)/);
   const z = await download(page), copy = info.outputPath('a.zip');
   execFileSync('cp', [z.path, copy]);
   const names = JSON.parse(execFileSync('python3', ['-I', '-c', 'import zipfile,sys,json;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print(json.dumps(z.namelist()))', copy]).toString());
@@ -254,10 +254,19 @@ test('makes a postcard: the photo above, its drawing below, on the device (CARD-
   await pick(page, 'Two inks'); await ready(); await expect.poll(look).not.toBe(moved); const inks = await look();
   await button(page, 'Draw it again').click(); await ready(); await expect.poll(look).not.toBe(inks); const last = await look();
   await page.waitForTimeout(700); await page.reload(); await ready(); await expect(page.getByRole('radio', { name: 'Two inks' })).toBeChecked(); await expect.poll(look).toBe(last);
-  await button(page, 'Download').click(); await pick(page, 'HD'); await expect(page.getByTestId('size')).toHaveText('1080 x 1440 pixels');
+  await button(page, 'Download').click(); await pick(page, 'HD'); await expect(page.getByTestId('size')).toHaveText('1620 x 1080 pixels');
+  const only = await download(page), o = inspect(only.path); expect([only.name, o.w, o.h, o.exif]).toEqual(['me drawing.png', 1620, 1080, 0]);
+  await page.getByRole('button', { name: 'Change settings' }).click(); await pick(page, 'Photo and drawing'); await expect(page.getByTestId('size')).toHaveText('1080 x 1440 pixels');
   const f = await download(page), i = inspect(f.path); expect([f.name, i.w, i.h, i.exif]).toEqual(['me postcard.png', 1080, 1440, 0]);
   // The photo runs smoothly down to the join and to the edges; the drawing is flat colour and fills its half.
   expect(execFileSync('python3', ['-I', '-c', "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');n=lambda y:len({i.getpixel((x,y)) for x in range(1080)});print(n(719)>60, n(1300)<n(300), min(i.convert('RGBA').getchannel('A').getextrema())==255)", f.path]).toString().trim()).toBe('True True True');
+});
+
+test('saves every drawing in one ZIP (CARD-6)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'a.jpg', 900, 600), await photo(browser, 'b.jpg', 600, 900)]); await expect(thumbs(page)).toHaveCount(2);
+  await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
+  await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, 'All 2 drawings (ZIP)'); const f = await download(page); expect(f.name).toBe('drawings.zip');
+  expect(execFileSync('python3', ['-I', '-c', "import sys,io,zipfile;from PIL import Image;z=zipfile.ZipFile(sys.argv[1]);print([(n,Image.open(io.BytesIO(z.read(n))).size) for n in z.namelist()])", f.path]).toString().trim()).toBe("[('1 a.png', (1620, 1080)), ('2 b.png', (1620, 1080))]");
 });
 
 test('traces the postcard when the pen network cannot be loaded (CARD-2)', async ({ page }) => {
@@ -478,7 +487,7 @@ test('the Download button in the sheet is always on the screen, and starts on a 
   for (const [width, height] of [[360, 600], [390, 664], [1280, 720]] as const) {
     await page.setViewportSize({ width, height }); await button(page, 'Download').click();
     await expect(page.locator('dialog .main')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('radio', { name: 'HD' })).toBeChecked(); await expect(page.locator('dialog .warn')).toHaveCount(0); await expect(page.getByRole('radio', { name: /ZIP/ })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'HD' })).toBeChecked(); await expect(page.locator('dialog .warn')).toHaveCount(0); await expect(page.getByRole('radio', { name: /stamps \(ZIP\)/ })).toHaveCount(0);
     await page.keyboard.press('Escape'); await expect(page.locator('dialog')).toHaveCount(0);
   }
   await page.locator('.tool', { hasText: 'Remove' }).click(); await expect(button(page, 'Download')).toBeDisabled();
