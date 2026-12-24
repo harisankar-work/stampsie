@@ -29,6 +29,12 @@ function pixels(p: Photo, image: Drawable, width: number, height: number) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, width, height); drawCrop(x, cardCrop(p), image, width, height);
   const px = x.getImageData(0, 0, width, height).data; free(c); return px;
 }
+const optionsFor = (p: Photo, o: Doc['postcard']): DoodleOptions => ({ colours: o.colours, detail: o.detail, wobble: o.wobble, marks: o.marks, seed: (hash(p.blob) % 9973) + o.seed });
+/** The plainer drawing, without the pen network. The landing page uses it, so that visitors do not download the network. */
+export async function traceFor(p: Photo, image: Drawable, o: Doc['postcard']): Promise<Doodle> {
+  const px = pixels(p, image, RASTER.width, RASTER.height), options = optionsFor(p, o);
+  return (await away(px, options)) ?? doodle(px, options);
+}
 /** The pen network needs a real graphics chip. Without one, or if it fails or takes too long once, the lines are traced for the rest of the visit. */
 let pen: boolean | undefined;
 const drawnBefore = new Map<string, Drawn>();
@@ -55,7 +61,7 @@ export function doodleFor(p: Photo, o: Doc['postcard']): Promise<Doodle> {
   if (!m) return Promise.reject(new Error(`The photo for ${p.name} is still loading. Try again in a moment.`));
   let job = going.get(key);
   if (!job) {
-    const px = pixels(p, m.preview, RASTER.width, RASTER.height), options = { colours: o.colours, detail: o.detail, wobble: o.wobble, marks: o.marks, seed: (hash(p.blob) % 9973) + o.seed };
+    const px = pixels(p, m.preview, RASTER.width, RASTER.height), options = optionsFor(p, o);
     // Without a worker the page draws it itself, which takes about half a second.
     job = penFor(p, m.preview).then(async (drawn) => (await away(px, options, drawn)) ?? doodle(px, options, drawn)).then((d) => { done.set(key, d); if (done.size > 16) done.delete(done.keys().next().value!); return d; }).finally(() => going.delete(key));
     going.set(key, job);

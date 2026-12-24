@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Stampsie: turn your photos into stamps to keep</title>
-    <meta name="description" content="Punch a stamp out of any photo, stick it in a slambook or build a collection, and save it in up to 4K. No sign up. Your photos stay on your device." />
+    <meta name="description" content="Punch a stamp out of any photo, draw it as a postcard, stick it in a slambook or build a collection, and save it in up to 4K. No sign up. Your photos stay on your device." />
     <link rel="canonical" href="https://stampsie.vercel.app/" />
     <meta name="google-site-verification" content="THfISJN4N7_1cFY_gw-50HuptZvahxDatdSprBWqoSI" />
     <meta property="og:type" content="website" />
@@ -79,6 +79,20 @@
         <ul id="looks"></ul>
       </section>
 
+      <section class="mail">
+        <div>
+          <h2>Draw it as a postcard</h2>
+          <p>Your photo sits on top. Below it, Stampsie draws the same scene in wobbly ink and flat, loud colours.</p>
+          <p>Keep the pair, or save the drawing alone. It is drawn on your device, so your photo is not sent anywhere.</p>
+          <div class="tints" id="tints" role="group" aria-label="Colours of the drawing">
+            <button type="button" data-tint="pop" aria-pressed="true">Pop</button>
+            <button type="button" data-tint="true" aria-pressed="false">Like the photo</button>
+            <button type="button" data-tint="ink" aria-pressed="false">Two inks</button>
+          </div>
+        </div>
+        <canvas id="mail" width="900" height="1200" role="img" aria-label="A postcard. The top half is a picture of a fishing boat, and the bottom half is a wobbly ink drawing of it"></canvas>
+      </section>
+
       <section class="set">
         <h2>Build a collection</h2>
         <p>A trip, a birthday or a whole year fits on one page. Choose how it is kept.</p>
@@ -115,6 +129,6 @@
     </main>
     <footer><span class="mark">Stampsie</span></footer>
     <script type="module" src="/src/welcome/main.ts"></script>
-    <noscript><style>.demo, .pages, .book canvas, .theme, #looks, #set, .last .strip { display: none; }</style></noscript>
+    <noscript><style>.demo, .pages, .book canvas, .mail canvas, .tints, .theme, #looks, #set, .last .strip { display: none; }</style></noscript>
   </body>
 </html>

@@ -1,12 +1,15 @@
 /** The landing page. The page itself is plain HTML; this draws its pictures with the app's own code and runs the stock book. */
 import { loadFonts, makeCollection, makeSlambook, type Source } from '../core/export';
-import { aspect, DEFAULT_CROP, DEFAULT_LOOK, FILTERS, FONTS } from '../core/formats';
+import type { Doodle } from '../core/doodle';
+import { aspect, cardCrop, DEFAULT_CROP, DEFAULT_LOOK, FILTERS, FONTS } from '../core/formats';
+import { CARD, drawPostcard } from '../core/postcard';
 import { renderStamp } from '../core/stamp';
-import type { FontId, Look, Photo } from '../core/types';
+import type { Doc, FontId, Look, Photo } from '../core/types';
 import { leverAt, playPunch, registerStage, skip } from '../motion/ceremony';
 import { layPuncher } from '../motion/lay';
 import { holdLever, pressable } from '../motion/press';
 import { addPhoto, emptyDoc } from '../state/doc';
+import { traceFor } from '../state/doodles';
 import { prepare } from '../state/media';
 import { sampleBlob, samplePhotos } from '../state/samples';
 import { flipTheme, isDark, onTheme } from '../theme';
@@ -181,6 +184,30 @@ async function drawRest() {
   }
 }
 
+// ---------- the postcard ----------
+const mail = $<HTMLCanvasElement>('mail'), tints = [...$('tints').children] as HTMLButtonElement[];
+let tint: Doc['postcard']['colours'] = 'pop', drawing: Doodle | null = null, seen = calm, turnOf = 0;
+function card34(share: number) {
+  const x = mail.getContext('2d')!, k = mail.width / CARD.width, boat = photos[BOAT]!;
+  x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#fbf3df'; x.fillRect(0, 0, CARD.width, CARD.height);
+  drawPostcard(x, pictureOf(boat), cardCrop(boat), drawing, share);
+}
+/** Draws the lower half line by line, once it can be seen. A newer press takes over at once. */
+function sketch() {
+  const mine = ++turnOf, from = performance.now();
+  if (!seen || calm || !drawing) { card34(seen ? 1 : 0); return; }
+  const step = (t: number) => { if (mine !== turnOf) return; const share = Math.min(1, Math.max(0, (t - from) / 900)); card34(share); if (share < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+async function drawMail() {
+  const want = tint, d = await traceFor(photos[BOAT]!, pictureOf(photos[BOAT]!), { ...emptyDoc().postcard, colours: want });
+  if (want === tint) { drawing = d; mail.dataset.drawn = want; sketch(); }
+}
+for (const b of tints) b.addEventListener('click', () => {
+  tint = b.dataset.tint as typeof tint; for (const o of tints) o.setAttribute('aria-pressed', String(o === b));
+  if (pictures.has(photos[BOAT]!.blob)) void drawMail();
+});
+
 // ---------- things that move once, as they come into view ----------
 function watch(all: Iterable<Element>, margin: string, then: (e: Element) => void) {
   const eye = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting || e.boundingClientRect.top < 0) { then(e.target); eye.unobserve(e.target); } }, { rootMargin: margin });
@@ -189,6 +216,7 @@ function watch(all: Iterable<Element>, margin: string, then: (e: Element) => voi
 if (!calm) {
   document.documentElement.classList.add('moves');
   watch(document.querySelectorAll('.rise'), '0px 0px -8% 0px', (e) => e.classList.add('in'));
+  watch([mail], '0px 0px -30% 0px', () => { seen = true; sketch(); });
 }
 
 await Promise.all([loadFonts(Object.keys(FONTS) as FontId[]), ...photos.map(async (p) => pictures.set(p.blob, (await prepare(sampleBlob(p.blob))).preview))]);
@@ -198,4 +226,5 @@ let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; skip(); void turn.then(() => { fit(); if (waiting) { lay(); stamp.style.visibility = 'hidden'; } void fillPockets(); }); } });
 next();
 await fillPockets();
+await drawMail();
 await drawRest();
