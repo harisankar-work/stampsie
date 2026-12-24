@@ -1,9 +1,10 @@
 import { context, free, make } from './canvas';
-import { backOf, edgeColours, paintBack, planBack } from './cardback';
+import { backOf, drawBack, drawBackMark, drawBackStamp, edgeColours, markAt, paintBack, planBack, type BackPlan } from './cardback';
 import { collectionBase, collectionCell, collectionLayout, collectionTop } from './collection';
 import { printed } from './colour';
 import { cropMath } from './crop';
 import { drawDoodle, type Doodle } from './doodle';
+import { tableColour, type Sides } from './film';
 import { aspect, cardSides, font, FONTS, pageRatio, sizeAt } from './formats';
 import { drawStampItem, drawSticker, drawTextItem, pageBase, schemeOf } from './slambook';
 import { photoBox, renderStamp } from './stamp';
@@ -98,7 +99,18 @@ export async function makeCollection(doc: Doc, width: number, source: Source, no
 }
 /** The back of the card. `on` is the photo whose stamp goes on it, and `real` its true pixels. */
 export async function makeCardBack(p: Photo, on: Photo, real: Size, drawing: Doodle, size: Size, source: Source): Promise<HTMLCanvasElement> {
-  const plan = planBack(size.width / size.height, aspect(on.look, on.crop, real)), stamp = await makeStamp(on, on.look, Math.max(16, Math.round((plan.stamp.w * size.width) / plan.W)), source, 'transparent'), cv = make(size.width, size.height);
+  const plan = planBack(size.width / size.height, aspect(on.look, on.crop, real)), stamp = await backStamp(plan, on, size, source), cv = make(size.width, size.height);
   paintBack(context(cv), size, plan, backOf(p), edgeColours(drawing), stamp); free(stamp);
   return cv;
+}
+const backStamp = (plan: BackPlan, on: Photo, size: Size, source: Source) => makeStamp(on, on.look, Math.max(16, Math.round((plan.stamp.w * size.width) / plan.W)), source, 'transparent');
+/** Every part of the card on its own, for the film. */
+export async function makeSides(p: Photo, on: Photo, real: Size, drawing: Doodle, size: Size, source: Source): Promise<Sides> {
+  const plan = planBack(size.width / size.height, aspect(on.look, on.crop, real)), b = backOf(p), colours = edgeColours(drawing), stamp = await backStamp(plan, on, size, source), k = size.width / plan.W, m = markAt(plan, b);
+  const layer = (draw: (x: CanvasRenderingContext2D) => void) => { const c = make(size.width, size.height), x = context(c); x.scale(k, size.height / plan.H); draw(x); return c; };
+  const sides: Sides = {
+    front: makePostcard(drawing, size), base: layer((x) => drawBack(x, plan, b, colours)), stamp: layer((x) => drawBackStamp(x, plan, b, stamp)), mark: b.mark ? layer((x) => drawBackMark(x, plan, b)) : null,
+    stampAt: [(plan.stamp.x + plan.stamp.w / 2) * k, (plan.stamp.y + plan.stamp.h / 2) * k], markAt: [m.x * k, m.y * k], tint: tableColour(colours[0]),
+  };
+  free(stamp); return sides;
 }

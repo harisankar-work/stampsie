@@ -1,3 +1,5 @@
+import { filmLength, filmSize } from '../../src/core/film';
+import { mp4 } from '../../src/core/mp4';
 import { planBack, wrap } from '../../src/core/cardback';
 import { doodle, rasterFor } from '../../src/core/doodle';
 import { penSize } from '../../src/pen/model';
@@ -199,5 +201,20 @@ describe('back of the postcard', () => {
   it('breaks writing into lines that fit, and loses nothing', () => {
     const lines = wrap((s) => s.length, 'one two three\n\nabcdefghijklmnop end', 8);
     expect(lines).toEqual(['one two', 'three', '', 'abcdefgh', 'ijklmnop', 'end']);
+  });
+});
+
+describe('flip video', () => {
+  it('writes an index that points at the right bytes', () => {
+    const frames = [5, 3, 4].map((n, i) => ({ data: new Uint8Array(n).fill(i + 1), key: i === 0, at: [0, 2, 1][i]! })), file = mp4(frames, 1080, 1920, 30, new Uint8Array([1, 2, 3]));
+    const view = new DataView(file.buffer), find = (name: string) => { const at = new TextDecoder('latin1').decode(file).indexOf(name); expect(at).toBeGreaterThan(0); return at; };
+    let at = 0; const names: string[] = []; while (at < file.length) { names.push(String.fromCharCode(...file.slice(at + 4, at + 8))); at += view.getUint32(at); }
+    expect(at).toBe(file.length); expect(names).toEqual(['ftyp', 'moov', 'mdat']);
+    expect(file.slice(view.getUint32(find('stco') + 12))).toEqual(new Uint8Array([1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3]));
+    expect([0, 1, 2].map((i) => view.getInt32(find('ctts') + 16 + i * 8))).toEqual([0, 512, -512]);
+  });
+  it('has an even size in every shape and leaves time to read', () => {
+    for (const { id, sides: [a, b] } of CARDS) { const s = filmSize(id, 1080); expect([s.width % 2, s.height % 2, Math.min(s.width, s.height)]).toEqual([0, 0, 1080]); expect(s.width / s.height).toBeCloseTo(a / b, 2); }
+    expect(filmLength('')).toBe(6); expect(filmLength('a'.repeat(160))).toBeGreaterThan(14); expect(filmLength('a'.repeat(400))).toBeLessThan(22);
   });
 });

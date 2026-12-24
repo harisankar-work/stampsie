@@ -295,6 +295,23 @@ test('turns a postcard over, stamps it and saves both sides (CARD-8, CARD-9, CAR
   await expect(page.locator('#card-to')).toHaveValue('Asha\n12 Hill Road'); await expect.poll(async () => [await look('.written'), await look('.stuck'), await look('.marked')]).toEqual([written, stuck, marked]);
 });
 
+test('makes a flip video and one picture of both sides (CARD-11, CARD-12)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'a.jpg', 900, 600)]); await expect(thumbs(page)).toHaveCount(1); await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
+  await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, 'Both sides in one picture'); await expect(page.getByTestId('size')).toHaveText('2388 x 1592 pixels'); const f = await download(page), i = inspect(f.path); expect([f.name, i.w, i.h]).toEqual(['a postcard both sides.png', 2388, 1592]);
+  await button(page, 'Change settings').click(); await pick(page, 'Flip video'); await expect(page.getByTestId('size')).toContainText('1080 x 1440 pixels, about 6 seconds, MP4'); await expect(page.getByRole('radiogroup', { name: 'Size', exact: true })).toHaveCount(0);
+  const wait = page.waitForEvent('download', { timeout: 50_000 }); await page.locator('dialog').getByRole('button', { name: 'Download' }).click(); expect((await wait).suggestedFilename()).toBe('a postcard.mp4');
+  const video = page.locator('.made video'); await expect.poll(() => video.evaluate((v: HTMLVideoElement) => [v.videoWidth, v.videoHeight, v.duration])).toEqual([1080, 1440, 6]); await expect(video).toHaveJSProperty('paused', true);
+  // It begins with the drawing and ends with the pale back.
+  const middle = (t: number) => video.evaluate((v: HTMLVideoElement, t) => new Promise<number>((done) => { v.onseeked = () => { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d')!; x.drawImage(v, 300, 700, 480, 300, 0, 0, 1, 1); const [r, g, b] = x.getImageData(0, 0, 1, 1).data; done((r! + g! + b!) / 3); }; v.currentTime = t; }), t);
+  expect(await middle(5.9)).toBeGreaterThan(225); expect(await middle(0.2)).toBeLessThan(225);
+});
+
+test('says so when the browser cannot make a video (CARD-11)', async ({ page }) => {
+  await page.addInitScript(() => { delete (window as { VideoEncoder?: unknown }).VideoEncoder; });
+  await open(page); await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 }); await button(page, 'Download').click(); await pick(page, 'Flip video');
+  await page.locator('dialog').getByRole('button', { name: 'Download' }).click(); await expect(page.getByRole('alert')).toHaveText('This browser cannot make a video. Choose Both sides in one picture instead.');
+});
+
 test('traces the postcard when the pen network cannot be loaded (CARD-2)', async ({ page }) => {
   // Pretends there is a real graphics chip, so that the app asks for the network.
   await page.addInitScript(() => { const get = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, n: number) { return n === 0x9246 ? 'A real chip' : get.call(this, n); }; });

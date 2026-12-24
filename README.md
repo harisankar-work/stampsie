@@ -55,6 +55,8 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 **Write on the back.** Press **Turn over** and the card flips. One of your own stamps drops into the corner and a wooden hand stamp thumps a postmark over it. Write a message and who it is for, choose the stamp, the pen, and the place and date on the postmark, or leave the postmark off. Download the front, the back, or both.
 
+**Send both sides.** A picture on a phone cannot be turned over, so Stampsie can make a short **flip video**: the drawing, the card turning, the stamp, the postmark, and your message for long enough to read. It is an MP4 made on your device, with no sound. Or save **both sides in one picture**, which also prints well.
+
 **Save or share.** Download one stamp, all of them in a ZIP, the slambook page, the collection or a postcard.
 
 - Sizes: HD (1080 wide), 2K (1440), 4K (2160), or Max, the largest the device can make
