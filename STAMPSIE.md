@@ -293,14 +293,15 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 
 | ID | Must | Requirement | Check |
 |---|---|---|---|
-| CARD-1 | M | A 3:4 card: the photo on the upper half and a drawing of the same crop on the lower half, each exactly 3:2, with nothing between them | Checked in the file |
+| CARD-1 | M | The postcard shows only the drawing, never the photo beside it. Shapes: 9:16, 3:4 (the default), 1:1, 4:3, 3:2 | Checked in the file |
 | CARD-2 | M | The drawing is made on the device, off the main thread, with no request to any service | Every browser test fails on an outside request |
-| CARD-3 | M | Colours (Pop, Like the photo, Two inks), detail, lines, small marks, zoom, Draw it again | Kept after a reload |
+| CARD-3 | M | Colours (Pop, Like the photo, Two inks), detail, lines, small marks, zoom, Print again | Kept after a reload |
 | CARD-4 | M | Drag, pinch or arrow keys choose the part that shows. The stamp's own crop does not change | |
-| CARD-6 | M | Downloads: the drawing alone (the first choice in Postcard, 3:2), the photo and drawing (3:4), or every drawing in a ZIP | Checked in the files |
+| CARD-6 | M | Downloads: this postcard, or every postcard in a ZIP. The size names the shorter side | Checked in the files |
+| CARD-7 | M | A new scene is printed on a press (`src/motion/printing.ts`): the screen comes down over the photo, the squeegee moves while the drawing is made, then the colours, the lines, and the card lands. New colours are one pull. A press never waits, and reduced motion shows the card at once | Checked by browser test |
 | CARD-5 | M | The same photo and settings always give the same drawing, on the screen and in the file | Checked by unit test |
 
-How it is drawn (`src/core/doodle.ts`): the crop is read at 600 x 400, flattened with a Kuwahara filter, sorted into a few colours and split into shapes. Shapes with no real edge between them are joined. The outlines are traced once, bent by smooth noise and drawn as short pen strokes. Eyes and letters come from a second pass that looks for thin dark strokes. That tracing is the fallback for devices without a graphics chip. Normally the lines come from the pen network (`src/pen/model.ts`, 4.3 MB, loaded when Postcard is first used), at 576 x 384. It runs on its own WebGL2 shaders, not on tfjs, because a general library was many times slower. Its ink also decides which steps in brightness are only shadows, so a shaded object stays one flat colour. The result is a list of shapes, so it is sharp at any size.
+How it is drawn (`src/core/doodle.ts`): the crop is read at about 240,000 pixels (600 x 400 for 3:2), flattened with a Kuwahara filter, sorted into a few colours and split into shapes. Shapes with no real edge between them are joined. The outlines are traced once, bent by smooth noise and drawn as short pen strokes. Eyes and letters come from a second pass that looks for thin dark strokes. That tracing is the fallback for devices without a graphics chip. Normally the lines come from the pen network (`src/pen/model.ts`, 4.3 MB, loaded when Postcard is first used), at 576 x 384 or the like for other shapes. It runs on its own WebGL2 shaders, not on tfjs, because a general library was many times slower. Its ink also decides which steps in brightness are only shadows, so a shaded object stays one flat colour. The result is a list of shapes, so it is sharp at any size.
 
 
 #### Saving and undo

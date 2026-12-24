@@ -19,7 +19,7 @@ export function emptyDoc(): Doc {
       ],
     },
     collection: { mode: 'stock', columns: 0, title: 'My stamps', background: '#d7262e', names: false, format: 'auto' },
-    postcard: { colours: 'pop', detail: 1, wobble: 1, marks: true, seed: 1 },
+    postcard: { shape: 'p34', colours: 'pop', detail: 1, wobble: 1, marks: true, seed: 1 },
     export: { width: 'auto', type: 'png', background: 'transparent' },
   };
 }

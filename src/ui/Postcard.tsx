@@ -1,87 +1,96 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { cropMath, panCrop, zoomCrop } from '../core/crop';
-import type { DoodleColours, Doodle } from '../core/doodle';
-import { cardCrop } from '../core/formats';
-import { CARD, drawPostcard } from '../core/postcard';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { panCrop, zoomCrop } from '../core/crop';
+import type { DoodleColours } from '../core/doodle';
+import { cardCrop, cardRatio, CARDS } from '../core/formats';
 import type { Crop, Doc } from '../core/types';
+import { PrintPress } from '../motion/printing';
 import { patchPhoto } from '../state/doc';
-import { doodleFor, doodleKey, doodleNow } from '../state/doodles';
+import { doodleFor, doodleKey, doodleNow, sceneKey } from '../state/doodles';
 import { mediaOf } from '../state/media';
-import { app, calm, current, edit, say, useApp } from '../state/store';
+import { app, current, edit, say, useApp } from '../state/store';
+import { shape as icon } from './Controls';
 import { ARROWS, useDrag } from './drag';
-import { Choices, Group, Icon, Paint, Slider, Toggle } from './kit';
-import { usePageScale } from './Slambook';
+import { Choices, Group, Icon, Toggle, useSize } from './kit';
 
-const { width: W, height: H, half: HALF } = CARD;
 const saveCrop = (id: string, card: Crop) => edit((d) => patchPhoto(d, id, { card }));
+const change = (c: Partial<Doc['postcard']>) => edit((d) => ({ ...d, postcard: { ...d.postcard, ...c } }));
 
 export function Postcard() {
-  const photo = useApp(current), options = useApp((s) => s.doc.postcard), tick = useApp((s) => s.mediaTick), area = useRef<HTMLDivElement>(null), k = usePageScale(area, W / H, true);
+  const photo = useApp(current), options = useApp((s) => s.doc.postcard), ready = useApp((s) => s.ready), area = useRef<HTMLDivElement>(null), bed = useRef<HTMLDivElement>(null), press = useRef<PrintPress | null>(null);
+  // The screen of the press is a little larger than the card, so it needs room round it.
+  const { w: aw, h: ah } = useSize(area), r = cardRatio(options.shape), w = Math.max(40, Math.floor(Math.min(aw - 76, 640, (ah - 92) * r))), h = Math.round(w / r);
+  const media = photo && mediaOf(photo), key = photo ? doodleKey(photo, options) : '', scene = photo ? sceneKey(photo, options) : '';
+  const [busy, setBusy] = useState(true), last = useRef({ scene: '', seed: 0 });
   // While the photo is being moved the crop is a draft, saved once when it is let go.
-  const [draft, setDraft] = useState<Crop | null>(null), live = useRef<Crop | null>(null), crop = draft ?? (photo ? cardCrop(photo) : null), media = photo && mediaOf(photo);
-  const key = photo ? doodleKey(photo, options) : '', [shown, setShown] = useState<{ key: string; photo: string; crop: Crop; drawing: Doodle } | null>(null), [share, setShare] = useState(1);
-  useEffect(() => { live.current = null; setDraft(null); }, [photo?.id]);
-  useEffect(() => {
+  const live = useRef<Crop | null>(null);
+  useLayoutEffect(() => { const p = (press.current = new PrintPress(bed.current!)); last.current = { scene: '', seed: 0 }; return () => { p.remove(); press.current = null; }; }, []);
+  useLayoutEffect(() => { press.current!.resize(w, h); }, [w, h]);
+  useLayoutEffect(() => {
+    const p = press.current!; live.current = null;
     if (!photo || !media) return;
-    let on = true, frame = 0;
-    const had = !!doodleNow(photo, options);
-    doodleFor(photo, options).then((drawing) => {
+    const had = doodleNow(photo, options), was = last.current, fresh = was.scene !== scene || was.seed !== options.seed;
+    if (had) { p.still(had); last.current = { scene, seed: options.seed }; setBusy(false); return; }
+    let on = true; setBusy(true);
+    if (fresh) { p.lay(media.preview, cardCrop(photo)); p.wait(); }
+    // A key held down moves the photo many times, so the drawing starts when it rests.
+    const timer = setTimeout(() => doodleFor(photo, options).then((d) => {
       if (!on) return;
-      setShown({ key, photo: photo.id, crop: cardCrop(photo), drawing });
-      if (had || calm()) return setShare(1);
-      const from = performance.now(), step = (t: number) => { const s = Math.min(1, Math.max(0.02, (t - from) / 600)); setShare(s); if (s < 1) frame = requestAnimationFrame(step); };
-      setShare(0.02); frame = requestAnimationFrame(step);
-    }).catch((e) => { if (on) { console.warn(e); say('This drawing could not be made. Try another photo.'); } });
-    return () => { on = false; cancelAnimationFrame(frame); setShare(1); };
+      last.current = { scene, seed: options.seed }; setBusy(false); void p.print(d, fresh);
+    }).catch((e) => { if (on) { console.warn(e); say('This postcard could not be made. Try another photo.'); } }), was.scene && was.scene !== scene ? 180 : 0);
+    return () => { on = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, !!media]);
-  const change = (next: (c: Crop) => Crop) => { const p = current(app()); if (p) { live.current = next(live.current ?? cardCrop(p)); setDraft(live.current); } };
-  const settle = () => { const p = current(app()), c = live.current; live.current = null; setDraft(null); if (p && c) saveCrop(p.id, c); };
-  const drag = useDrag((dx, dy, grow) => { if (photo) change((c) => { const p = panCrop(c, photo, W * k, HALF * k, dx, dy); return grow === 1 ? p : zoomCrop(p, photo, W * k, HALF * k, p.zoom * grow); }); }, settle);
-  const press = (e: KeyboardEvent) => {
+
+  const move = (next: (c: Crop) => Crop) => { const p = current(app()), m = p && mediaOf(p); if (p && m) { live.current = next(live.current ?? cardCrop(p)); press.current!.lay(m.preview, live.current); } };
+  const settle = () => {
+    const p = current(app()), c = live.current; live.current = null;
+    if (!p || !c) return;
+    if (JSON.stringify(c) !== JSON.stringify(cardCrop(p))) return saveCrop(p.id, c);
+    const d = doodleNow(p, options); if (d) press.current!.still(d); else press.current!.wait();
+  };
+  const drag = useDrag((dx, dy, grow) => { if (photo && (dx || dy || grow !== 1)) move((c) => { const p = panCrop(c, photo, w, h, dx, dy); return grow === 1 ? p : zoomCrop(p, photo, w, h, p.zoom * grow); }); }, settle);
+  const zoomTo = (z: number) => { if (photo) saveCrop(photo.id, zoomCrop(cardCrop(photo), photo, w, h, z)); };
+  const onKey = (e: KeyboardEvent) => {
     const d = ARROWS[e.key], z = e.key === '+' || e.key === '=' ? 0.1 : e.key === '-' ? -0.1 : 0;
     if (!photo || (!d && !z)) return;
-    e.preventDefault();
-    const c = cardCrop(photo); saveCrop(photo.id, d ? panCrop(c, photo, W * k, HALF * k, ...d) : zoomCrop(c, photo, W * k, HALF * k, c.zoom + z));
+    e.preventDefault(); if (d) saveCrop(photo.id, panCrop(cardCrop(photo), photo, w, h, ...d)); else zoomTo(cardCrop(photo).zoom + z);
   };
-  const mine = shown && photo && shown.photo === photo.id ? shown : null, waiting = !!photo && mine?.key !== key;
+  const zoom = photo ? cardCrop(photo).zoom : 1;
   return (
-    <div className="stage pages" ref={area}>
-      <div className="page mailcard" style={{ width: W * k, height: H * k }} role="group" aria-label="Postcard" aria-busy={waiting}>
-        <Paint w={W} h={H} k={k} deps={[media, crop, mine, share, tick]} draw={(x) => {
-          x.translate(-W / 2, -H / 2);
-          if (!photo || !crop) return;
-          x.fillStyle = '#fbf4e2'; x.fillRect(0, HALF, W, HALF);
-          // The old drawing follows the photo while it is moved, until the new one is ready.
-          if (mine && JSON.stringify(mine.crop) !== JSON.stringify(crop)) {
-            const a = cropMath(mine.crop, photo, W, HALF), b = cropMath(crop, photo, W, HALF), s = b.scale / a.scale;
-            x.save(); x.beginPath(); x.rect(0, HALF, W, HALF); x.clip(); x.translate(W / 2 + crop.x * b.slackX - (W / 2 + mine.crop.x * a.slackX) * s, HALF + HALF / 2 + crop.y * b.slackY - (HALF / 2 + mine.crop.y * a.slackY) * s); x.scale(s, s); x.translate(0, -HALF);
-            drawPostcard(x, null, crop, mine.drawing); x.restore();
-            drawPostcard(x, media?.preview ?? null, crop, null);
-          } else drawPostcard(x, media?.preview ?? null, crop, mine?.drawing ?? null, share);
-        }} />
-        {photo ? <div className="grab" tabIndex={0} role="group" aria-label="Photo on the postcard. Drag it, or use the arrow keys, to choose the part that shows. Plus and minus zoom." {...drag} onKeyDown={press} /> : <p className="none">Add a photo to make a postcard.</p>}
-        {photo && !mine && <p className="sketching">Drawing your photo</p>}
+    <>
+      <div className="stage" ref={area}>
+        <div className="mailcard" role="group" aria-label="Postcard" aria-busy={!!photo && busy}>
+          <div ref={bed} hidden={!photo} aria-hidden="true" />
+          {photo ? <div className="grab" tabIndex={0} role="group" aria-label="Drag the picture, or use the arrow keys, to choose the part that shows. Plus and minus zoom." {...drag} onKeyDown={onKey} /> : ready && <p>Add a photo to make a postcard.</p>}
+        </div>
+        <p className="sr" role="status">{photo ? (busy ? 'Drawing your photo' : 'The postcard is ready') : ''}</p>
       </div>
-      <p className="sr" role="status">{photo ? (waiting ? 'Drawing your photo' : 'The drawing is ready') : ''}</p>
-    </div>
+      {photo && (
+        <div className="punchbar">
+          <div className="aim">
+            <button type="button" className="round" aria-label="Zoom out" title="Zoom out" disabled={zoom <= 1} onClick={() => zoomTo(zoom - 0.2)}><Icon name="smaller" /></button>
+            <p>{busy ? 'Drawing your photo' : 'Drag the picture to move it.'}</p>
+            <button type="button" className="round" aria-label="Zoom in" title="Zoom in" disabled={zoom >= 4} onClick={() => zoomTo(zoom + 0.2)}><Icon name="bigger" /></button>
+          </div>
+          <button type="button" className="press" disabled={!ready} onClick={() => change({ seed: options.seed + 1 })}>Print again</button>
+        </div>
+      )}
+    </>
   );
 }
 
 const COLOURS: { id: DoodleColours; name: string }[] = [{ id: 'pop', name: 'Pop' }, { id: 'true', name: 'Like the photo' }, { id: 'ink', name: 'Two inks' }];
 export function PostcardControls() {
-  const o = useApp((s) => s.doc.postcard), photo = useApp(current), change = (c: Partial<Doc['postcard']>) => edit((d) => ({ ...d, postcard: { ...d.postcard, ...c } }));
+  const o = useApp((s) => s.doc.postcard), photo = useApp(current);
   if (!photo) return null;
-  const crop = cardCrop(photo);
   return (
     <div className="panel">
+      <Group title="Shape"><Choices label="Postcard shape" options={CARDS.map(({ id, name, ratio }) => ({ id, name, art: icon(ratio) }))} value={o.shape} onChange={(shape) => change({ shape })} /></Group>
       <Group title="Colours"><Choices label="Drawing colours" options={COLOURS} value={o.colours} onChange={(colours) => change({ colours })} /></Group>
       <Group title="Detail"><Choices label="Detail" options={[{ id: 0, name: 'Simple' }, { id: 1, name: 'Normal' }, { id: 2, name: 'Fine' }]} value={o.detail} onChange={(detail) => change({ detail })} /></Group>
       <Group title="Lines"><Choices label="Lines" options={[{ id: 0, name: 'Steady' }, { id: 1, name: 'Wobbly' }, { id: 2, name: 'Very wobbly' }]} value={o.wobble} onChange={(wobble) => change({ wobble })} /></Group>
       <Toggle label="Small marks" note="A few stars and squiggles in empty places" on={o.marks} onChange={(marks) => change({ marks })} />
-      <Slider label="Zoom" min={1} max={4} step={0.05} unit="x" value={crop.zoom} onChange={(z) => saveCrop(photo.id, zoomCrop(crop, photo, W, HALF, z))} />
-      <button type="button" className="quiet" onClick={() => change({ seed: o.seed + 1 })}><Icon name="shuffle" />Draw it again</button>
-      <p className="about">Drag the photo to choose the part that shows. Stampsie draws the picture on your device, so your photo is not sent anywhere.</p>
+      <p className="about">Every print comes out a little different. Stampsie draws it on your device, so your photo is not sent anywhere.</p>
     </div>
   );
 }

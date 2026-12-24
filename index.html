@@ -81,16 +81,16 @@
 
       <section class="mail">
         <div>
-          <h2>Draw it as a postcard</h2>
-          <p>Your photo sits on top. Below it, Stampsie draws the same scene in wobbly ink and flat, loud colours.</p>
-          <p>Keep the pair, or save the drawing alone. It is drawn on your device, so your photo is not sent anywhere.</p>
+          <h2>Print it as a postcard</h2>
+          <p>Lay a photo on the press. One pull of ink and it comes out as a crooked cartoon, in wobbly lines and flat, loud colours.</p>
+          <p>Save it as a story, a portrait, a square or a landscape. It is drawn on your device, so your photo is not sent anywhere.</p>
           <div class="tints" id="tints" role="group" aria-label="Colours of the drawing">
             <button type="button" data-tint="pop" aria-pressed="true">Pop</button>
             <button type="button" data-tint="true" aria-pressed="false">Like the photo</button>
             <button type="button" data-tint="ink" aria-pressed="false">Two inks</button>
           </div>
         </div>
-        <canvas id="mail" width="900" height="1200" role="img" aria-label="A postcard. The top half is a picture of a fishing boat, and the bottom half is a wobbly ink drawing of it"></canvas>
+        <div class="press-room"><div id="mail" role="img" aria-label="A postcard of a fishing boat, drawn in wobbly ink"></div></div>
       </section>
 
       <section class="set">
@@ -129,6 +129,6 @@
     </main>
     <footer><span class="mark">Stampsie</span></footer>
     <script type="module" src="/src/welcome/main.ts"></script>
-    <noscript><style>.demo, .pages, .book canvas, .mail canvas, .tints, .theme, #looks, #set, .last .strip { display: none; }</style></noscript>
+    <noscript><style>.demo, .pages, .book canvas, .press-room, .tints, .theme, #looks, #set, .last .strip { display: none; }</style></noscript>
   </body>
 </html>

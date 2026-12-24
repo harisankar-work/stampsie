@@ -1,5 +1,7 @@
-/** The pen network looks at a picture of this size, the same 3:2 shape as half a postcard. Both sides must divide by 64. */
-export const PEN = { width: 576, height: 384 };
+/** The sizes of picture the pen network looks at. Both sides must divide by 64. */
+const SIZES = [[320, 576], [384, 512], [448, 448], [512, 384], [576, 384]] as const;
+/** The size nearest to a shape. */
+export function penSize(ratio: number) { const off = ([w, h]: readonly [number, number]) => Math.abs(Math.log(w / h / ratio)), [width, height] = SIZES.reduce((a, b) => (off(b) < off(a) ? b : a)); return { width, height }; }
 
 /**
  * Runs the pen network straight on the graphics chip. A general library handles one number at a time here;
@@ -77,7 +79,7 @@ async function start(): Promise<Runner> {
 export const warmPen = async () => { await (ready ??= start().catch((e) => { ready = null; throw e; })); };
 
 /** Draws the picture as pen lines. Every value is how dark the ink is, from 0 to 255. Informative Drawings (Chan and others, 2022). */
-export async function penLines(px: Uint8ClampedArray, size = PEN): Promise<Uint8Array> {
+export async function penLines(px: Uint8ClampedArray, size: { width: number; height: number }): Promise<Uint8Array> {
   await warmPen();
   const { gl, use, layers } = await ready!, { width: W, height: H } = size, spare: Tiles[] = [];
   const tiles = (w: number, h: number, n: number, cols = Math.ceil(Math.sqrt(n)), kind: number = gl.RGBA16F): Tiles => {

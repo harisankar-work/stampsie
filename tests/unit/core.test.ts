@@ -1,4 +1,5 @@
-import { doodle } from '../../src/core/doodle';
+import { doodle, rasterFor } from '../../src/core/doodle';
+import { penSize } from '../../src/pen/model';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,12 +8,12 @@ import { describe, expect, it } from 'vitest';
 import { collectionLayout } from '../../src/core/collection';
 import { cropMath, panCrop, zoomCrop } from '../../src/core/crop';
 import { rgb, rng } from '../../src/core/draw';
-import { nativeWidth, pageSize, stampSize } from '../../src/core/export';
+import { nativeWidth, pageSize, postcardSize, stampSize } from '../../src/core/export';
 import { DEFAULT_CROP, DEFAULT_LOOK, FORMATS } from '../../src/core/formats';
 import { punchLayout } from '../../src/core/punch';
 import { autoLayout } from '../../src/core/arrange';
 import { lch, schemeFor, toLch, toneOf, type Matched } from '../../src/core/colour';
-import { MATCHED, PENS } from '../../src/core/formats';
+import { CARDS, MATCHED, PENS } from '../../src/core/formats';
 import type { Crop, FormatId, StampItem } from '../../src/core/types';
 import { zip } from '../../src/core/zip';
 import { emptyDoc } from '../../src/state/doc';
@@ -160,17 +161,25 @@ describe('doodle', () => {
   // A dark house on a light sky that slowly changes.
   const px = new Uint8ClampedArray(600 * 400 * 4);
   for (let y = 0; y < 400; y++) for (let x = 0; x < 600; x++) { const house = x > 200 && x < 400 && y > 180, c = house ? [150, 40, 30] : [150 + y * 0.15, 190 + y * 0.1, 220]; px.set([...c, 255], (y * 600 + x) * 4); }
-  const options = { colours: 'pop', detail: 1, wobble: 1, marks: true, seed: 4 } as const;
+  const size = rasterFor(1.5), options = { colours: 'pop', detail: 1, wobble: 1, marks: true, seed: 4 } as const;
   it('gives the same drawing for the same photo and seed, and another for a new seed (CARD-5)', { timeout: 20_000 }, () => {
-    const a = JSON.stringify(doodle(px, options)); expect(JSON.stringify(doodle(px, options))).toBe(a); expect(JSON.stringify(doodle(px, { ...options, seed: 5 }))).not.toBe(a);
+    const a = JSON.stringify(doodle(px, size, options)); expect(JSON.stringify(doodle(px, size, options))).toBe(a); expect(JSON.stringify(doodle(px, size, { ...options, seed: 5 }))).not.toBe(a);
   });
   it('keeps a changing sky as one shape and the house as another', () => {
-    const d = doodle(px, options); expect(d.fills.length).toBe(2); expect(d.fills[0]!.c).not.toBe(d.fills[1]!.c); expect(d.lines.length).toBeGreaterThan(3);
+    const d = doodle(px, size, options); expect(d.fills.length).toBe(2); expect(d.fills[0]!.c).not.toBe(d.fills[1]!.c); expect(d.lines.length).toBeGreaterThan(3);
   });
   it('uses the lines of the pen network when it has them', () => {
     const ink = new Uint8Array(576 * 384); for (let y = 100; y < 300; y++) for (let x = 100; x < 104; x++) ink[y * 576 + x] = 220;
-    const d = doodle(px, options, { ink, width: 576, height: 384 }), line = d.blobs.find((b) => Math.abs(b[0]! - 177) < 30)!; expect(line).toBeDefined();
+    const d = doodle(px, size, options, { ink, width: 576, height: 384 }), line = d.blobs.find((b) => Math.abs(b[0]! - 177) < 30)!; expect(line).toBeDefined();
     const ys = line.filter((_, i) => i % 2); expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(300); expect(d.lines.every((l) => l.p.length < 14)).toBe(true);
   });
-  it('manages a plain picture', () => { const d = doodle(new Uint8ClampedArray(600 * 400 * 4).fill(128), options); expect(d.fills.length).toBe(1); expect(d.blobs.length).toBe(0); });
+  it('fills every postcard shape', { timeout: 20_000 }, () => {
+    expect(size).toEqual({ width: 600, height: 400 });
+    for (const { id, ratio, sides: [a, b] } of CARDS) {
+      const r = rasterFor(ratio), d = doodle(new Uint8ClampedArray(r.width * r.height * 4).fill(90), r, options), out = postcardSize(id, '1080', 1e9), pen = penSize(ratio);
+      expect(Math.abs(d.height - 1000 / ratio)).toBeLessThan(4); expect(Math.min(out.width, out.height)).toBe(1080); expect(out.width * b).toBe(out.height * a);
+      expect([pen.width % 64, pen.height % 64]).toEqual([0, 0]); expect(Math.abs(pen.width / pen.height / ratio - 1)).toBeLessThan(0.02);
+    }
+  });
+  it('manages a plain picture', () => { const d = doodle(new Uint8ClampedArray(600 * 400 * 4).fill(128), size, options); expect(d.fills.length).toBe(1); expect(d.blobs.length).toBe(0); });
 });

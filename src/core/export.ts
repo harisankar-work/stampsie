@@ -3,11 +3,10 @@ import { collectionBase, collectionCell, collectionLayout, collectionTop } from 
 import { printed } from './colour';
 import { cropMath } from './crop';
 import { drawDoodle, type Doodle } from './doodle';
-import { CARD, drawPostcard } from './postcard';
-import { aspect, cardCrop, font, FONTS, pageRatio, sizeAt } from './formats';
+import { aspect, cardSides, font, FONTS, pageRatio, sizeAt } from './formats';
 import { drawStampItem, drawSticker, drawTextItem, pageBase, schemeOf } from './slambook';
 import { photoBox, renderStamp } from './stamp';
-import type { Doc, Drawable, FontId, Look, Photo, Size, SizeId, Tone } from './types';
+import type { CardShape, Doc, Drawable, FontId, Look, Photo, Size, SizeId, Tone } from './types';
 
 /** The largest canvas area to trust. iOS fails without a useful error above its limit. */
 export function areaLimit(): number {
@@ -69,24 +68,14 @@ export async function makeSlambook(doc: Doc, width: number, source: Source, noWo
   return cv;
 }
 
-/** Postcard widths are a multiple of three, so that the halves meet on a whole pixel. */
-export function postcardSize(p: Photo, photo: Size, size: SizeId, area: number): Size {
-  const wanted = size === 'max' ? Math.max(1080, CARD.width / cropMath(cardCrop(p), photo, CARD.width, CARD.half).scale) : Number(size), w = Math.floor(Math.min(wanted, largest(3 / 4, area)) / 3) * 3;
-  return { width: w, height: (w / 3) * 4 };
+/** The size names the shorter side. A postcard is made of shapes, so every size is equally sharp. */
+export function postcardSize(shape: CardShape, size: SizeId, area: number): Size {
+  const [a, b] = cardSides(shape), short = Math.min(a, b), unit = Math.floor(Math.min((size === 'max' ? 4000 : Number(size)) / short, largest(a / b, area) / a));
+  return { width: a * unit, height: b * unit };
 }
-/** The drawing alone is 3:2. It is made of shapes, so every size is equally sharp. */
-export function drawingSize(size: SizeId, area: number): Size {
-  const h = Math.floor(Math.min(size === 'max' ? 4000 : Number(size), largest(1.5, area) / 1.5) / 2) * 2;
-  return { width: h * 1.5, height: h };
-}
-export function makeDrawing(drawing: Doodle, size: Size): HTMLCanvasElement {
+export function makePostcard(drawing: Doodle, size: Size): HTMLCanvasElement {
   const cv = make(size.width, size.height), x = context(cv);
-  x.scale(size.width / CARD.width, size.width / CARD.width); drawDoodle(x, drawing);
-  return cv;
-}
-export function makePostcard(p: Photo, image: Drawable, drawing: Doodle, size: Size): HTMLCanvasElement {
-  const cv = make(size.width, size.height), x = context(cv), k = size.width / CARD.width;
-  x.scale(k, k); drawPostcard(x, image, cardCrop(p), drawing);
+  x.scale(size.width / 1000, size.height / drawing.height); drawDoodle(x, drawing);
   return cv;
 }
 

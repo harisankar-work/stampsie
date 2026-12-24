@@ -1,7 +1,5 @@
 import { decode, free, resized } from '../core/canvas';
 import { toneOf } from '../core/colour';
-import { cropMath } from '../core/crop';
-import { cardCrop } from '../core/formats';
 import { nativeWidth } from '../core/export';
 import { renderStamp, type Keep } from '../core/stamp';
 import type { Drawable, Look, Photo, Size, Tone } from '../core/types';
@@ -62,13 +60,6 @@ export async function sourceFor(p: Photo, look: Look, width: number): Promise<{ 
   const m = mediaOf(p);
   if (!m) throw new Error(`The photo for ${p.name} is still loading. Try again in a moment.`);
   if (m.width <= m.preview.width || nativeWidth(look, p.crop, m.preview) >= width) return { image: m.preview, close: () => {} };
-  return decode(m.blob);
-}
-/** The photo for a postcard this wide: the preview when it has enough detail, otherwise the full photo. */
-export async function cardSource(p: Photo, width: number): Promise<{ image: Drawable; close: () => void }> {
-  const m = mediaOf(p);
-  if (!m) throw new Error(`The photo for ${p.name} is still loading. Try again in a moment.`);
-  if (m.width <= m.preview.width || cropMath(cardCrop(p), m.preview, width, (width * 2) / 3).scale <= 1) return { image: m.preview, close: () => {} };
   return decode(m.blob);
 }
 /** The photo's real pixels, counting an upscaled version. */

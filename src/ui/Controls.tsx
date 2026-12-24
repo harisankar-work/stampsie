@@ -14,7 +14,7 @@ import { Choices, Field, Group, Icon, Paint, showSettings, Slider, Swatches, Tog
 import { nudge } from './Slambook';
 import { StampPic } from './StampPic';
 
-const shape = (r: number, round = false) => { const w = r >= 1 ? 26 : 26 * r, h = r >= 1 ? 26 / r : 26; return <i className="shape" aria-hidden="true"><b style={{ width: w, height: h, borderRadius: round ? '50%' : 2 }} /></i>; };
+export const shape = (r: number, round = false) => { const w = r >= 1 ? 26 : 26 * r, h = r >= 1 ? 26 / r : 26; return <i className="shape" aria-hidden="true"><b style={{ width: w, height: h, borderRadius: round ? '50%' : 2 }} /></i>; };
 export const formatOptions = (uncropped: boolean) => FORMATS.filter((f) => uncropped || (f.id !== 'orig' && f.id !== 'prof')).map((f) => ({ id: f.id, name: f.name, art: shape(f.ratio || 1.3, f.id === 'prof') }));
 
 /** The profile circle needs a round edge; leaving it goes back to perforations. */

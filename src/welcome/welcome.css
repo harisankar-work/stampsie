@@ -108,8 +108,8 @@ section { padding: 72px var(--edge); }
 #looks canvas { width: 72%; max-width: 200px; height: auto; filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--shade) 47%, transparent)); }
 
 .mail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
-.mail div { display: grid; gap: 16px; align-content: center; }
-.mail canvas { width: 100%; max-width: 440px; height: auto; justify-self: center; rotate: 2deg; filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--shade) 30%, transparent)); }
+.mail > :first-child { display: grid; gap: 16px; align-content: center; }
+.press-room { width: calc(100% - 64px); max-width: 420px; margin-top: 12px; aspect-ratio: 3 / 4; justify-self: center; rotate: 2deg; }
 .mail .tints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .tints button { min-height: 48px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 4px; background: none; color: inherit; font: 700 1rem/1.5rem var(--text); cursor: pointer; touch-action: manipulation; }
 .tints [aria-pressed=false]:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }

@@ -34,9 +34,9 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
 
 test('the landing page draws a postcard in the colours chosen, without loading the pen network', async ({ page }) => {
   const asked: string[] = []; page.on('request', (r) => asked.push(r.url())); await page.goto('/');
-  const mail = page.locator('#mail'), look = async () => { await page.waitForTimeout(1100); return mail.evaluate((c: HTMLCanvasElement) => [c.toDataURL().length, ...c.getContext('2d')!.getImageData(200, 660, 1, 1).data.slice(0, 3)].join()); };
-  await expect(mail).toHaveAttribute('data-drawn', 'pop', { timeout: 15_000 }); await mail.scrollIntoViewIfNeeded(); const pop = await look();
-  await page.getByRole('button', { name: 'Two inks' }).press('Enter'); await expect(mail).toHaveAttribute('data-drawn', 'ink');
+  const mail = page.locator('#mail'), look = () => mail.locator('.final').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await expect(mail).toHaveAttribute('data-drawn', 'pop', { timeout: 15_000 }); await mail.scrollIntoViewIfNeeded(); await expect(mail).toHaveAttribute('data-phase', 'done', { timeout: 15_000 }); const pop = await look();
+  await page.getByRole('button', { name: 'Two inks' }).press('Enter'); await expect(mail).toHaveAttribute('data-drawn', 'ink'); await expect(mail).toHaveAttribute('data-phase', 'done');
   await expect(page.getByRole('button', { name: 'Two inks' })).toHaveAttribute('aria-pressed', 'true'); expect(await look()).not.toBe(pop);
   // The chosen button stays readable under the pointer.
   const like = page.getByRole('button', { name: 'Like the photo' }); await like.click(); await expect(like).toHaveCSS('background-color', 'rgb(29, 43, 40)');

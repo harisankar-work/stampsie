@@ -7,12 +7,13 @@ import { rgb, rng } from './draw';
  */
 export type DoodleColours = 'pop' | 'true' | 'ink';
 export interface DoodleOptions { colours: DoodleColours; /** 0 simple, 1 normal, 2 fine */ detail: number; /** 0 to 2 */ wobble: number; marks: boolean; seed: number }
-/** Points are x, y, x, y and so on, in a box 1000 wide and 666.7 high. */
 /** What the pen network drew: how dark the ink is, from 0 to 255, at each point. */
 export interface Drawn { ink: Uint8Array; width: number; height: number }
-export interface Doodle { fills: { c: string; loops: number[][] }[]; lines: { p: number[]; w: number; c?: string }[]; blobs: number[][] }
+/** Points are x, y, x, y and so on, in a box 1000 wide and `height` high. */
+export interface Doodle { height: number; fills: { c: string; loops: number[][] }[]; lines: { p: number[]; w: number; c?: string }[]; blobs: number[][] }
 
-export const RASTER = { width: 600, height: 400 };
+/** How many pixels are read for a picture of this shape. Every shape gets about as many. */
+export const rasterFor = (ratio: number) => { const width = Math.round(Math.sqrt(240_000 * ratio)); return { width, height: Math.round(width / ratio) }; };
 export const CREAM = '#fbf4e2', BLACK = '#1b191e';
 const POP = [CREAM, BLACK, '#f8d824', '#ee4a33', '#2850c4', '#3d9a4c', '#e98fa6', '#8fcdea', '#f28f2e', '#7c4a30', '#f3c9a5', '#c98a5e', '#1f3f57', '#b9d66b', '#b7a6dc'];
 type Lab = [number, number, number];
@@ -173,8 +174,8 @@ function comic([L, A, B]: Lab, dim: number): string {
 }
 
 /** Without `drawn` the lines are traced from the photo, which is plainer. */
-export function doodle(px: Uint8ClampedArray, o: DoodleOptions, drawn?: Drawn): Doodle {
-  const { width: W, height: H } = RASTER, N = W * H, U = 1000 / W, r = rng(o.seed * 7919 + 17), raw = [0, 1, 2].map(() => new Float32Array(N));
+export function doodle(px: Uint8ClampedArray, { width: W, height: H }: { width: number; height: number }, o: DoodleOptions, drawn?: Drawn): Doodle {
+  const N = W * H, U = 1000 / W, thick = U * 0.6, r = rng(o.seed * 7919 + 17), raw = [0, 1, 2].map(() => new Float32Array(N));
   for (let i = 0; i < N; i++) { const v = lab(px[i * 4]!, px[i * 4 + 1]!, px[i * 4 + 2]!); for (let c = 0; c < 3; c++) raw[c]![i] = v[c]!; }
   // Dark and flat pictures are opened up first, or half of them would turn black.
   const some = Array.from({ length: Math.floor(N / 9) }, (_, i) => raw[0]![i * 9]!).sort((a, b) => a - b), lo = some[Math.floor(some.length * 0.02)]!, span = Math.max(0.12, some[Math.floor(some.length * 0.98)]! - lo), mid = Math.min(0.95, Math.max(0.05, (some[some.length >> 1]! - lo) / span)), power = Math.min(1.15, Math.max(0.6, Math.log(0.55) / Math.log(mid)));
@@ -233,8 +234,8 @@ export function doodle(px: Uint8ClampedArray, o: DoodleOptions, drawn?: Drawn): 
     for (let i = 0; i < p.length - 2;) {
       const len = 14 + Math.floor(r() * 46), part = p.slice(i, i + len + 1); let jx = 0, jy = 0;
       const shaky = part.map(([x, y]) => { jx = jx * 0.9 + (r() - 0.5) * 0.35; jy = jy * 0.9 + (r() - 0.5) * 0.35; return [x + jx, y + jy] as const; });
-      lines.push({ w: w * (0.82 + r() * 0.4), p: shaky.flatMap(([x, y]) => [out(x), out(y)]) });
-      if (r() < 0.07 && part.length > 8) { const a = (r() - 0.5) * 5, b = (r() - 0.5) * 5; lines.push({ w: w * 0.75, p: shaky.slice(2, 2 + Math.floor(part.length * 0.6)).flatMap(([x, y]) => [out(x + a), out(y + b)]) }); }
+      lines.push({ w: thick * w * (0.82 + r() * 0.4), p: shaky.flatMap(([x, y]) => [out(x), out(y)]) });
+      if (r() < 0.07 && part.length > 8) { const a = (r() - 0.5) * 5, b = (r() - 0.5) * 5; lines.push({ w: thick * w * 0.75, p: shaky.slice(2, 2 + Math.floor(part.length * 0.6)).flatMap(([x, y]) => [out(x + a), out(y + b)]) }); }
       i += len + (r() < 0.24 ? 1 + Math.floor(r() * 2) : 0);
     }
   };
@@ -285,24 +286,25 @@ export function doodle(px: Uint8ClampedArray, o: DoodleOptions, drawn?: Drawn): 
       let best = -1, bs = 30; for (let i = Math.floor(r() * 40); i < N; i += 37) { const x = i % W, y = (i - x) / W; if (d[i]! > 26 && open.has(id[i]!) && spots.every(([u, v]) => Math.hypot(u - x, v - y) > 150)) { const s = Math.min(60, d[i]!) * (0.6 + r()); if (s > bs) { bs = s; best = i; } } }
       if (best < 0) break;
       const x = best % W, y = (best - x) / W, s = 11 + r() * 7, kind = (k + o.seed) % 4, turn = (r() - 0.5) * 0.8; spots.push([x, y]);
-      const c = paint[id[best]!]!, L = lab(...rgb(c))[0], gold = k % 2 === (o.seed & 1), tint = gold && c !== '#f8d824' && !(L > 0.8 && L < 0.9) ? '#f3c62f' : L < 0.45 ? CREAM : undefined, put = (q: [number, number][]) => lines.push({ w: 4.4, p: q.flatMap(([u, v]) => [out(x + s * (u * Math.cos(turn) - v * Math.sin(turn)) + r() - 0.5), out(y + s * (u * Math.sin(turn) + v * Math.cos(turn)) + r() - 0.5)]), ...(tint ? { c: tint } : {}) });
+      const c = paint[id[best]!]!, L = lab(...rgb(c))[0], gold = k % 2 === (o.seed & 1), tint = gold && c !== '#f8d824' && !(L > 0.8 && L < 0.9) ? '#f3c62f' : L < 0.45 ? CREAM : undefined, put = (q: [number, number][]) => lines.push({ w: thick * 4.4, p: q.flatMap(([u, v]) => [out(x + s * (u * Math.cos(turn) - v * Math.sin(turn)) + r() - 0.5), out(y + s * (u * Math.sin(turn) + v * Math.cos(turn)) + r() - 0.5)]), ...(tint ? { c: tint } : {}) });
       if (kind === 0) put(Array.from({ length: 6 }, (_, i) => [Math.sin(i * 2.513) * (0.9 + r() * 0.35), -Math.cos(i * 2.513) * (0.9 + r() * 0.35)]));
       else if (kind === 1) for (const q of [-0.6, 0, 0.6]) put([[q * 1.2, -0.7 - r() * 0.3], [q * 0.7, 0.6]]);
       else if (kind === 2) for (let q = 0; q < 4; q++) { const a = q * 0.785, b = 0.8 + r() * 0.5; put([[Math.cos(a) * b, Math.sin(a) * b], [-Math.cos(a) * b, -Math.sin(a) * b]]); }
       else for (const q of [-1.1, -0.45, 0.2]) put([[Math.sin(q) * 0.7, -Math.cos(q) * 0.7], [Math.sin(q) * 1.6, -Math.cos(q) * 1.6]]);
     }
   }
-  return { fills, lines, blobs };
+  return { height: 1000 * H / W, fills, lines, blobs };
 }
 
 const path = (x: CanvasRenderingContext2D, p: number[], close: boolean) => { x.moveTo(p[0]!, p[1]!); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i]!, p[i + 1]!); if (close) x.closePath(); };
-/** Draws it from 0,0. `share` below 1 shows it part way: the pen goes first and the colours follow. */
-export function drawDoodle(x: CanvasRenderingContext2D, d: Doodle, share = 1) {
-  x.save(); x.fillStyle = CREAM; x.fillRect(0, 0, 1000, 2000 / 3); x.beginPath(); x.rect(0, 0, 1000, 2000 / 3); x.clip();
+/** Draws it from 0,0, in a box 1000 wide. Without `ink` only the colours are drawn, as after the first pull of the press. */
+export function drawDoodle(x: CanvasRenderingContext2D, d: Doodle, ink = true) {
+  x.save(); x.fillStyle = CREAM; x.fillRect(0, 0, 1000, d.height); x.beginPath(); x.rect(0, 0, 1000, d.height); x.clip();
   x.lineJoin = x.lineCap = 'round';
-  const upTo = Math.ceil(d.fills.length * Math.min(1, Math.max(0, (share - 0.35) / 0.65)));
-  for (const f of d.fills.slice(0, upTo)) { x.beginPath(); for (const l of f.loops) path(x, l, true); x.fillStyle = x.strokeStyle = f.c; x.fill('evenodd'); x.lineWidth = 2.4; x.stroke(); }
-  if (share > 0.5) { x.fillStyle = BLACK; x.beginPath(); for (const b of d.blobs) path(x, b, true); x.fill('evenodd'); }
-  for (const l of d.lines.slice(0, Math.ceil(d.lines.length * Math.min(1, share * 1.5)))) { x.beginPath(); path(x, l.p, false); x.lineWidth = l.w; x.strokeStyle = l.c ?? BLACK; x.stroke(); }
+  for (const f of d.fills) { x.beginPath(); for (const l of f.loops) path(x, l, true); x.fillStyle = x.strokeStyle = f.c; x.fill('evenodd'); x.lineWidth = 2.4 * Math.sqrt(d.height * 0.0015); x.stroke(); }
+  if (ink) {
+    x.fillStyle = BLACK; x.beginPath(); for (const b of d.blobs) path(x, b, true); x.fill('evenodd');
+    for (const l of d.lines) { x.beginPath(); path(x, l.p, false); x.lineWidth = l.w; x.strokeStyle = l.c ?? BLACK; x.stroke(); }
+  }
   x.restore();
 }

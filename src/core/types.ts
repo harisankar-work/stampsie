@@ -1,4 +1,5 @@
 export type FormatId = 'p34' | 'p45' | 'sq' | 'land' | 'story' | 'cover' | 'prof' | 'orig';
+export type CardShape = 'story' | 'p34' | 'sq' | 'l43' | 'l32';
 export type LayoutId = 'classic' | 'bleed' | 'frame' | 'air' | 'modern';
 export type EdgeId = 'perf' | 'fine' | 'scallop' | 'cut' | 'round';
 export type FilterId = 'none' | 'vintage' | 'mono' | 'ink' | 'engrave' | 'dots';
@@ -46,7 +47,7 @@ export interface Doc {
   photos: Photo[];
   slambook: { format: FormatId; theme: ThemeId; stick: StickId; arrange: ArrangeId; seed: number; touched: boolean; items: Item[] };
   collection: CollectionDoc;
-  postcard: { colours: 'pop' | 'true' | 'ink'; detail: number; wobble: number; marks: boolean; seed: number };
+  postcard: { shape: CardShape; colours: 'pop' | 'true' | 'ink'; detail: number; wobble: number; marks: boolean; seed: number };
   /** `auto` is the largest size the photos fill. */
   export: { width: SizeId | 'auto'; type: FileType; background: string };
 }

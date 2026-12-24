@@ -245,28 +245,36 @@ test('leaving asks first when work could not be saved (SAV-4)', async ({ page, b
   await page.getByRole('link', { name: 'Stampsie, home page' }).click(); await expect.poll(() => asked).toContain('Leave anyway?'); await expect(thumbs(page)).toHaveCount(1); expect(page.url()).toContain('/app/');
 });
 
-test('makes a postcard: the photo above, its drawing below, on the device (CARD-1, CARD-3, CARD-4)', async ({ page, browser }) => {
-  await open(page); await button(page, 'Postcard').click(); const card = page.locator('.mailcard'), ready = () => expect(card).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
+test('prints a postcard that shows only the drawing, in every shape (CARD-1, CARD-3, CARD-4, CARD-7)', async ({ page, browser }) => {
+  await open(page); await button(page, 'Postcard').click(); const card = page.locator('.mailcard'), bed = page.locator('.bed'), ready = async () => { await expect(card).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 }); await expect(bed).toHaveAttribute('data-phase', 'done', { timeout: 15_000 }); };
   await ready(); await add(page, [await photo(browser, 'me.jpg', 1200, 1600)]); await expect(thumbs(page)).toHaveCount(1); await ready();
   await expect(page.locator('nav [aria-current]')).toHaveText('Postcard');
-  const look = () => card.locator('canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL()), first = await look();
-  await page.locator('.mailcard .grab').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await ready(); const moved = await look(); expect(moved).not.toBe(first);
-  await pick(page, 'Two inks'); await ready(); await expect.poll(look).not.toBe(moved); const inks = await look();
-  await button(page, 'Draw it again').click(); await ready(); await expect.poll(look).not.toBe(inks); const last = await look();
-  await page.waitForTimeout(700); await page.reload(); await ready(); await expect(page.getByRole('radio', { name: 'Two inks' })).toBeChecked(); await expect.poll(look).toBe(last);
-  await button(page, 'Download').click(); await pick(page, 'HD'); await expect(page.getByTestId('size')).toHaveText('1620 x 1080 pixels');
-  const only = await download(page), o = inspect(only.path); expect([only.name, o.w, o.h, o.exif]).toEqual(['me drawing.png', 1620, 1080, 0]);
-  await page.getByRole('button', { name: 'Change settings' }).click(); await pick(page, 'Photo and drawing'); await expect(page.getByTestId('size')).toHaveText('1080 x 1440 pixels');
-  const f = await download(page), i = inspect(f.path); expect([f.name, i.w, i.h, i.exif]).toEqual(['me postcard.png', 1080, 1440, 0]);
-  // The photo runs smoothly down to the join and to the edges; the drawing is flat colour and fills its half.
-  expect(execFileSync('python3', ['-I', '-c', "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');n=lambda y:len({i.getpixel((x,y)) for x in range(1080)});print(n(719)>60, n(1300)<n(300), min(i.convert('RGBA').getchannel('A').getextrema())==255)", f.path]).toString().trim()).toBe('True True True');
+  for (const c of ['.under', '.colours']) await expect(bed.locator(c)).toBeHidden();
+  const look = () => bed.locator('.final').evaluate((c) => (c as HTMLCanvasElement).toDataURL()), first = await look();
+  await page.getByRole('button', { name: 'Zoom in' }).click(); await expect(card).toHaveAttribute('aria-busy', 'true'); await ready(); const near = await look(); expect(near).not.toBe(first);
+  await page.locator('.mailcard .grab').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await expect.poll(look).not.toBe(near); await ready(); const moved = await look();
+  await pick(page, 'Two inks'); await expect.poll(look).not.toBe(moved); await ready(); const inks = await look();
+  // A press during the print starts the next one at once.
+  const again = button(page, 'Print again'); await again.click(); await page.waitForTimeout(400); await again.click(); await expect.poll(look).not.toBe(inks); await ready();
+  for (const [name, w, h] of [['Story 9:16', 1080, 1920], ['Square 1:1', 1080, 1080], ['Landscape 4:3', 1440, 1080], ['Wide 3:2', 1620, 1080], ['Portrait 3:4', 1080, 1440]] as const) {
+    await pick(page, name); await ready(); const b = (await bed.boundingBox())!; expect(Math.abs(b.width / b.height - w / h)).toBeLessThan(0.02);
+    await button(page, 'Download').click(); await pick(page, 'HD'); await expect(page.getByTestId('size')).toHaveText(`${w} x ${h} pixels`); await page.keyboard.press('Escape'); await expect(page.locator('dialog')).toHaveCount(0);
+  }
+  await pick(page, 'Story 9:16'); await ready(); const last = await look();
+  await page.waitForTimeout(700); await page.reload(); await ready(); await expect(page.getByRole('radio', { name: 'Two inks' })).toBeChecked(); await expect(page.getByRole('radio', { name: 'Story 9:16' })).toBeChecked(); await expect.poll(look).toBe(last);
+  await button(page, 'Download').click(); await expect(page.getByRole('radio', { name: 'Photo and drawing' })).toHaveCount(0); const f = await download(page), i = inspect(f.path); expect([f.name, i.w, i.h, i.exif]).toEqual(['me postcard.png', 1080, 1920, 0]);
 });
 
-test('saves every drawing in one ZIP (CARD-6)', async ({ page, browser }) => {
+test('the postcard is simply there with reduced motion (CARD-7)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page); await button(page, 'Postcard').click();
+  await expect(page.locator('.bed')).toHaveAttribute('data-phase', 'done', { timeout: 15_000 }); expect(await page.evaluate(() => document.querySelector('.bed')!.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test('saves every postcard in one ZIP (CARD-6)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 'a.jpg', 900, 600), await photo(browser, 'b.jpg', 600, 900)]); await expect(thumbs(page)).toHaveCount(2);
   await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
-  await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, 'All 2 drawings (ZIP)'); const f = await download(page); expect(f.name).toBe('drawings.zip');
-  expect(execFileSync('python3', ['-I', '-c', "import sys,io,zipfile;from PIL import Image;z=zipfile.ZipFile(sys.argv[1]);print([(n,Image.open(io.BytesIO(z.read(n))).size) for n in z.namelist()])", f.path]).toString().trim()).toBe("[('1 a.png', (1620, 1080)), ('2 b.png', (1620, 1080))]");
+  await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, 'All 2 postcards (ZIP)'); const f = await download(page); expect(f.name).toBe('postcards.zip');
+  expect(execFileSync('python3', ['-I', '-c', "import sys,io,zipfile;from PIL import Image;z=zipfile.ZipFile(sys.argv[1]);print([(n,Image.open(io.BytesIO(z.read(n))).size) for n in z.namelist()])", f.path]).toString().trim()).toBe("[('1 a.png', (1080, 1440)), ('2 b.png', (1080, 1440))]");
 });
 
 test('traces the postcard when the pen network cannot be loaded (CARD-2)', async ({ page }) => {

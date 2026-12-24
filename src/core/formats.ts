@@ -1,4 +1,4 @@
-import type { ArrangeId, CollectionMode, Crop, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, Size, StickerId, StickId, ThemeId } from './types';
+import type { ArrangeId, CardShape, CollectionMode, Crop, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, Size, StickerId, StickId, ThemeId } from './types';
 
 export const FORMATS: { id: FormatId; name: string; ratio: number }[] = [
   { id: 'p45', name: 'Portrait 4:5', ratio: 4 / 5 },
@@ -37,6 +37,11 @@ export const font = (id: FontId, px: number) => `${px}px ${FONTS[id] ?? FONTS.ro
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export const DEFAULT_CROP: Crop = { zoom: 1, x: 0, y: 0, quarterTurns: 0, angle: 0, flip: false };
+/** The shapes of a postcard, as whole numbers so that files come out exact. */
+export const CARDS: { id: CardShape; name: string; ratio: number; sides: [number, number] }[] = ([['story', 'Story 9:16', 9, 16], ['p34', 'Portrait 3:4', 3, 4], ['sq', 'Square 1:1', 1, 1], ['l43', 'Landscape 4:3', 4, 3], ['l32', 'Wide 3:2', 3, 2]] as const).map(([id, name, a, b]) => ({ id, name, ratio: a / b, sides: [a, b] }));
+const cardOf = (id: CardShape) => CARDS.find((c) => c.id === id) ?? CARDS[1]!;
+export const cardRatio = (id: CardShape) => cardOf(id).ratio;
+export const cardSides = (id: CardShape) => cardOf(id).sides;
 /** Until it is moved, a tall photo shows its upper part on the postcard, because that is where faces are. */
 export const cardCrop = (p: Size & { card?: Crop }): Crop => p.card ?? (p.height > p.width ? { ...DEFAULT_CROP, y: 0.4 } : DEFAULT_CROP);
 export const DEFAULT_LOOK: Look = {
