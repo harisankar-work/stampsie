@@ -27,13 +27,13 @@ const Print = memo(function Print({ photo }: { photo: Photo }) {
 /** Every photo or stamp in a row, or beside the puncher on a laptop. On the slambook, pressing one that is off the page sticks it back. */
 export function Tray() {
   const photos = useApp((s) => s.doc.photos), items = useApp((s) => s.doc.slambook.items), selected = useApp((s) => s.selected), view = useApp((s) => s.view), lining = useApp((s) => s.view === 'stamps' && s.step === 'punch' && !s.importing), big = useRoomy() && view === 'stamps';
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null), prints = lining || view === 'postcard';
   useEffect(() => {
     const row = ref.current, el = row?.querySelector<HTMLElement>('[aria-current=true]');
     if (row && el) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
   }, [selected, photos.length]);
   if (!photos.length) return null;
-  const title = `${photos.some((p) => p.sample) ? 'Sample' : 'Your'} ${lining ? 'photos' : 'stamps'}`;
+  const title = `${photos.some((p) => p.sample) ? 'Sample' : 'Your'} ${prints ? 'photos' : 'stamps'}`;
   const press = (id: string) => {
     if (view !== 'slambook') return set({ selected: id });
     let it = items.find((i) => i.kind === 'stamp' && i.photoId === id);
@@ -47,9 +47,9 @@ export function Tray() {
         const off = view === 'slambook' && !items.some((it) => it.kind === 'stamp' && it.photoId === p.id);
         return (
           <button key={p.id} type="button" className={`thumb ${off ? 'off' : ''}`} aria-current={p.id === selected} onClick={() => press(p.id)}
-            aria-label={`Stamp ${i + 1}, ${p.name}${p.sample ? ', sample' : ''}${off ? ', not on the page. Stick it on' : ''}`}
+            aria-label={`${view === 'postcard' ? 'Photo' : 'Stamp'} ${i + 1}, ${p.name}${p.sample ? ', sample' : ''}${off ? ', not on the page. Stick it on' : ''}`}
             data-glide={view === 'stamps' && p.id !== selected ? p.id : undefined}>
-            {lining ? <Print photo={p} /> : <StampPic photo={p} boxW={big ? 88 : 60} boxH={big ? 96 : 64} />}
+            {prints ? <Print photo={p} /> : <StampPic photo={p} boxW={big ? 88 : 60} boxH={big ? 96 : 64} />}
           </button>
         );
       })}

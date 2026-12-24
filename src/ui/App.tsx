@@ -10,11 +10,12 @@ import { DownloadDialog } from './DownloadDialog';
 import { flipTheme, isDark, onTheme } from '../theme';
 import { Icon } from './kit';
 import { imagesIn, pickFiles } from './pick';
+import { Postcard, PostcardControls } from './Postcard';
 import { Slambook } from './Slambook';
 import { Stage } from './Stage';
 import { Tray } from './Tray';
 
-const VIEWS: [View, string][] = [['stamps', 'Stamps'], ['slambook', 'Slambook'], ['collection', 'Collection']];
+const VIEWS: [View, string][] = [['stamps', 'Stamps'], ['slambook', 'Slambook'], ['collection', 'Collection'], ['postcard', 'Postcard']];
 
 export function App() {
   const view = useApp((s) => s.view), lining = useApp((s) => s.view === 'stamps' && s.step === 'punch' && !s.importing), dialog = useApp((s) => s.dialog), hasPhoto = useApp((s) => s.doc.photos.some((p) => p.id === s.selected)), [over, setOver] = useState(false);
@@ -39,8 +40,8 @@ export function App() {
       <Header view={view} />
       <main>
         <h2 className="sr">{VIEWS.find(([v]) => v === view)![1]}</h2>
-        <div className="counter">{view === 'stamps' ? <Stage /> : view === 'slambook' ? <Slambook /> : <Collection />}{view !== 'collection' && <Tray />}</div>
-        <aside className="controls" aria-label="Settings">{lining ? <PunchControls /> : view === 'stamps' ? <StampControls /> : view === 'slambook' ? <SlambookControls /> : <CollectionControls />}</aside>
+        <div className="counter">{view === 'stamps' ? <Stage /> : view === 'slambook' ? <Slambook /> : view === 'collection' ? <Collection /> : <Postcard />}{view !== 'collection' && <Tray />}</div>
+        <aside className="controls" aria-label="Settings">{lining ? <PunchControls /> : view === 'stamps' ? <StampControls /> : view === 'slambook' ? <SlambookControls /> : view === 'collection' ? <CollectionControls /> : <PostcardControls />}</aside>
       </main>
       <div className="bar"><Buttons /></div>
       <input id="picker" type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => { void importFiles(e.target.files ?? []); e.target.value = ''; }} />

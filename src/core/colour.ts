@@ -4,11 +4,16 @@ import { rgb } from './draw';
 /** Colours are mixed in OKLCH, where equal steps look equal: lightness 0 to 1, strength 0 to about 0.3, hue in degrees. */
 type LCH = [number, number, number];
 const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), gam = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
-export function toLch(R: number, G: number, B: number): LCH {
-  const r = lin(R / 255), g = lin(G / 255), b = lin(B / 255);
+const LIN = Array.from({ length: 256 }, (_, i) => lin(i / 255));
+/** OKLab: lightness, then green to red, then blue to yellow. */
+export function toLab(R: number, G: number, B: number): LCH {
+  const r = LIN[R]!, g = LIN[G]!, b = LIN[B]!;
   const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
-  const A = 1.978 * l - 2.4286 * m + 0.4506 * s, C = 0.0259 * l + 0.7828 * m - 0.8087 * s;
-  return [0.2105 * l + 0.7936 * m - 0.0041 * s, Math.hypot(A, C), ((Math.atan2(C, A) * 180) / Math.PI + 360) % 360];
+  return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+}
+export function toLch(R: number, G: number, B: number): LCH {
+  const [L, a, b] = toLab(R, G, B);
+  return [L, Math.hypot(a, b), ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360];
 }
 export function lch(L: number, C: number, H: number): string {
   const t = (H * Math.PI) / 180;

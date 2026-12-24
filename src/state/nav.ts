@@ -2,7 +2,7 @@ import { app, go, set, useApp, type View } from './store';
 
 /** What the browser's Back button returns to: a view, and whether a sheet was open over it. */
 interface Entry { view: View; sheet: boolean }
-const VIEWS: readonly View[] = ['stamps', 'slambook', 'collection'];
+const VIEWS: readonly View[] = ['stamps', 'slambook', 'collection', 'postcard'];
 const read = (state: unknown): Entry => {
   const s = state as Partial<Entry> | null;
   return { view: VIEWS.includes(s?.view as View) ? s!.view! : 'stamps', sheet: s?.sheet === true };

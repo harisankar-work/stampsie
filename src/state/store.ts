@@ -5,7 +5,7 @@ import { glide } from '../motion/glide';
 import { emptyDoc, patchPhoto } from './doc';
 import { History } from './history';
 
-export type View = 'stamps' | 'slambook' | 'collection';
+export type View = 'stamps' | 'slambook' | 'collection' | 'postcard';
 /** Making a stamp has two steps: line the photo up under the puncher, then finish the stamp that came out. */
 export type Step = 'punch' | 'finish';
 export type Tab = 'crop' | 'design' | 'words' | 'print' | 'upscale';

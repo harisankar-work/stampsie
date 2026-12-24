@@ -245,6 +245,21 @@ test('leaving asks first when work could not be saved (SAV-4)', async ({ page, b
   await page.getByRole('link', { name: 'Stampsie, home page' }).click(); await expect.poll(() => asked).toContain('Leave anyway?'); await expect(thumbs(page)).toHaveCount(1); expect(page.url()).toContain('/app/');
 });
 
+test('makes a postcard: the photo above, its drawing below, on the device (CARD-1, CARD-3, CARD-4)', async ({ page, browser }) => {
+  await open(page); await button(page, 'Postcard').click(); const card = page.locator('.mailcard'), ready = () => expect(card).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
+  await ready(); await add(page, [await photo(browser, 'me.jpg', 1200, 1600)]); await expect(thumbs(page)).toHaveCount(1); await ready();
+  await expect(page.locator('nav [aria-current]')).toHaveText('Postcard');
+  const look = () => card.locator('canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL()), first = await look();
+  await page.locator('.mailcard .grab').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await ready(); const moved = await look(); expect(moved).not.toBe(first);
+  await pick(page, 'Two inks'); await ready(); await expect.poll(look).not.toBe(moved); const inks = await look();
+  await button(page, 'Draw it again').click(); await ready(); await expect.poll(look).not.toBe(inks); const last = await look();
+  await page.waitForTimeout(700); await page.reload(); await ready(); await expect(page.getByRole('radio', { name: 'Two inks' })).toBeChecked(); await expect.poll(look).toBe(last);
+  await button(page, 'Download').click(); await pick(page, 'HD'); await expect(page.getByTestId('size')).toHaveText('1080 x 1440 pixels');
+  const f = await download(page), i = inspect(f.path); expect([f.name, i.w, i.h, i.exif]).toEqual(['me postcard.png', 1080, 1440, 0]);
+  // The photo runs smoothly down to the join and to the edges; the drawing is flat colour and fills its half.
+  expect(execFileSync('python3', ['-I', '-c', "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');n=lambda y:len({i.getpixel((x,y)) for x in range(1080)});print(n(719)>60, n(1300)<n(300), min(i.convert('RGBA').getchannel('A').getextrema())==255)", f.path]).toString().trim()).toBe('True True True');
+});
+
 test('every page style is different, is kept, and reaches the file (SLB-3)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 's.jpg', 600, 750)]); await settled(page, 1);
   await button(page, 'Slambook').click();
@@ -384,7 +399,7 @@ test('every layout, edge and print style draws, and outside the edge is clear (S
 
 test('nothing scrolls sideways at 360 px, and a wheel or finger on empty paper scrolls (SLB-7)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 }); await open(page); await expect(thumbs(page)).toHaveCount(6);
-  for (const v of ['Stamps', 'Slambook', 'Collection']) {
+  for (const v of ['Stamps', 'Slambook', 'Collection', 'Postcard']) {
     await button(page, v).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
@@ -403,7 +418,7 @@ test('controls are at least 44 px and TensorFlow.js is not loaded at first', asy
   const js: string[] = []; page.on('response', (r) => { if (r.url().endsWith('.js')) js.push(r.url()); });
   await open(page); await expect(thumbs(page)).toHaveCount(6); await page.waitForTimeout(300);
   expect(js.filter((u) => !u.endsWith('/theme.js'))).toHaveLength(1);
-  for (const v of ['Stamps', 'finish', 'Slambook', 'Collection']) {
+  for (const v of ['Stamps', 'finish', 'Slambook', 'Collection', 'Postcard']) {
     await (v === 'finish' ? punch(page) : button(page, v).click());
     const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, .choice, .swatch, .toggle, input[type=range], input[type=text]')].filter((e) => e.offsetParent && !e.closest('.cell')).map((e) => ({ n: e.className + e.textContent, w: e.offsetWidth, h: e.offsetHeight })).filter((b) => b.w < 44 || b.h < 44));
     expect(small).toEqual([]);

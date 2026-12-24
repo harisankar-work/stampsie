@@ -30,7 +30,7 @@ export interface Tone { l: number; c: number; k: number; hues: number[] }
 /** `blob` and `upscaled` are keys into the media store, never the data itself. */
 export interface Photo {
   id: string; name: string; blob: string; width: number; height: number;
-  look: Look; crop: Crop; upscaled?: string; sample: boolean; tone?: Tone;
+  look: Look; crop: Crop; upscaled?: string; sample: boolean; tone?: Tone; /** The part that shows on the postcard. */ card?: Crop;
 }
 interface Placed { id: string; x: number; y: number; size: number; rotation: number }
 export type StampItem = Placed & { kind: 'stamp'; photoId: string; /** Only this stamp. Without it, the page's choice counts. */ stick?: StickId };
@@ -46,6 +46,7 @@ export interface Doc {
   photos: Photo[];
   slambook: { format: FormatId; theme: ThemeId; stick: StickId; arrange: ArrangeId; seed: number; touched: boolean; items: Item[] };
   collection: CollectionDoc;
+  postcard: { colours: 'pop' | 'true' | 'ink'; detail: number; wobble: number; marks: boolean; seed: number };
   /** `auto` is the largest size the photos fill. */
   export: { width: SizeId | 'auto'; type: FileType; background: string };
 }

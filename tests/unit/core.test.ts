@@ -1,3 +1,4 @@
+import { doodle } from '../../src/core/doodle';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -153,4 +154,18 @@ describe('page colours', () => {
       for (const page of [s.base, s.deep, s.glow]) { const l = light(page); expect((Math.max(pen, l) + 0.05) / (Math.min(pen, l) + 0.05), `${theme} ${page}`).toBeGreaterThan(4.5); }
     }
   });
+});
+
+describe('doodle', () => {
+  // A dark house on a light sky that slowly changes.
+  const px = new Uint8ClampedArray(600 * 400 * 4);
+  for (let y = 0; y < 400; y++) for (let x = 0; x < 600; x++) { const house = x > 200 && x < 400 && y > 180, c = house ? [150, 40, 30] : [150 + y * 0.15, 190 + y * 0.1, 220]; px.set([...c, 255], (y * 600 + x) * 4); }
+  const options = { colours: 'pop', detail: 1, wobble: 1, marks: true, seed: 4 } as const;
+  it('gives the same drawing for the same photo and seed, and another for a new seed (CARD-5)', { timeout: 20_000 }, () => {
+    const a = JSON.stringify(doodle(px, options)); expect(JSON.stringify(doodle(px, options))).toBe(a); expect(JSON.stringify(doodle(px, { ...options, seed: 5 }))).not.toBe(a);
+  });
+  it('keeps a changing sky as one shape and the house as another', () => {
+    const d = doodle(px, options); expect(d.fills.length).toBe(2); expect(d.fills[0]!.c).not.toBe(d.fills[1]!.c); expect(d.lines.length).toBeGreaterThan(3);
+  });
+  it('manages a plain picture', () => { const d = doodle(new Uint8ClampedArray(600 * 400 * 4).fill(128), options); expect(d.fills.length).toBe(1); expect(d.blobs.length).toBe(0); });
 });

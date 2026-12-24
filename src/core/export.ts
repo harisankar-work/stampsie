@@ -2,7 +2,9 @@ import { context, free, make } from './canvas';
 import { collectionBase, collectionCell, collectionLayout, collectionTop } from './collection';
 import { printed } from './colour';
 import { cropMath } from './crop';
-import { aspect, font, FONTS, pageRatio, sizeAt } from './formats';
+import type { Doodle } from './doodle';
+import { CARD, drawPostcard } from './postcard';
+import { aspect, cardCrop, font, FONTS, pageRatio, sizeAt } from './formats';
 import { drawStampItem, drawSticker, drawTextItem, pageBase, schemeOf } from './slambook';
 import { photoBox, renderStamp } from './stamp';
 import type { Doc, Drawable, FontId, Look, Photo, Size, SizeId, Tone } from './types';
@@ -64,6 +66,17 @@ export async function makeSlambook(doc: Doc, width: number, source: Source, noWo
     else if (stamp && look) { drawStampItem(x, it, stamp, s.stick, look.edge === 'round', s.theme, scheme); free(stamp); }
     x.restore();
   }
+  return cv;
+}
+
+/** Postcard widths are a multiple of three, so that the halves meet on a whole pixel. */
+export function postcardSize(p: Photo, photo: Size, size: SizeId, area: number): Size {
+  const wanted = size === 'max' ? Math.max(1080, CARD.width / cropMath(cardCrop(p), photo, CARD.width, CARD.half).scale) : Number(size), w = Math.floor(Math.min(wanted, largest(3 / 4, area)) / 3) * 3;
+  return { width: w, height: (w / 3) * 4 };
+}
+export function makePostcard(p: Photo, image: Drawable, drawing: Doodle, size: Size): HTMLCanvasElement {
+  const cv = make(size.width, size.height), x = context(cv), k = size.width / CARD.width;
+  x.scale(k, k); drawPostcard(x, image, cardCrop(p), drawing);
   return cv;
 }
 

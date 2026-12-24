@@ -289,6 +289,19 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 | DL-6 | M | If a file cannot be saved, show the picture to press and hold | |
 | DL-7 | S | On phones, offer the system share sheet when files can be shared | |
 
+### Postcard
+
+| ID | Must | Requirement | Check |
+|---|---|---|---|
+| CARD-1 | M | A 3:4 card: the photo on the upper half and a drawing of the same crop on the lower half, each exactly 3:2, with nothing between them | Checked in the file |
+| CARD-2 | M | The drawing is made on the device, off the main thread, with no request to any service | Every browser test fails on an outside request |
+| CARD-3 | M | Colours (Pop, Like the photo, Two inks), detail, lines, small marks, zoom, Draw it again | Kept after a reload |
+| CARD-4 | M | Drag, pinch or arrow keys choose the part that shows. The stamp's own crop does not change | |
+| CARD-5 | M | The same photo and settings always give the same drawing, on the screen and in the file | Checked by unit test |
+
+How it is drawn (`src/core/doodle.ts`): the crop is read at 600 x 400, flattened with a Kuwahara filter, sorted into a few colours and split into shapes. Shapes with no real edge between them are joined. The outlines are traced once, bent by smooth noise and drawn as short pen strokes. Eyes and letters come from a second pass that looks for thin dark strokes. The result is a list of shapes, so it is sharp at any size.
+
+
 #### Saving and undo
 
 | ID | Pri | Requirement | Accept when |

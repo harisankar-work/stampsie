@@ -37,6 +37,8 @@ export const font = (id: FontId, px: number) => `${px}px ${FONTS[id] ?? FONTS.ro
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export const DEFAULT_CROP: Crop = { zoom: 1, x: 0, y: 0, quarterTurns: 0, angle: 0, flip: false };
+/** Until it is moved, a tall photo shows its upper part on the postcard, because that is where faces are. */
+export const cardCrop = (p: Size & { card?: Crop }): Crop => p.card ?? (p.height > p.width ? { ...DEFAULT_CROP, y: 0.4 } : DEFAULT_CROP);
 export const DEFAULT_LOOK: Look = {
   format: 'p45', layout: 'classic', edge: 'perf', paper: '#ffffff', ink: '#a3142a', filter: 'none',
   light: 0, contrast: 0, saturation: 0, sharpness: 0,

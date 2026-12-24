@@ -75,7 +75,7 @@ export function importFiles(list: Iterable<File>) {
   return queue;
 }
 async function run(files: File[]) {
-  const failed: string[] = [], first = app().doc.photos.some((p) => p.sample), look = lookForNew(current(app())), total = files.length;
+  const failed: string[] = [], first = app().doc.photos.some((p) => p.sample), look = lookForNew(current(app())), total = files.length, card = app().view === 'postcard';
   set({ importing: { done: 0, total }, dialog: null });
   history.hold(true);
   // Two are prepared at once, but they are shown in the order picked.
@@ -100,8 +100,9 @@ async function run(files: File[]) {
     if (got) {
       edit((d) => addPhoto(d, got.photo));
       // One photo waits under the puncher to be lined up. Several are punched at once, and can each be lined up again later.
-      set({ selected: got.photo.id, view: 'stamps', step: total === 1 ? 'punch' : 'finish', item: null });
-      if (total > 1 && !skipped && (total <= 10 || shown < 8)) { await pause(0); skipped = !(await playStage(got.photo.id, each)); }
+      // On the postcard it goes straight onto the card.
+      set(card ? { selected: got.photo.id, step: 'finish', item: null } : { selected: got.photo.id, view: 'stamps', step: total === 1 ? 'punch' : 'finish', item: null });
+      if (!card && total > 1 && !skipped && (total <= 10 || shown < 8)) { await pause(0); skipped = !(await playStage(got.photo.id, each)); }
       shown++;
     }
     set({ importing: { done: i + 1, total } });

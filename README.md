@@ -51,7 +51,9 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 **Build a collection.** Show the stamps as a stock book, an album page, a mint sheet or a plain wall.
 
-**Save or share.** Download one stamp, all of them in a ZIP, the slambook page or the collection.
+**Make a postcard.** The top half is your photo and the bottom half is the same scene as a crooked cartoon, with thin pen lines and flat colours. Stampsie draws it on your device, without an online service. Choose the colours, the detail and how wobbly the lines are.
+
+**Save or share.** Download one stamp, all of them in a ZIP, the slambook page, the collection or a postcard.
 
 - Sizes: HD (1080 wide), 2K (1440), 4K (2160), or Max, the largest the device can make
 - Files: PNG, JPG or WebP. The exact size is shown first
