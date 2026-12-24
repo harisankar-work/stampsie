@@ -21,7 +21,7 @@ export class PrintPress {
 
   constructor(private bed: HTMLElement) {
     bed.classList.add('bed'); bed.dataset.phase = 'empty';
-    this.sheet = part('sheet', bed);
+    this.sheet = part('pressed', bed);
     this.under = part('under', this.sheet, 'canvas') as HTMLCanvasElement; this.colours = part('colours', this.sheet, 'canvas') as HTMLCanvasElement; this.card = part('final', this.sheet, 'canvas') as HTMLCanvasElement;
     this.screen = part('screen', bed); this.blade = part('blade', part('deck', this.screen));
   }

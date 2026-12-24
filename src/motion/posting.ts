@@ -11,7 +11,7 @@ export class PostDesk {
   private sheet: HTMLElement; private base: HTMLCanvasElement; private stamp: HTMLCanvasElement; private mark: HTMLCanvasElement; private hand: HTMLElement;
   private w = 0; private h = 0; private turn = 0; private live: Animation[] = []; private back: Back | null = null;
   constructor(private bed: HTMLElement) {
-    bed.classList.add('desk'); bed.dataset.phase = 'done'; this.sheet = part('sheet', bed);
+    bed.classList.add('desk'); bed.dataset.phase = 'done'; this.sheet = part('pressed', bed);
     [this.base, this.stamp, this.mark] = ['written', 'stuck', 'marked'].map((n) => part(n, this.sheet, 'canvas') as HTMLCanvasElement) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
     this.hand = part('handstamp', bed); part('', this.hand, 'i');
   }
