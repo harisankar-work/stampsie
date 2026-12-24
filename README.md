@@ -51,7 +51,7 @@ Turn photos into postage stamps, stick them on a slambook page or keep them as a
 
 **Build a collection.** Show the stamps as a stock book, an album page, a mint sheet or a plain wall.
 
-**Make a postcard.** The top half is your photo and the bottom half is the same scene as a crooked cartoon, with thin pen lines and flat colours. Stampsie draws it on your device, without an online service. Choose the colours, the detail and how wobbly the lines are.
+**Make a postcard.** The top half is your photo and the bottom half is the same scene as a crooked cartoon, with brushy black lines and flat colours. A small free model on your own device draws the lines, so nothing is sent anywhere and it costs nothing. Choose the colours, the detail and how wobbly the lines are.
 
 **Save or share.** Download one stamp, all of them in a ZIP, the slambook page, the collection or a postcard.
 
@@ -126,7 +126,7 @@ index.html          the landing page, at /
 app/index.html      the app, at /app/
 public/
   theme.js          sets light or dark before the page is drawn
-  models/           the upscaling models
+  models/           the upscaling models and the pen model
 src/
   core/             drawing and maths: stamps, edges, crops, pages, export
   upscale/          runs the models, with a plain fallback
@@ -181,6 +181,7 @@ Search engines may list the site. The `canonical` lines in `index.html` and `app
 
 ## Credits and licences
 
+- Pen lines on postcards: [Informative Drawings](https://github.com/carolineec/informative-drawings) by Caroline Chan, Fredo Durand and Phillip Isola, MIT licence (`public/models/LICENSE.txt`). It runs on your device
 - Upscaling models: ESRGAN slim from [UpscalerJS](https://github.com/thekevinscott/UpscalerJS) by Kevin Scott, MIT licence (`public/models/LICENSE.txt`)
 - TensorFlow.js, Apache 2.0
 - The Scrawl font was drawn for this project by `tools/make-scrawl.py` (MIT, like the rest)

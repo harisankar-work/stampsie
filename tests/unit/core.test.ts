@@ -167,5 +167,10 @@ describe('doodle', () => {
   it('keeps a changing sky as one shape and the house as another', () => {
     const d = doodle(px, options); expect(d.fills.length).toBe(2); expect(d.fills[0]!.c).not.toBe(d.fills[1]!.c); expect(d.lines.length).toBeGreaterThan(3);
   });
+  it('uses the lines of the pen network when it has them', () => {
+    const ink = new Uint8Array(576 * 384); for (let y = 100; y < 300; y++) for (let x = 100; x < 104; x++) ink[y * 576 + x] = 220;
+    const d = doodle(px, options, { ink, width: 576, height: 384 }), line = d.blobs.find((b) => Math.abs(b[0]! - 177) < 30)!; expect(line).toBeDefined();
+    const ys = line.filter((_, i) => i % 2); expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(300); expect(d.lines.every((l) => l.p.length < 14)).toBe(true);
+  });
   it('manages a plain picture', () => { const d = doodle(new Uint8ClampedArray(600 * 400 * 4).fill(128), options); expect(d.fills.length).toBe(1); expect(d.blobs.length).toBe(0); });
 });

@@ -299,7 +299,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 | CARD-4 | M | Drag, pinch or arrow keys choose the part that shows. The stamp's own crop does not change | |
 | CARD-5 | M | The same photo and settings always give the same drawing, on the screen and in the file | Checked by unit test |
 
-How it is drawn (`src/core/doodle.ts`): the crop is read at 600 x 400, flattened with a Kuwahara filter, sorted into a few colours and split into shapes. Shapes with no real edge between them are joined. The outlines are traced once, bent by smooth noise and drawn as short pen strokes. Eyes and letters come from a second pass that looks for thin dark strokes. The result is a list of shapes, so it is sharp at any size.
+How it is drawn (`src/core/doodle.ts`): the crop is read at 600 x 400, flattened with a Kuwahara filter, sorted into a few colours and split into shapes. Shapes with no real edge between them are joined. The outlines are traced once, bent by smooth noise and drawn as short pen strokes. Eyes and letters come from a second pass that looks for thin dark strokes. That tracing is the fallback for devices without a graphics chip. Normally the lines come from the pen network (`src/pen/model.ts`, 4.3 MB, loaded when Postcard is first used), at 576 x 384. Its ink also decides which steps in brightness are only shadows, so a shaded object stays one flat colour. The result is a list of shapes, so it is sharp at any size.
 
 
 #### Saving and undo
@@ -390,7 +390,7 @@ src/
   ui/              React components by view
 index.html         the landing page, at /
 app/index.html     the app, at /app/
-public/models/     slim-x2.json, slim-x4.json, licence
+public/models/     slim-x2.json, slim-x4.json, pen.bin, licence
 ```
 
 Dependencies point one way: `ui` -> `state` -> `core`. `core` imports nothing from the others.

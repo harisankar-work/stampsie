@@ -260,6 +260,13 @@ test('makes a postcard: the photo above, its drawing below, on the device (CARD-
   expect(execFileSync('python3', ['-I', '-c', "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');n=lambda y:len({i.getpixel((x,y)) for x in range(1080)});print(n(719)>60, n(1300)<n(300), min(i.convert('RGBA').getchannel('A').getextrema())==255)", f.path]).toString().trim()).toBe('True True True');
 });
 
+test('traces the postcard when the pen network cannot be loaded (CARD-2)', async ({ page }) => {
+  // Pretends there is a real graphics chip, so that the app asks for the network.
+  await page.addInitScript(() => { const get = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, n: number) { return n === 0x9246 ? 'A real chip' : get.call(this, n); }; });
+  let asked = 0; await page.route('**/pen.bin', (r) => { asked++; return r.fulfill({ status: 200, body: '' }); });
+  await open(page); await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 }); expect(asked).toBe(1);
+});
+
 test('every page style is different, is kept, and reaches the file (SLB-3)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 's.jpg', 600, 750)]); await settled(page, 1);
   await button(page, 'Slambook').click();
