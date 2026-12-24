@@ -1,7 +1,7 @@
 import { filmLength, filmSize } from '../../src/core/film';
 import { mp4 } from '../../src/core/mp4';
 import { planBack, wrap } from '../../src/core/cardback';
-import { doodle, rasterFor } from '../../src/core/doodle';
+import { doodle, rasterFor, vote } from '../../src/core/doodle';
 import { penSize } from '../../src/pen/model';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -183,6 +183,11 @@ describe('doodle', () => {
       expect(Math.abs(d.height - 1000 / ratio)).toBeLessThan(4); expect(Math.min(out.width, out.height)).toBe(1080); expect(out.width * b).toBe(out.height * a);
       expect([pen.width % 64, pen.height % 64]).toEqual([0, 0]); expect(Math.abs(pen.width / pen.height / ratio - 1)).toBeLessThan(0.02);
     }
+  });
+  it('cleans the edges of every colour, also the last ones', () => {
+    // A speck of each colour, on a field of another, takes the colour round it.
+    const W = 12, clean = (field: number, speck: number) => { const l = new Uint8Array(W * W).fill(field); l[5 * W + 5] = speck; return [...new Set(vote(l, W, W, 2))]; };
+    for (let i = 0; i < 18; i++) { expect(clean(i, (i + 1) % 18)).toEqual([i]); expect(clean(0, 17)).toEqual([0]); }
   });
   it('manages a plain picture', () => { const d = doodle(new Uint8ClampedArray(600 * 400 * 4).fill(128), size, options); expect(d.fills.length).toBe(1); expect(d.blobs.length).toBe(0); });
 });

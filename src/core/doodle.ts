@@ -64,8 +64,8 @@ function sort(ch: Float32Array[], n: number, r: () => number, shade = 1): Uint8A
   return out;
 }
 /** Each pixel takes the commonest colour around it, so ragged edges become clean. */
-function vote(l: Uint8Array, W: number, H: number, n: number, r: number): Uint8Array {
-  const out = new Uint8Array(l.length), c = new Uint16Array(n);
+export function vote(l: Uint8Array, W: number, H: number, r: number): Uint8Array {
+  const n = l.reduce((a, b) => Math.max(a, b), 0) + 1, out = new Uint8Array(l.length), c = new Uint16Array(n);
   for (let y = 0; y < H; y++) {
     c.fill(0);
     const col = (x: number, by: number) => { if (x >= 0 && x < W) for (let j = Math.max(0, y - r); j <= Math.min(H - 1, y + r); j++) c[l[j * W + x]!]! += by; };
@@ -182,8 +182,8 @@ export function doodle(px: Uint8ClampedArray, { width: W, height: H }: { width: 
   for (let i = 0; i < N; i++) raw[0]![i] = 0.1 + 0.88 * Math.min(1, Math.max(0, (raw[0]![i]! - lo) / span)) ** power;
   let ink: Float32Array | undefined;
   if (drawn) { const d = new Float32Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) d[y * W + x] = drawn.ink[Math.floor(((y + 0.5) * drawn.height) / H) * drawn.width + Math.floor(((x + 0.5) * drawn.width) / W)]! / 255; ink = blur(d, W, H, 1); }
-  const n = [7, 10, 14][o.detail]!, flat = flatten(flatten(raw, W, H, [6, 5, 3][o.detail]!), W, H, 3);
-  let l = sort(flat, ink ? n + 4 : n, r, ink ? 0.6 : 1); l = vote(vote(l, W, H, n, 3), W, H, n, 2);
+  const n = [7, 10, 14][o.detail]! + (ink ? 4 : 0), flat = flatten(flatten(raw, W, H, [6, 5, 3][o.detail]!), W, H, 3);
+  let l = sort(flat, n, r, ink ? 0.6 : 1); l = vote(vote(l, W, H, 3), W, H, 2);
   const { id, areas } = shapes(l, flat, W, H, (ink ? [600, 230, 110] : [750, 380, 150])[o.detail]!, (ink ? [0.075, 0.055, 0.04] : [0.085, 0.065, 0.05])[o.detail]!, ink);
 
   // ---------- colours ----------
