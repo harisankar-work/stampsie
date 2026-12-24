@@ -135,6 +135,10 @@ nav button:not([aria-current]) { font-weight: 500; }
 .face[inert] { visibility: hidden; }
 .stage:has(.desk[data-phase=post]) { overflow: visible; z-index: 2; }
 .write { width: 100%; cursor: text; }
+/* The stamp on the card can be pressed. It is never smaller than a fingertip. */
+.on-stamp { position: absolute; z-index: 3; min-width: 44px; min-height: 44px; border-radius: 4px; }
+.face[inert] .on-stamp { display: none; }
+.to-card { margin: 14px 16px 6px; }
 .sides { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; max-width: 560px; justify-self: center; }
 .sides .press { max-width: none; font-size: clamp(1.375rem, 6.4vw, 1.875rem); }
 .sides .quiet { background: var(--bg); }

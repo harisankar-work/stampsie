@@ -12,7 +12,7 @@ import { ARROWS, useDrag } from './drag';
 import { Choices, dpr, Modal, Slider, Tool, useSize } from './kit';
 
 export function CropDialog() {
-  const photo = useApp(current)!, tick = useApp((s) => s.mediaTick);
+  const photo = useApp((s) => s.doc.photos.find((p) => p.id === s.cropping) ?? current(s))!, tick = useApp((s) => s.mediaTick);
   // Work on a draft: Cancel throws it away, Done saves it.
   const [crop, setCrop] = useState<Crop>(photo.crop), [format, setFormat] = useState<FormatId>(photo.look.format);
   const area = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), { w: aw, h: ah } = useSize(area);
@@ -64,7 +64,7 @@ export function CropDialog() {
     if (e.key === '+' || e.key === '=') zoomTo((c) => c.zoom + 0.1);
     if (e.key === '-') zoomTo((c) => c.zoom - 0.1);
   };
-  const close = () => set({ dialog: null });
+  const close = () => set({ dialog: null, cropping: null });
   const done = () => {
     edit((d) => patchPhoto(d, photo.id, { crop, look }));
     close();

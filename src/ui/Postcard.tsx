@@ -84,7 +84,7 @@ export function Postcard() {
       </div>
       {photo && (
         <div className="punchbar">
-          {back ? <div className="aim"><p>Press the card to write on it.</p></div> : <div className="aim">
+          {back ? <div className="aim"><p>Press the card to write, or the stamp to change it.</p></div> : <div className="aim">
             <button type="button" className="round" aria-label="Zoom out" title="Zoom out" disabled={zoom <= 1} onClick={() => zoomTo(zoom - 0.2)}><Icon name="smaller" /></button>
             <p>{busy ? 'Drawing your photo' : 'Drag the picture to move it.'}</p>
             <button type="button" className="round" aria-label="Zoom in" title="Zoom in" disabled={zoom >= 4} onClick={() => zoomTo(zoom + 0.2)}><Icon name="bigger" /></button>

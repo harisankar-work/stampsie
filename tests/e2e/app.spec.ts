@@ -295,6 +295,21 @@ test('turns a postcard over, stamps it and saves both sides (CARD-8, CARD-9, CAR
   await expect(page.locator('#card-to')).toHaveValue('Asha\n12 Hill Road'); await expect.poll(async () => [await look('.written'), await look('.stuck'), await look('.marked')]).toEqual([written, stuck, marked]);
 });
 
+test('puts a different photo on the stamp than on the card (CARD-13)', async ({ page, browser }) => {
+  await open(page); await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 }); await button(page, 'Turn over').click(); await expect(button(page, 'Use a different photo')).toHaveCount(0); await button(page, 'Turn over').click();
+  await add(page, [await photo(browser, 'hills.jpg', 1200, 800)]); await expect(thumbs(page)).toHaveCount(1); const card = page.locator('.mailcard'), ready = () => expect(card).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 }); await ready();
+  const look = (part: string) => page.locator(part).evaluate((c) => (c as HTMLCanvasElement).toDataURL()), at = () => page.locator('.thumb[aria-current=true]').getAttribute('aria-label'), front = await look('.bed .final'), here = await at();
+  await button(page, 'Turn over').click(); await page.locator('#card-note').fill('Hello'); const own = await look('.stuck');
+  await page.getByRole('button', { name: 'Change the stamp' }).click(); await expect(button(page, 'Use a different photo')).toBeFocused(); await expect(button(page, 'Use a different photo')).toBeInViewport();
+  await page.locator('#stamp-picker').setInputFiles([await photo(browser, 'cafe.jpg', 600, 900)]); await expect(thumbs(page)).toHaveCount(2); await expect.poll(() => look('.stuck')).not.toBe(own); await expect(card).toBeInViewport();
+  // The card is still the same one, with the same drawing and message.
+  expect(await at()).toBe(here); await expect(page.locator('#card-note')).toHaveValue('Hello'); await ready(); expect(await look('.bed .final')).toBe(front); await expect(page.getByRole('radio', { name: 'Stamp 2' })).toBeChecked();
+  const plain = await look('.stuck'); await button(page, 'Crop stamp').click(); await expect(page.locator('dialog')).toBeVisible(); await pick(page, 'Square'); await button(page, 'Done').click(); await expect.poll(() => look('.stuck')).not.toBe(plain); expect(await at()).toBe(here);
+  const square = await look('.stuck'); await button(page, 'Design stamp').click(); await expect(page.locator('.thumb[aria-current=true]')).toHaveAttribute('aria-label', /cafe/); await expect(button(page, 'Back to the postcard')).toBeInViewport({ ratio: 1 }); await page.getByRole('radiogroup', { name: 'Edge' }).getByRole('radio').nth(2).check({ force: true }); await button(page, 'Back to the postcard').click();
+  await expect(page.locator('.thumb[aria-current=true]')).toHaveAttribute('aria-label', /hills/); await expect(page.locator('#card-note')).toHaveValue('Hello'); await expect.poll(() => look('.stuck')).not.toBe(square);
+  await page.waitForTimeout(700); await page.reload(); await page.getByRole('button', { name: /hills/ }).click(); await button(page, 'Turn over').click(); await expect(page.getByRole('radio', { name: 'Stamp 2' })).toBeChecked();
+});
+
 test('makes a flip video and one picture of both sides (CARD-11, CARD-12)', async ({ page, browser }) => {
   await open(page); await add(page, [await photo(browser, 'a.jpg', 900, 600)]); await expect(thumbs(page)).toHaveCount(1); await button(page, 'Postcard').click(); await expect(page.locator('.mailcard')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
   await button(page, 'Download').click(); await pick(page, 'HD'); await pick(page, 'Both sides in one picture'); await expect(page.getByTestId('size')).toHaveText('2388 x 1592 pixels'); const f = await download(page), i = inspect(f.path); expect([f.name, i.w, i.h]).toEqual(['a postcard both sides.png', 2388, 1592]);

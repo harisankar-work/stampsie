@@ -3,13 +3,13 @@ import { backOf, drawBack, drawBackMark, drawBackStamp, edgeColours, markAt, MES
 import { aspect, cardRatio, PEN_COLOURS } from '../core/formats';
 import type { CardBack as Card, Photo } from '../core/types';
 import { PostDesk } from '../motion/posting';
-import { fontsFor } from '../state/actions';
+import { cropBeside, fontsFor, importFiles } from '../state/actions';
 import { patchPhoto, stampOn } from '../state/doc';
 import { doodleNow } from '../state/doodles';
 import { stampFor, trueSize } from '../state/media';
-import { app, edit, useApp } from '../state/store';
+import { app, calm, designStamp, edit, useApp } from '../state/store';
 import { fontOptions } from './Controls';
-import { Choices, dpr, Field, Group, Swatches, Toggle } from './kit';
+import { Choices, dpr, Field, Group, Icon, showSettings, Swatches, Toggle } from './kit';
 import { StampPic } from './StampPic';
 
 export const setBack = (p: Photo, c: Partial<Card>) => edit((d) => patchPhoto(d, p.id, { back: { ...backOf(p), ...c } }));
@@ -32,17 +32,30 @@ export function BackFace({ bed, photo, w, h, drawn, up }: { bed: RefObject<HTMLD
     if (!up || posted.has(once)) return;
     posted.add(once); void desk.current!.post(turned ? 0.42 : 0);
   }, [up, once]);
-  return null;
+  const p = planBack(cardRatio(o.shape), aspect(one.look, one.crop, trueSize(one))), share = (v: number, of: number) => `${(v / of) * 100}%`;
+  return <button type="button" className="on-stamp" aria-label="Change the stamp" title="Change the stamp" style={{ left: share(p.stamp.x, p.W), top: share(p.stamp.y, p.H), width: share(p.stamp.w, p.W), height: share(p.stamp.h, p.H) }} onClick={() => { const g = document.getElementById('card-stamp'); g?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); g?.querySelector<HTMLElement>('input:checked, button')?.focus({ preventScroll: true }); }} />;
 }
 
 export function BackControls({ photo }: { photo: Photo }) {
-  const photos = useApp((s) => s.doc.photos), b = backOf(photo), one = stampOn(photos, photo);
+  const photos = useApp((s) => s.doc.photos), importing = useApp((s) => !!s.importing), b = backOf(photo), one = stampOn(photos, photo), file = useRef<HTMLInputElement>(null);
   const change = (c: Partial<Card>) => { setBack(photo, c); void fontsFor(); };
   return (
     <>
       <div className="field"><label htmlFor="card-note">Message</label><textarea id="card-note" rows={4} maxLength={MESSAGE_MAX} value={b.text} placeholder="Write something" onChange={(e) => change({ text: e.target.value })} /></div>
       <div className="field"><label htmlFor="card-to">To</label><textarea id="card-to" rows={3} maxLength={TO_MAX} value={b.to} placeholder="Name and address, up to 4 lines" onChange={(e) => change({ to: e.target.value })} /></div>
-      {photos.length > 1 && <Group title="Stamp"><Choices kind="cards" label="Stamp on the card" value={one.id} onChange={(stamp) => change({ stamp })} options={photos.map((p, i) => ({ id: p.id, name: `Stamp ${i + 1}`, art: <StampPic photo={p} boxW={74} boxH={86} /> }))} /></Group>}
+      <div id="card-stamp"><Group title="Stamp">
+        {photos.length > 1 && <Choices kind="cards" label="Stamp on the card" value={one.id} onChange={(stamp) => change({ stamp })} options={photos.map((p, i) => ({ id: p.id, name: `Stamp ${i + 1}`, art: <StampPic photo={p} boxW={74} boxH={86} /> }))} />}
+        {photo.sample ? <p className="hint-text">Once you add your own photo, its stamp can be a different photo.</p> : (
+          <>
+            <button type="button" className="main" disabled={importing} onClick={() => file.current?.click()}><Icon name="plus" />Use a different photo</button>
+            <input ref={file} id="stamp-picker" type="file" accept="image/*,.heic,.heif" hidden onChange={(e) => { if (e.target.files?.length) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); void importFiles(e.target.files ?? [], photo.id); e.target.value = ''; }} />
+          </>
+        )}
+        <div className="pair">
+          <button type="button" className="quiet" onClick={() => cropBeside(one.id)}><Icon name="crop" />Crop stamp</button>
+          <button type="button" className="quiet" onClick={() => { designStamp(photo.id, one.id); for (const e of [window, document.querySelector('.controls')]) e?.scrollTo({ top: 0, behavior: 'instant' }); showSettings(); }}><Icon name="stamp" />Design stamp</button>
+        </div>
+      </Group></div>
       <Toggle label="Postmark" on={b.mark} onChange={(mark) => change({ mark })} />
       {b.mark && <div className="pair"><Field label="Place" value={b.place} onChange={(place) => change({ place })} max={20} /><Field label="Date" value={b.date} onChange={(date) => change({ date })} max={14} /></div>}
       <Group title="Pen"><Choices label="Pen" options={fontOptions} value={b.font} onChange={(font) => change({ font })} /></Group>

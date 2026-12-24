@@ -1,3 +1,4 @@
+import { backOf } from '../core/cardback';
 import { decode, toBlob } from '../core/canvas';
 import { DEFAULT_CROP } from '../core/formats';
 import type { Photo } from '../core/types';
@@ -68,13 +69,13 @@ export async function fontsFor() {
 // ---------- import ----------
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let queue: Promise<void> = Promise.resolve();
-/** Waits for start-up and for any import before it, so photos never mix with samples. */
-export function importFiles(list: Iterable<File>) {
+/** Waits for start-up and for any import before it, so photos never mix with samples. `card` is a photo whose postcard gets the new one as its stamp. */
+export function importFiles(list: Iterable<File>, card?: string) {
   const files = [...list];
-  if (files.length) queue = queue.then(start).then(() => run(files)).catch((e) => { console.error(e); say('The photos could not be added. Try again.'); });
+  if (files.length) queue = queue.then(start).then(() => run(files, card)).catch((e) => { console.error(e); say('The photos could not be added. Try again.'); });
   return queue;
 }
-async function run(files: File[]) {
+async function run(files: File[], on?: string) {
   const failed: string[] = [], first = app().doc.photos.some((p) => p.sample), look = lookForNew(current(app())), total = files.length, card = app().view === 'postcard';
   set({ importing: { done: 0, total }, dialog: null });
   history.hold(true);
@@ -99,6 +100,9 @@ async function run(files: File[]) {
     const got = await r;
     if (got) {
       edit((d) => addPhoto(d, got.photo));
+      // As the stamp of a card it does not take the card's place.
+      const host = app().doc.photos.find((p) => p.id === on);
+      if (host) { edit((d) => patchPhoto(d, host.id, { back: { ...backOf(host), stamp: got.photo.id } })); shown++; set({ importing: { done: i + 1, total } }); continue; }
       // One photo waits under the puncher to be lined up. Several are punched at once, and can each be lined up again later.
       // On the postcard it goes straight onto the card.
       set(card ? { selected: got.photo.id, step: 'finish', item: null } : { selected: got.photo.id, view: 'stamps', step: total === 1 ? 'punch' : 'finish', item: null });
@@ -127,7 +131,9 @@ export function duplicateSelected() {
   set({ selected: id });
   sound('stick');
 }
-export function openCrop(id: string) { set({ selected: id, dialog: 'crop' }); }
+export function openCrop(id: string) { set({ selected: id, cropping: null, dialog: 'crop' }); }
+/** Crops another photo than the selected one, such as the stamp on a card. */
+export const cropBeside = (id: string) => set({ cropping: id, dialog: 'crop' });
 
 // ---------- upscale ----------
 export const needsUpscale = (p: Photo) => !p.sample && !p.upscaled && upscalePlan('4x', p, upscaleArea()).useful && (isSmall(p) || (sharpnessOf(p) ?? Infinity) < SOFT_BELOW);

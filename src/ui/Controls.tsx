@@ -7,7 +7,7 @@ import { sound } from '../motion/sound';
 import { fontsFor, needsUpscale, openCrop, stopUpscale, upscalePhotos } from '../state/actions';
 import { arrangeAs, lookEverywhere, patchPhoto, setItems, setPageFormat, shuffle, stickAll, uid } from '../state/doc';
 import { mediaOf, originalOf } from '../state/media';
-import { current, edit, say, set, setLook, useApp, type Tab } from '../state/store';
+import { current, edit, go, say, set, setLook, useApp, type Tab } from '../state/store';
 import { warmUp } from '../upscale/model';
 import { upscaleArea, upscalePlan, type UpscaleMode } from '../upscale/plan';
 import { Choices, Field, Group, Icon, Paint, showSettings, Slider, Swatches, Toggle } from './kit';
@@ -22,10 +22,11 @@ export const formatChange = (l: Look, format: FormatId): Partial<Look> => ({ for
 
 const TABS: [Tab, string][] = [['crop', 'Crop'], ['design', 'Design'], ['words', 'Words'], ['print', 'Print & colour'], ['upscale', 'Upscale']];
 export function StampControls() {
-  const photo = useApp(current), tab = useApp((s) => s.tab);
+  const photo = useApp(current), tab = useApp((s) => s.tab), card = useApp((s) => s.designing?.stamp === s.selected);
   if (!photo) return null;
   return (
     <>
+      {card && <button type="button" className="main to-card" onClick={() => go('postcard')}><Icon name="left" />Back to the postcard</button>}
       <div className="tabs" role="tablist" aria-label="Stamp settings" onKeyDown={(e) => {
         const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, at = TABS.findIndex(([t]) => t === tab), next = TABS[(at + by + TABS.length) % TABS.length]!;
         if (by) { set({ tab: next[0] }); document.getElementById(`tab-${next[0]}`)?.focus(); }

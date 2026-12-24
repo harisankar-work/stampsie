@@ -27,7 +27,7 @@ export function startNav() {
     entry = read(e.state);
     if (leaving) leaving = false;
     else {
-      if (app().dialog) set({ dialog: null });
+      if (app().dialog) set({ dialog: null, cropping: null });
       if (entry.view !== app().view && !app().importing) go(entry.view);
     }
     follow();

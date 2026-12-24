@@ -20,13 +20,15 @@ interface App {
   selected: string | null; item: string | null;
   side: 'front' | 'back';     // of the postcard
   dialog: 'crop' | 'download' | null;
+  cropping: string | null;    // a photo to crop that is not the selected one
+  designing: { card: string; stamp: string } | null; // a card's stamp that is being changed in Stamps
   importing: { done: number; total: number } | null;
   upscaling: Progress | null;
   canUndo: boolean; unsaved: boolean;
   message: { text: string; id: number } | null;
 }
 export const useApp = create<App>(() => ({
-  doc: emptyDoc(), ready: false, mediaTick: 0, view: 'stamps', step: 'punch', tab: 'design', selected: null, item: null, side: 'front', dialog: null,
+  doc: emptyDoc(), ready: false, mediaTick: 0, view: 'stamps', step: 'punch', tab: 'design', selected: null, item: null, side: 'front', dialog: null, cropping: null, designing: null,
   importing: null, upscaling: null, canUndo: false, unsaved: false, message: null,
 }));
 export const app = () => useApp.getState();
@@ -68,6 +70,13 @@ export function goStep(step: Step) {
 /** Changes view and lets each stamp glide to its place in the next one. */
 export function go(view: View) {
   if (view === app().view) return;
-  const swap = () => flushSync(() => set({ view, item: null }));
+  // Back from changing the stamp of a card, that card is on the desk again.
+  const { designing: d, selected, doc } = app(), card = view === 'postcard' && d && selected === d.stamp && doc.photos.some((p) => p.id === d.card) ? { selected: d.card } : {};
+  const swap = () => flushSync(() => set({ view, item: null, designing: null, ...card }));
+  if (calm() || document.hidden) swap(); else glide(swap);
+}
+/** Opens a card's stamp in Stamps, with everything that can be changed there. */
+export function designStamp(card: string, stamp: string) {
+  const swap = () => flushSync(() => set({ view: 'stamps', step: 'finish', tab: 'design', selected: stamp, item: null, designing: { card, stamp } }));
   if (calm() || document.hidden) swap(); else glide(swap);
 }
