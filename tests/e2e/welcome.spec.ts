@@ -38,6 +38,8 @@ test('the landing page draws a postcard in the colours chosen, without loading t
   await expect(mail).toHaveAttribute('data-drawn', 'pop', { timeout: 15_000 }); await mail.scrollIntoViewIfNeeded(); const pop = await look();
   await page.getByRole('button', { name: 'Two inks' }).press('Enter'); await expect(mail).toHaveAttribute('data-drawn', 'ink');
   await expect(page.getByRole('button', { name: 'Two inks' })).toHaveAttribute('aria-pressed', 'true'); expect(await look()).not.toBe(pop);
+  // The chosen button stays readable under the pointer.
+  const like = page.getByRole('button', { name: 'Like the photo' }); await like.click(); await expect(like).toHaveCSS('background-color', 'rgb(29, 43, 40)');
   expect(asked.filter((u) => u.includes('pen.bin'))).toEqual([]);
 });
 
