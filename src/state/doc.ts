@@ -2,7 +2,8 @@ import { rng } from '../core/draw';
 import { aspect, DEFAULT_LOOK, pageRatio, PENS } from '../core/formats';
 import { autoLayout } from '../core/arrange';
 import { alike, printed, same, strong } from '../core/colour';
-import type { ArrangeId, Doc, Item, Look, Photo, StampItem, StickId } from '../core/types';
+import { mixItems, mixPhotos } from '../core/mixed';
+import type { ArrangeId, Doc, FormatId, Item, Look, MixedDoc, MixItem, MixStyle, Photo, StampItem, StickId } from '../core/types';
 
 /** Pure changes to the document. Every function returns a new Doc and leaves the old one alone. */
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -19,6 +20,7 @@ export function emptyDoc(): Doc {
       ],
     },
     collection: { mode: 'stock', columns: 0, title: 'My stamps', background: '#d7262e', names: false, format: 'auto' },
+    mixed: { format: 'p45', style: 'torn', match: true, photos: null, seed: 1, touched: false, items: [] },
     postcard: { shape: 'p34', colours: 'pop', detail: 1, wobble: 1, marks: true, seed: 1 },
     export: { width: 'auto', type: 'png', background: 'transparent' },
   };
@@ -31,7 +33,7 @@ export function migrate(saved: unknown): Doc | null {
   return {
     version: 1,
     photos: d.photos.map((p) => ({ ...p, sample: false, look: fullLook(p.look) })),
-    slambook: { ...base.slambook, ...d.slambook }, collection: { ...base.collection, ...d.collection }, postcard: { ...base.postcard, ...d.postcard }, export: { width: d.export?.width ?? base.export.width, type: d.export?.type ?? base.export.type, background: d.export?.background ?? base.export.background },
+    slambook: { ...base.slambook, ...d.slambook }, collection: { ...base.collection, ...d.collection }, mixed: { ...base.mixed, ...d.mixed }, postcard: { ...base.postcard, ...d.postcard }, export: { width: d.export?.width ?? base.export.width, type: d.export?.type ?? base.export.type, background: d.export?.background ?? base.export.background },
   };
 }
 
@@ -83,7 +85,7 @@ export function addPhoto(d: Doc, p: Photo): Doc {
 }
 export function removePhotos(d: Doc, gone: (p: Photo) => boolean): Doc {
   const ids = new Set(d.photos.filter(gone).map((p) => p.id));
-  return relayout({ ...d, photos: d.photos.filter((p) => !ids.has(p.id)), slambook: { ...d.slambook, items: d.slambook.items.filter((i) => i.kind !== 'stamp' || !ids.has(i.photoId)) } });
+  return relayout({ ...d, photos: d.photos.filter((p) => !ids.has(p.id)), mixed: unmix(d.mixed, ids), slambook: { ...d.slambook, items: d.slambook.items.filter((i) => i.kind !== 'stamp' || !ids.has(i.photoId)) } });
 }
 /** The stamp on the back of a photo's card. */
 export const stampOn = (photos: Photo[], p: Photo): Photo => photos.find((q) => q.id === p.back?.stamp) ?? p;
@@ -120,4 +122,32 @@ export const setItems = (d: Doc, items: Item[]): Doc => ({ ...d, slambook: { ...
 export function setPageFormat(d: Doc, format: Doc['slambook']['format']): Doc {
   const next = { ...d, slambook: { ...d.slambook, format } }, k = pageHeight(next) / pageHeight(d);
   return relayout({ ...next, slambook: { ...next.slambook, items: next.slambook.items.map((i) => ({ ...i, y: i.y * k })) } });
+}
+
+// ---------- mixed media ----------
+/** Takes photos out of the picture. When none is left it starts again by itself. */
+function unmix(m: MixedDoc, gone: Set<string>): MixedDoc {
+  const photos = m.photos?.filter((id) => !gone.has(id)) ?? null, items = m.items.filter((i) => !('photoId' in i) || !gone.has(i.photoId));
+  return m.touched && items.some((i) => i.kind === 'photo') ? { ...m, photos, items } : { ...m, photos: photos?.length ? photos : null, touched: false, items: [] };
+}
+const mix = (d: Doc, change: Partial<MixedDoc>): Doc => ({ ...d, mixed: { ...d.mixed, ...change } });
+/** Lays the picture out again with the photos that are in it now. */
+const remix = (d: Doc, change: Partial<MixedDoc>): Doc => { const on = mixPhotos(d).map((p) => p.id); return mix(d, { photos: d.mixed.touched && on.length ? on : d.mixed.photos, touched: false, items: [], ...change }); };
+export const shuffleMix = (d: Doc): Doc => remix(d, { seed: d.mixed.seed + 1 });
+export const styleMix = (d: Doc, style: MixStyle): Doc => remix(d, { style });
+/** New colours never move anything. */
+export const matchMix = (d: Doc, match: boolean): Doc => mix(d, { match });
+/** The first change by hand keeps every piece where it is, and from then on nothing is laid out by itself. */
+export const setMix = (d: Doc, items: MixItem[]): Doc => mix(d, { touched: true, items });
+export const patchMix = (d: Doc, id: string, change: Partial<MixItem>): Doc => setMix(d, mixItems(d).map((i) => (i.id === id ? ({ ...i, ...change } as MixItem) : i)));
+/** A picture made by hand gets the photo as one more piece. Otherwise it is laid out again with it. */
+export function mixIn(d: Doc, photoId: string): Doc {
+  const H = 1000 / pageRatio(d.mixed.format), n = d.mixed.items.length;
+  if (!d.mixed.touched) return mix(d, { photos: [...mixPhotos(d).map((p) => p.id), photoId] });
+  return setMix(d, [...mixItems(d), { id: uid(), kind: 'photo', photoId, cut: 'torn', print: 'none', shape: 'orig', colour: 'c3', seed: n + 1, size: 380, rotation: n % 2 ? 0.05 : -0.05, x: 400 + (n % 3) * 100, y: H / 2 }]);
+}
+/** A hand-made picture keeps its layout in a new shape, and moves with the height. */
+export function setMixFormat(d: Doc, format: FormatId): Doc {
+  const k = pageRatio(d.mixed.format) / pageRatio(format);
+  return mix(d, { format, items: d.mixed.items.map((i) => ({ ...i, y: i.y * k })) });
 }

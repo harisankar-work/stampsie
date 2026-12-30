@@ -1,4 +1,4 @@
-import type { ArrangeId, CardShape, CollectionMode, Crop, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, Size, StickerId, StickId, ThemeId } from './types';
+import type { ArrangeId, CardShape, CollectionMode, Crop, CutId, EdgeId, FilterId, FontId, FormatId, LayoutId, Look, MarkId, MixStyle, PatternId, Size, StickerId, StickId, StrokeId, ThemeId } from './types';
 
 export const FORMATS: { id: FormatId; name: string; ratio: number }[] = [
   { id: 'p45', name: 'Portrait 4:5', ratio: 4 / 5 },
@@ -20,6 +20,11 @@ export const MATCHED: [ThemeId, string][] = [['opposite', 'Opposite'], ['deep', 
 export const ARRANGES: [ArrangeId, string][] = [['scrap', 'Scrapbook'], ['feature', 'One big stamp'], ['mosaic', 'Mosaic'], ['rows', 'Neat rows'], ['pile', 'Loose pile']];
 export const COLLECTIONS: [CollectionMode, string][] = [['stock', 'Stock book'], ['album', 'Album page'], ['sheet', 'Mint sheet'], ['wall', 'Plain wall']];
 export const STICKERS: [StickerId, string][] = [['heart', 'Heart'], ['star', 'Star'], ['flower', 'Flower'], ['smile', 'Smiley'], ['bolt', 'Bolt'], ['arrow', 'Arrow'], ['squiggle', 'Squiggle'], ['mark', 'Postmark']];
+export const MIXES: [MixStyle, string][] = [['torn', 'Torn paper'], ['pop', 'Pop print'], ['zine', 'Zine'], ['paint', 'Paint box'], ['letters', 'Old letters']];
+export const CUTS: [CutId, string][] = [['torn', 'Torn'], ['cut', 'Cut out'], ['circle', 'Circle'], ['strips', 'Strips']];
+export const PATTERNS: [PatternId, string][] = [['plain', 'Plain'], ['news', 'Newsprint'], ['grid', 'Squared'], ['ruled', 'Ruled'], ['music', 'Music'], ['stripes', 'Stripes'], ['spots', 'Spots']];
+export const STROKES: [StrokeId, string][] = [['brush', 'Brush stroke'], ['blob', 'Blob'], ['wash', 'Watercolour'], ['splash', 'Splashes']];
+export const MARKS: [MarkId, string][] = [['ring', 'Ring'], ['scribble', 'Scribble'], ['arrow', 'Arrow'], ['crosses', 'Crosses'], ['rays', 'Rays'], ['lines', 'Lines']];
 
 /** Colours carry names so that swatches can be read out. */
 export const INKS: [string, string][] = [['#a3142a', 'Crimson'], ['#d8452b', 'Vermilion'], ['#b36a00', 'Ochre'], ['#1c5b3f', 'Bottle green'], ['#0d6c74', 'Teal'], ['#1d3f94', 'Blue'], ['#5a2a7a', 'Violet'], ['#26222b', 'Black']];

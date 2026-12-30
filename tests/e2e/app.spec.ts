@@ -511,7 +511,7 @@ test('every layout, edge and print style draws, and outside the edge is clear (S
 
 test('nothing scrolls sideways at 360 px, and a wheel or finger on empty paper scrolls (SLB-7)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 }); await open(page); await expect(thumbs(page)).toHaveCount(6);
-  for (const v of ['Stamps', 'Slambook', 'Collection', 'Postcard']) {
+  for (const v of ['Stamps', 'Slambook', 'Collection', 'Postcard', 'Mixed media']) {
     await button(page, v).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
@@ -530,7 +530,7 @@ test('controls are at least 44 px and TensorFlow.js is not loaded at first', asy
   const js: string[] = []; page.on('response', (r) => { if (r.url().endsWith('.js')) js.push(r.url()); });
   await open(page); await expect(thumbs(page)).toHaveCount(6); await page.waitForTimeout(300);
   expect(js.filter((u) => !u.endsWith('/theme.js'))).toHaveLength(1);
-  for (const v of ['Stamps', 'finish', 'Slambook', 'Collection', 'Postcard']) {
+  for (const v of ['Stamps', 'finish', 'Slambook', 'Collection', 'Postcard', 'Mixed media']) {
     await (v === 'finish' ? punch(page) : button(page, v).click());
     const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, .choice, .swatch, .toggle, input[type=range], input[type=text]')].filter((e) => e.offsetParent && !e.closest('.cell')).map((e) => ({ n: e.className + e.textContent, w: e.offsetWidth, h: e.offsetHeight })).filter((b) => b.w < 44 || b.h < 44));
     expect(small).toEqual([]);
@@ -649,4 +649,80 @@ test('a caption shows its own font once it has loaded, not the one it was first 
     await page.getByRole('radio', { name: pen }).check(); await page.waitForTimeout(500);
     expect(await shot()).toBe(first); expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loading').length)).toBe(0);
   }
+});
+
+test('mixed media: made at once, then moved, changed, undone and kept (MIX-1 to MIX-3)', async ({ page, browser }, info) => {
+  await open(page); await add(page, [await photo(browser, 'a.jpg', 900, 1200), await photo(browser, 'b.jpg', 1200, 900, 200)]); await settled(page, 2);
+  await button(page, 'Mixed media').click();
+  const main = page.locator('.mix-photo').first(), at = () => main.evaluate((e) => (e as HTMLElement).style.transform), all = () => page.locator('.mixed-page .item').evaluateAll((l) => l.map((e) => (e as HTMLElement).style.transform).join());
+  await expect(main).toBeVisible();
+  const first = await all();
+  await page.getByRole('button', { name: 'Shuffle' }).click(); expect(await all()).not.toBe(first);
+  // Moved by keys, by the pointer, and by its handle.
+  await main.focus(); await expect(page.locator('.frame')).toBeVisible();
+  let was = await at(); await page.keyboard.press('Shift+ArrowDown'); expect(await at()).not.toBe(was);
+  was = await at(); const b = (await page.locator('.frame').boundingBox())!;
+  const spot = await main.evaluate((e) => { const r = e.getBoundingClientRect(); for (let y = r.top + 20; y < r.bottom - 20; y += 12) for (let x = r.left + 20; x < r.right - 20; x += 12) if (document.elementFromPoint(x, y)?.closest('.item') === e) return { x, y }; return null; });
+  await page.mouse.move(spot!.x, spot!.y); await page.mouse.down(); await page.mouse.move(spot!.x + 30, spot!.y + 24, { steps: 4 }); await page.mouse.up();
+  expect(await at()).not.toBe(was); was = await at();
+  await button(page, 'Undo').or(page.getByRole('button', { name: 'Undo' })).first().click(); expect(await at()).not.toBe(was);
+  expect(b.width).toBeGreaterThan(40);
+  const wide = () => main.evaluate((e) => (e as HTMLElement).offsetWidth), w = await wide(), h = (await page.locator('.frame .handle').boundingBox())!;
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down(); await page.mouse.move(h.x + h.width / 2 - 25, h.y + h.height / 2 - 25, { steps: 4 }); await page.mouse.up();
+  expect(await wide()).toBeLessThan(w);
+  // Its own settings, and a new piece.
+  await pick(page, 'Circle'); await pick(page, 'Halftone'); await expect(page.getByRole('radio', { name: 'Square', exact: true }).first()).toBeChecked();
+  const n = await page.locator('.mixed-page .item').count();
+  await page.locator('.stickers').getByRole('button', { name: 'Tape' }).click(); await expect(page.locator('.mixed-page .item')).toHaveCount(n + 1);
+  await page.keyboard.press('Tab'); await page.locator('.item.on').focus(); await page.keyboard.press('Delete'); await expect(page.locator('.mixed-page .item')).toHaveCount(n);
+  await page.screenshot({ path: info.outputPath('mixed.png') });
+  const kept = await all();
+  await page.waitForTimeout(700); await page.reload(); await expect(thumbs(page)).toHaveCount(2); await expect(main).toBeVisible();
+  expect(await all()).toBe(kept);
+});
+
+test('mixed media saves what the screen shows, in every style (MIX-2, MIX-5)', async ({ page, browser }) => {
+  await open(page); await add(page, [await photo(browser, 'a.jpg', 900, 1200), await photo(browser, 'b.jpg', 1200, 900, 200)]); await settled(page, 2); await button(page, 'Mixed media').click();
+  const seen = new Set<string>();
+  for (const style of ['Torn paper', 'Pop print', 'Zine', 'Paint box', 'Old letters']) {
+    await pick(page, style); await expect(page.getByRole('radio', { name: style })).toBeChecked(); await page.waitForTimeout(250);
+    const shot = (await page.locator('.mixed-page').screenshot()).toString('base64');
+    await button(page, 'Download').click(); await expect(page.getByRole('radio', { name: 'Mixed media' })).toBeChecked();
+    await pick(page, /^HD/); const d = await download(page), i = inspect(d.path);
+    expect(d.name).toBe('mixed media.png'); expect([i.w, i.h]).toEqual([1080, 1350]);
+    // Both made small, then compared. The same drawing gives almost the same small picture.
+    const off = Number(execFileSync('python3', ['-I', '-c', `
+import sys,io,base64
+from PIL import Image,ImageChops,ImageStat
+a=Image.open(io.BytesIO(base64.b64decode(sys.stdin.read()))).convert('RGB').resize((108,135),Image.BOX);b=Image.open(sys.argv[1]).convert('RGB').resize((108,135),Image.BOX)
+print(sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)/3)`, d.path], { input: shot }).toString());
+    expect(off).toBeLessThan(5);
+    seen.add(JSON.stringify(i.mid) + JSON.stringify(i.corner));
+    await page.keyboard.press('Escape'); await expect(page.locator('dialog')).toHaveCount(0);
+  }
+  expect(seen.size).toBeGreaterThan(2);
+});
+
+test('mixed media: a photo added there stays there, and the row brings others in (MIX-4)', async ({ page, browser }) => {
+  const one = await photo(browser, 'p.jpg', 500, 600);
+  await open(page); await add(page, Array.from({ length: 5 }, (_, i) => ({ ...one, name: `p${i}.jpg` }))); await settled(page, 5); await button(page, 'Mixed media').click();
+  const inIt = (n: number) => expect.poll(() => page.locator('.mix-photo').evaluateAll((l) => new Set(l.map((e) => e.getAttribute('aria-label'))).size)).toBe(n);
+  await inIt(4); await page.getByRole('button', { name: /p4.jpg, not in the picture/ }).click(); await inIt(5);
+  await add(page, [{ ...one, name: 'late.jpg' }]); await expect(thumbs(page)).toHaveCount(6); await inIt(6);
+  await expect(page.locator('nav [aria-current]')).toHaveText('Mixed media');
+});
+
+test('mixed media: a finger scrolls the page over a piece that is not chosen, and a tap chooses it (MIX-6)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone');
+  await open(page); await button(page, 'Mixed media').click();
+  const it = page.locator('.mix-photo').first();
+  expect(await it.evaluate((e) => getComputedStyle(e).touchAction)).toBe('pan-y');
+  const items = await page.locator('.mixed-page .item').evaluateAll((l) => l.map((e) => (e as HTMLElement).style.transform).join());
+  const box = (await page.locator('.mixed-page').boundingBox())!, cdp = await page.context().newCDPSession(page), x = box.x + box.width / 2;
+  const y = box.y + box.height * .7, touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', to: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: to }] });
+  await touch('touchStart', y); for (let by = 10; by <= 200; by += 10) { await touch('touchMove', y - by); await page.waitForTimeout(16); } await touch('touchEnd', 0);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(80);
+  expect(await page.locator('.mixed-page .item').evaluateAll((l) => l.map((e) => (e as HTMLElement).style.transform).join())).toBe(items);
+  await page.evaluate(() => scrollTo(0, 0)); await page.touchscreen.tap(x, box.y + box.height * .7);
+  await expect(page.locator('.item.on')).toHaveCount(1); await expect(page.locator('.frame')).toBeVisible();
 });

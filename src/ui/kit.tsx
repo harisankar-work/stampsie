@@ -6,7 +6,7 @@ const PATHS = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', bin: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', sound: 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6', mute: 'M4 9v6h4l5 4V5L8 9zM17 10l4 4m0-4-4 4',
   moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8',
   shuffle: 'M3 7h4l10 10h4M3 17h4l3-3m4-4 3-3h4M18 4l3 3-3 3M18 14l3 3-3 3', text: 'M5 6V4h14v2M12 4v16M9 20h6', bigger: 'M12 7v10M7 12h10M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20', smaller: 'M7 12h10M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20',
-  tiltl: 'M4 9h5V4M4.6 9A9 9 0 1 1 3 14', tiltr: 'M20 9h-5V4M19.4 9A9 9 0 1 0 21 14', front: 'M12 3 2 9l10 6 10-6zM2 15l10 6 10-6', off: 'M6 6l12 12M18 6 6 18', flip: 'M12 3v18M8 7 3 17h5zM16 7l5 10h-5z', share: 'M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8', upscale: 'M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7',
+  tiltl: 'M4 9h5V4M4.6 9A9 9 0 1 1 3 14', tiltr: 'M20 9h-5V4M19.4 9A9 9 0 1 0 21 14', front: 'M12 3 2 9l10 6 10-6zM2 15l10 6 10-6', back: 'M12 9 2 15l10 6 10-6zM2 9l10-6 10 6', off: 'M6 6l12 12M18 6 6 18', flip: 'M12 3v18M8 7 3 17h5zM16 7l5 10h-5z', share: 'M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8', upscale: 'M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7',
 };
 export type IconName = keyof typeof PATHS;
 export const Icon = ({ name }: { name: IconName }) => (

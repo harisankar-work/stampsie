@@ -16,7 +16,7 @@ The name lives in `src/name.ts`, `index.html`, `app/index.html` and `README.md`.
 ## Rules
 
 - Imports point one way: `ui` -> `state` -> `core`. `src/core/` has no React and no store.
-- One renderer for screen and export. Screen pieces are drawn with the same functions as the file (`drawStampItem`, `collectionCell`), then placed with CSS. Never write a second drawing path.
+- One renderer for screen and export. Screen pieces are drawn with the same functions as the file (`drawStampItem`, `collectionCell`, `drawMixItem`), then placed with CSS. Never write a second drawing path.
 - The original photo blob is never changed. The store holds only JSON; blobs and canvases live in `state/media.ts`.
 - Change the document only through `edit()` and the pure functions in `state/doc.ts`. A gesture is saved once, at its end.
 - Never send photos anywhere. No analytics, no remote fonts. The CSP is in `csp.json` and `vercel.json`: keep them the same.

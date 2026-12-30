@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { NAME } from '../name';
 import { setSound, soundOn } from '../motion/sound';
 import { saveNow, fontsFor, importFiles, start } from '../state/actions';
@@ -10,12 +10,13 @@ import { DownloadDialog } from './DownloadDialog';
 import { flipTheme, isDark, onTheme } from '../theme';
 import { Icon } from './kit';
 import { imagesIn, pickFiles } from './pick';
+import { Mixed, MixedControls } from './Mixed';
 import { Postcard, PostcardControls } from './Postcard';
 import { Slambook } from './Slambook';
 import { Stage } from './Stage';
 import { Tray } from './Tray';
 
-const VIEWS: [View, string][] = [['stamps', 'Stamps'], ['slambook', 'Slambook'], ['collection', 'Collection'], ['postcard', 'Postcard']];
+const VIEWS: [View, string][] = [['stamps', 'Stamps'], ['slambook', 'Slambook'], ['collection', 'Collection'], ['postcard', 'Postcard'], ['mixed', 'Mixed media']];
 
 export function App() {
   const view = useApp((s) => s.view), lining = useApp((s) => s.view === 'stamps' && s.step === 'punch' && !s.importing), dialog = useApp((s) => s.dialog), hasPhoto = useApp((s) => s.doc.photos.some((p) => p.id === s.selected)), [over, setOver] = useState(false);
@@ -40,8 +41,8 @@ export function App() {
       <Header view={view} />
       <main>
         <h2 className="sr">{VIEWS.find(([v]) => v === view)![1]}</h2>
-        <div className="counter">{view === 'stamps' ? <Stage /> : view === 'slambook' ? <Slambook /> : view === 'collection' ? <Collection /> : <Postcard />}{view !== 'collection' && <Tray />}</div>
-        <aside className="controls" aria-label="Settings">{lining ? <PunchControls /> : view === 'stamps' ? <StampControls /> : view === 'slambook' ? <SlambookControls /> : view === 'collection' ? <CollectionControls /> : <PostcardControls />}</aside>
+        <div className="counter">{view === 'stamps' ? <Stage /> : view === 'slambook' ? <Slambook /> : view === 'collection' ? <Collection /> : view === 'mixed' ? <Mixed /> : <Postcard />}{view !== 'collection' && <Tray />}</div>
+        <aside className="controls" aria-label="Settings">{lining ? <PunchControls /> : view === 'stamps' ? <StampControls /> : view === 'slambook' ? <SlambookControls /> : view === 'collection' ? <CollectionControls /> : view === 'mixed' ? <MixedControls /> : <PostcardControls />}</aside>
       </main>
       <div className="bar"><Buttons /></div>
       <input id="picker" type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => { void importFiles(e.target.files ?? []); e.target.value = ''; }} />
@@ -72,11 +73,17 @@ async function leave(e: React.MouseEvent) {
   if (!why || confirm(`${why} Leave anyway?`)) location.assign('/');
 }
 function Header({ view }: { view: View }) {
-  const canUndo = useApp((s) => s.canUndo && !s.importing), importing = useApp((s) => !!s.importing), [on, setOn] = useState(soundOn), dark = useSyncExternalStore(onTheme, isDark), at = VIEWS.findIndex(([v]) => v === view);
+  const canUndo = useApp((s) => s.canUndo && !s.importing), importing = useApp((s) => !!s.importing), [on, setOn] = useState(soundOn), dark = useSyncExternalStore(onTheme, isDark), nav = useRef<HTMLElement>(null);
+  // The names differ in length, so the line under the open one is measured, again when the window or the letters change.
+  useLayoutEffect(() => {
+    const n = nav.current!, mark = () => { const b = n.querySelector<HTMLElement>('[aria-current]')!; n.style.setProperty('--x', `${b.offsetLeft}px`); n.style.setProperty('--w', String(b.offsetWidth)); }, o = new ResizeObserver(mark);
+    mark(); for (const b of n.children) o.observe(b);
+    return () => o.disconnect();
+  }, [view]);
   return (
     <header>
       <h1><a href="/" aria-label={`${NAME}, home page`} onClick={leave}>{NAME}</a></h1>
-      <nav aria-label="Views" style={{ '--at': at } as React.CSSProperties}>
+      <nav aria-label="Views" ref={nav}>
         {VIEWS.map(([v, n]) => <button key={v} type="button" aria-current={v === view ? 'page' : undefined} disabled={importing && v !== view} onClick={() => go(v)}>{n}</button>)}
       </nav>
       <div className="head-tools">

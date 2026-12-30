@@ -3,11 +3,12 @@ import { decode, toBlob } from '../core/canvas';
 import { DEFAULT_CROP } from '../core/formats';
 import type { Photo } from '../core/types';
 import { loadFonts } from '../core/export';
+import { mixPhotos } from '../core/mixed';
 import { playStage, skip } from '../motion/ceremony';
 import { sound } from '../motion/sound';
 import { isSmall, SOFT_BELOW, upscaleArea, upscalePlan, type UpscaleMode } from '../upscale/plan';
 import type { Stop } from '../upscale/run';
-import { addPhoto, duplicatePhoto, emptyDoc, lookForNew, patchPhoto, removePhotos, uid } from './doc';
+import { addPhoto, duplicatePhoto, emptyDoc, lookForNew, mixIn, patchPhoto, removePhotos, uid } from './doc';
 import { addMedia, clearStamps, originalOf, prepare, sharpnessOf } from './media';
 import { loadDoc, saveBlob, saveDoc } from './persist';
 import { startNav } from './nav';
@@ -76,7 +77,7 @@ export function importFiles(list: Iterable<File>, card?: string) {
   return queue;
 }
 async function run(files: File[], on?: string) {
-  const failed: string[] = [], first = app().doc.photos.some((p) => p.sample), look = lookForNew(current(app())), total = files.length, card = app().view === 'postcard';
+  const failed: string[] = [], first = app().doc.photos.some((p) => p.sample), look = lookForNew(current(app())), total = files.length, card = app().view === 'postcard', mixing = app().view === 'mixed', stay = card || mixing;
   set({ importing: { done: 0, total }, dialog: null });
   history.hold(true);
   // Two are prepared at once, but they are shown in the order picked.
@@ -104,9 +105,10 @@ async function run(files: File[], on?: string) {
       const host = app().doc.photos.find((p) => p.id === on);
       if (host) { edit((d) => patchPhoto(d, host.id, { back: { ...backOf(host), stamp: got.photo.id } })); shown++; set({ importing: { done: i + 1, total } }); continue; }
       // One photo waits under the puncher to be lined up. Several are punched at once, and can each be lined up again later.
-      // On the postcard it goes straight onto the card.
-      set(card ? { selected: got.photo.id, step: 'finish', item: null } : { selected: got.photo.id, view: 'stamps', step: total === 1 ? 'punch' : 'finish', item: null });
-      if (!card && total > 1 && !skipped && (total <= 10 || shown < 8)) { await pause(0); skipped = !(await playStage(got.photo.id, each)); }
+      // On the postcard it goes straight onto the card, and a few added to a mixed media picture go into it.
+      if (mixing && total <= 4 && !mixPhotos(app().doc).some((p) => p.id === got.photo.id)) edit((d) => mixIn(d, got.photo.id));
+      set(stay ? { selected: got.photo.id, step: 'finish', item: null } : { selected: got.photo.id, view: 'stamps', step: total === 1 ? 'punch' : 'finish', item: null });
+      if (!stay && total > 1 && !skipped && (total <= 10 || shown < 8)) { await pause(0); skipped = !(await playStage(got.photo.id, each)); }
       shown++;
     }
     set({ importing: { done: i + 1, total } });

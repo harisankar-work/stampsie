@@ -44,6 +44,22 @@ export type TextItem = Placed & { kind: 'text'; text: string; font: FontId; colo
 export type StickerItem = Placed & { kind: 'sticker'; sticker: StickerId; colour: string; place?: string; date?: string };
 export type Item = StampItem | TextItem | StickerItem;
 
+export type MixStyle = 'torn' | 'pop' | 'zine' | 'paint' | 'letters';
+export type CutId = 'torn' | 'cut' | 'circle' | 'strips';
+export type PatternId = 'plain' | 'news' | 'grid' | 'ruled' | 'music' | 'stripes' | 'spots';
+export type StrokeId = 'brush' | 'blob' | 'wash' | 'splash';
+export type MarkId = 'ring' | 'scribble' | 'arrow' | 'crosses' | 'rays' | 'lines';
+/** One piece of a mixed media picture. `colour` is a hex colour, or `c0` to `c4` for one of the picture's own five, which change with its style. */
+export type MixItem = Placed & { colour: string; seed: number } & (
+  | { kind: 'photo'; photoId: string; cut: CutId; print: FilterId; shape: FormatId }
+  | { kind: 'stamp'; photoId: string }
+  | { kind: 'paper'; pattern: PatternId; torn: boolean; /** Height as a share of the width. */ tall: number }
+  | { kind: 'paint'; stroke: StrokeId }
+  | { kind: 'ink'; mark: MarkId }
+  | { kind: 'tape' });
+/** `photos` are the ones chosen for the picture; null takes the first few. `items` is empty until a piece is changed by hand, because until then the picture follows from the rest. */
+export interface MixedDoc { format: FormatId; style: MixStyle; match: boolean; photos: string[] | null; seed: number; touched: boolean; items: MixItem[] }
+
 export interface CollectionDoc {
   mode: CollectionMode; columns: number; title: string; background: string; names: boolean; format: FormatId | 'auto';
 }
@@ -52,6 +68,7 @@ export interface Doc {
   photos: Photo[];
   slambook: { format: FormatId; theme: ThemeId; stick: StickId; arrange: ArrangeId; seed: number; touched: boolean; items: Item[] };
   collection: CollectionDoc;
+  mixed: MixedDoc;
   postcard: { shape: CardShape; colours: 'pop' | 'true' | 'ink'; detail: number; wobble: number; marks: boolean; seed: number };
   /** `auto` is the largest size the photos fill. */
   export: { width: SizeId | 'auto'; type: FileType; background: string };
