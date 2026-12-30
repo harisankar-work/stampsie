@@ -1,6 +1,6 @@
 # Stampsie
 
-Turn photos into postage stamps, stick them on a slambook page, keep them as a collection, or draw them as cartoon postcards you can write on. Save everything in HD, 4K or larger. Everything happens in the browser: photos never leave the device.
+Turn photos into postage stamps, stick them on a slambook page, keep them as a collection, draw them as cartoon postcards you can write on, or mix them into a paper and paint collage. Save everything in HD, 4K or larger. Everything happens in the browser: photos never leave the device.
 
 **Open it: https://stampsie.vercel.app** (the app itself is at [/app/](https://stampsie.vercel.app/app/)). No account and nothing to install.
 
@@ -63,11 +63,13 @@ The pictures on this page were made with the drawn samples that come with the ap
 
 **Send both sides.** A picture on a phone cannot be turned over, so Stampsie can make a short **flip video**: the drawing, the card turning, the stamp, the postmark, and your message for long enough to read. It is an MP4 made on your device, with no sound. Or save **both sides in one picture**, which also prints well.
 
+**Mix paper and paint.** The **Mixed media** tab makes a collage from your photos at once: torn, cut out, round or in strips, over painted paper, brush strokes, tape and ink marks, with a stamp or two. Pick one of five styles (Torn paper, Pop print, Zine, Paint box, Old letters), press **Shuffle** for another, then move, resize, turn or change any piece, or add more.
+
 **Save or share.** Every screen has one **Download** button.
 
 | What | How it can be saved |
 |---|---|
-| One stamp, slambook page, collection | PNG, JPG or WebP |
+| One stamp, slambook page, collection, mixed media | PNG, JPG or WebP |
 | All stamps | A ZIP of pictures |
 | One postcard | Front, back, flip video (MP4), both sides in one picture, or both sides as a ZIP |
 | All postcards | A ZIP of fronts, backs, both, or one picture of each pair |
@@ -107,6 +109,7 @@ JPG, PNG and WebP work. HEIC works only where the browser can open it.
 | Slambook, with an item chosen | Arrow keys | Move it |
 | Slambook, with an item chosen | Delete or Backspace | Take it off the page |
 | Slambook, with an item chosen | Escape | Let go of it |
+| Mixed media, with a piece chosen | The same keys as the Slambook, and + - [ ] | Move, take off, let go, resize and turn |
 | Postcard | Arrow keys | Choose the part of the photo that shows |
 | Postcard | + and - | Zoom |
 
@@ -168,11 +171,14 @@ flowchart LR
   B --> D[Postcard drawing]
   C --> E[Slambook page]
   C --> F[Collection]
+  B --> J[Mixed media]
+  C --> J
   C --> G[Back of the postcard]
   D --> H[Flip video and both sides]
   G --> H
   E --> I[Download]
   F --> I
+  J --> I
   C --> I
   H --> I
 ```
@@ -222,6 +228,7 @@ Everything here runs on the visitor's own device. The only trained models are th
 | Postcard colours and shapes | Kuwahara filter, k-means, region merging, outline tracing | `src/core/doodle.ts` |
 | Upscaling | ESRGAN slim, tile by tile | `src/upscale/` |
 | Slambook layout | Random slicing trees, scored; then swaps | `src/core/arrange.ts` |
+| Mixed media layout | Random places, scored for overlap and holes | `src/core/mixed.ts` |
 | Page colours | Hue histogram, OKLCH colour schemes | `src/core/colour.ts` |
 | Crop | A rotated window that the photo always covers | `src/core/crop.ts` |
 | Print styles | Tone curves, sine-wave screens | `src/core/grade.ts` |

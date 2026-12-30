@@ -76,7 +76,7 @@ function crumpled(x: Ctx, H: number) {
 }
 
 /** A sheet with a ragged edge. The paper's pale inside shows along the tear. */
-function tornSheet(x: Ctx, seed: number, points: [number, number][], colour: string, inside?: () => void) {
+export function tornSheet(x: Ctx, seed: number, points: [number, number][], colour: string, inside?: () => void) {
   const edge = (depth: number) => {
     const r = rng(seed), path = new Path2D();
     points.forEach(([a, b], i) => {
@@ -91,7 +91,7 @@ function tornSheet(x: Ctx, seed: number, points: [number, number][], colour: str
     path.closePath(); return path;
   };
   const t = x.getTransform(), k = Math.hypot(t.a, t.b), outer = edge(0), inner = edge(9);
-  x.save(); x.shadowColor = 'rgba(30,20,20,.35)'; x.shadowBlur = 14 * k; x.shadowOffsetY = 5 * k; x.fillStyle = '#fffdf8'; x.fill(outer); x.restore();
+  x.save(); x.shadowColor = 'rgba(30,20,20,.35)'; x.shadowBlur = 14 * k; x.shadowOffsetX = -5 * t.b; x.shadowOffsetY = 5 * t.a; x.fillStyle = '#fffdf8'; x.fill(outer); x.restore();
   x.save(); x.clip(inner); x.fillStyle = colour; x.fillRect(-W, -W, W * 4, W * 5); inside?.(); x.restore();
 }
 

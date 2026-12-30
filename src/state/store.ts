@@ -2,10 +2,11 @@ import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import type { Doc, Look, Photo } from '../core/types';
 import { glide } from '../motion/glide';
+import { mixItems } from '../core/mixed';
 import { emptyDoc, patchPhoto } from './doc';
 import { History } from './history';
 
-export type View = 'stamps' | 'slambook' | 'collection' | 'postcard';
+export type View = 'stamps' | 'slambook' | 'collection' | 'postcard' | 'mixed';
 /** Making a stamp has two steps: line the photo up under the puncher, then finish the stamp that came out. */
 export type Step = 'punch' | 'finish';
 export type Tab = 'crop' | 'design' | 'words' | 'print' | 'upscale';
@@ -49,7 +50,7 @@ export function undo() {
   const { selected, item } = app();
   set({
     doc, selected: doc.photos.some((p) => p.id === selected) ? selected : (doc.photos.at(-1)?.id ?? null),
-    item: doc.slambook.items.some((i) => i.id === item) ? item : null,
+    item: doc.slambook.items.some((i) => i.id === item) || mixItems(doc).some((i) => i.id === item) ? item : null,
   });
 }
 let n = 0;

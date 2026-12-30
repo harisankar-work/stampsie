@@ -281,7 +281,7 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 
 | ID | Pri | Requirement | Accept when |
 |---|---|---|---|
-| DL-1 | M | One Download button on every screen: this stamp, all stamps (ZIP), slambook page, collection | Defaults to the current view. Off until there is a photo; the ZIP is offered from two stamps up |
+| DL-1 | M | One Download button on every screen: this stamp, all stamps (ZIP), slambook page, collection, postcards, mixed media | Defaults to the current view. Off until there is a photo; the ZIP is offered from two stamps up |
 | DL-2 | M | HD (1080 wide), 2K (1440), 4K (2160), Max; PNG, JPG, WebP | Exact pixel size shown before saving. Starts on the largest of 4K, 2K and HD that most of the photos fill, until the person picks one |
 | DL-3 | M | "Just the stamps, no words anywhere", for that download only | Saved design is unchanged |
 | DL-4 | M | Transparent or coloured background for single stamps | JPG never turns transparent areas black |
@@ -298,6 +298,21 @@ The copy must be honest: upscaling makes small photos moderately crisper. It can
 | CARD-3 | M | Colours (Pop, Like the photo, Two inks), detail, lines, small marks, zoom, Print again | Kept after a reload |
 | CARD-4 | M | Drag, pinch or arrow keys choose the part that shows. The stamp's own crop does not change | |
 | CARD-6 | M | Downloads: this postcard, or every postcard in a ZIP. The size names the shorter side | Checked in the files |
+
+### Mixed media
+
+Added on 30 December 2026: a fifth view that makes one collage picture from the photos themselves, not only from finished stamps.
+
+| ID | Must | Requirement | Check |
+|---|---|---|---|
+| MIX-1 | M | Opening the view shows a finished picture. Shuffle makes another from the same photos | 1, 2, 4 and 9 photos in every style; no photo leaves the page before it is turned |
+| MIX-2 | M | 5 styles: Torn paper, Pop print, Zine, Paint box, Old letters. Colours come from the photos, or from the style | All five reach the file |
+| MIX-3 | M | Any piece can be moved, resized, tilted, put to the front or back, copied, taken off or changed: cut, print, paper, paint, ink mark, colour. After a change by hand only Shuffle or a new style lays it out again | By touch, mouse, buttons and keys; kept after a reload |
+| MIX-4 | M | The first four photos are used. Pressing another in the row adds it; up to four added while on this view go in and the view stays | |
+| MIX-5 | M | Download makes the same picture at every size | The file is compared with the screen |
+| MIX-6 | M | On a phone a finger scrolls the page over a piece that is not chosen. A tap chooses it, and then it can be dragged | The pieces cover the page, so SLB-7 alone would leave nowhere to scroll |
+
+How it is made (`src/core/mixed.ts`): until something is changed by hand, only the style, the photos and a seed are saved, and `autoMix()` works out the pieces. Photo places are tried at random and scored for overlap and holes; small things go where they hide least. Newsprint is drawn as bars, so nothing in it can be read. Piece colours are saved as `c0` to `c4`, places in the picture's own five colours, so they follow a new style.
 | CARD-7 | M | A new scene is printed on a press (`src/motion/printing.ts`): the screen comes down over the photo, the squeegee moves while the drawing is made, then the colours, the lines, and the card lands. New colours are one pull. A press never waits, and reduced motion shows the card at once | Checked by browser test |
 | CARD-8 | M | The back (`src/core/cardback.ts`): a message, up to four address lines, one of the person's stamps, an optional postmark, and an edge in the drawing's colours. Each photo's card keeps its own. The front never changes | Kept after a reload |
 | CARD-13 | M | The stamp on a card can be another photo than the card's. It is added from the back of the card and leaves the card where it is. It can be cropped there, or designed in Stamps, with a way back to the same card | Checked by browser test |
@@ -374,6 +389,7 @@ src/
     edges.ts       perforation masks
     stamp.ts       renderStamp()
     slambook.ts    page themes, tape, stickers
+    mixed.ts       mixed media: styles, layout and every piece
     arrange.ts     autoLayout() and the 5 arrangements
     colour.ts      reads each photo's colours and mixes the matched pages
     papers.ts      every page drawn after the first six
@@ -440,6 +456,7 @@ interface Doc {
   photos: Photo[];
   slambook: { format: FormatId; theme: ThemeId; stick: 'tape' | 'corners' | 'none'; seed: number; touched: boolean; items: Item[] };
   collection: { mode: 'stock' | 'album' | 'sheet' | 'wall'; columns: number; title: string; background: string; names: boolean; format: FormatId | 'auto' };
+  mixed: { format: FormatId; style: MixStyle; match: boolean; photos: string[] | null; seed: number; touched: boolean; items: MixItem[] };
   export: { width: 'auto' | '1080' | '1440' | '2160' | 'max'; type: 'png' | 'jpg' | 'webp'; background: string };
 }
 ```
@@ -612,7 +629,7 @@ Six flat, drawn scenes, made as SVG so no photo rights are involved: beach sunse
 
 ### Layout
 
-**Phone (under 900 px).** Header with name, sound, undo. Three tabs. Stage with the puncher or the stamp, then the photos and the Punch button, or the tools and the stamps. Choices below. Fixed bottom bar with Add photos and Download, above the safe area.
+**Phone (under 900 px).** Header with name, sound, undo. Five tabs. Stage with the puncher or the stamp, then the photos and the Punch button, or the tools and the stamps. Choices below. Fixed bottom bar with Add photos and Download, above the safe area.
 
 **Laptop (900 px and up).** Everything in one header. On Stamps: photos on the left, the puncher or the stamp in the middle, choices on the right. On the other views the stage is on the left and controls scroll on the right.
 
@@ -622,6 +639,7 @@ Six flat, drawn scenes, made as SVG so no photo rights are involved: beach sunse
 | Stamps, finish step | Stamp, Crop, Punch again, Earlier, Later, Duplicate, Remove, tray | Tabs: Crop, Design, Words, Print & colour, Upscale |
 | Slambook | Page, tools for the selected item, tray | Shuffle, Add writing, page, sticking, stickers, shape |
 | Collection | Collection | Show as, title, captions, per row, shape |
+| Mixed media | Picture, tools for the chosen piece, tray | The chosen piece's own settings, Shuffle, style, colours, add a piece, shape |
 
 Crop and Download are dialogs that open from any view. They trap focus, close with Escape, and return focus.
 

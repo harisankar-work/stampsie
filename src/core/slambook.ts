@@ -75,15 +75,19 @@ function tape(x: Ctx, id: string, w: number, h: number, colours: string[]) {
   const pieces = w > 520 && r() < 0.5 ? [[-w * 0.46, -h * 0.47, -0.75], [w * 0.46, -h * 0.47, 0.75]] : [[(r() - 0.5) * w * 0.3, -h / 2, (r() - 0.5) * 0.3]];
   for (const [a, b, q] of pieces as [number, number, number][]) {
     const L = clamp(w * 0.36, 50, 130), k = L * 0.3;
-    x.save(); x.translate(a, b); x.rotate(q); x.globalAlpha = 0.8; x.fillStyle = colour;
-    x.beginPath(); x.moveTo(-L / 2, -k / 2); x.lineTo(L / 2, -k / 2);
-    for (let i = 1; i <= 6; i++) x.lineTo(L / 2 - (i % 2) * k * 0.13, -k / 2 + (k * i) / 6);
-    x.lineTo(-L / 2, k / 2);
-    for (let i = 1; i <= 6; i++) x.lineTo(-L / 2 + (i % 2) * k * 0.13, k / 2 - (k * i) / 6);
-    x.fill(); x.globalAlpha = 0.35; x.fillStyle = '#fff';
-    for (let i = 0; i < 5; i++) x.fillRect(-L * 0.4 + i * L * 0.18, -k / 2, L * 0.06, k);
-    x.restore();
+    x.save(); x.translate(a, b); x.rotate(q); tapeStrip(x, L, k, colour); x.restore();
   }
+}
+/** A strip of washi tape, L long and k wide, about its own centre. */
+export function tapeStrip(x: Ctx, L: number, k: number, colour: string) {
+  x.save(); x.globalAlpha = 0.8; x.fillStyle = colour;
+  x.beginPath(); x.moveTo(-L / 2, -k / 2); x.lineTo(L / 2, -k / 2);
+  for (let i = 1; i <= 6; i++) x.lineTo(L / 2 - (i % 2) * k * 0.13, -k / 2 + (k * i) / 6);
+  x.lineTo(-L / 2, k / 2);
+  for (let i = 1; i <= 6; i++) x.lineTo(-L / 2 + (i % 2) * k * 0.13, k / 2 - (k * i) / 6);
+  x.fill(); x.globalAlpha = 0.35; x.fillStyle = '#fff';
+  for (let i = 0; i < 5; i++) x.fillRect(-L * 0.4 + i * L * 0.18, -k / 2, L * 0.06, k);
+  x.restore();
 }
 
 export function textSize(x: Ctx, it: TextItem) {

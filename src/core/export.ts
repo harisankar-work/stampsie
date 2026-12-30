@@ -6,6 +6,7 @@ import { cropMath } from './crop';
 import { drawDoodle, type Doodle } from './doodle';
 import { tableColour, type Sides } from './film';
 import { aspect, cardSides, font, FONTS, pageRatio, sizeAt } from './formats';
+import { drawMixItem, mixBase, mixColours, mixHeight, mixItems, pieceLook } from './mixed';
 import { drawStampItem, drawSticker, drawTextItem, pageBase, schemeOf } from './slambook';
 import { photoBox, renderStamp } from './stamp';
 import type { CardShape, Doc, Drawable, FontId, Look, Photo, Size, SizeId, Tone } from './types';
@@ -66,6 +67,18 @@ export async function makeSlambook(doc: Doc, width: number, source: Source, noWo
     else if (it.kind === 'sticker') drawSticker(x, it);
     else if (stamp && look) { drawStampItem(x, it, stamp, s.stick, look.edge === 'round', s.theme, scheme); free(stamp); }
     x.restore();
+  }
+  return cv;
+}
+
+export async function makeMixed(doc: Doc, width: number, source: Source, noWords: boolean): Promise<HTMLCanvasElement> {
+  const { mixed: m } = doc, size = sizeAt(width, pageRatio(m.format)), cv = make(size.width, size.height), x = context(cv), k = width / 1000, pal = mixColours(doc);
+  x.scale(k, k); mixBase(x, m.style, 1000 / pageRatio(m.format), pal);
+  for (const it of mixItems(doc)) {
+    const p = 'photoId' in it ? doc.photos.find((p) => p.id === it.photoId) : undefined;
+    const pic = p && await makeStamp(p, it.kind === 'photo' ? pieceLook(p, it, pal) : lookFor(p.look, noWords), Math.max(16, Math.round(it.size * k)), source, 'transparent');
+    x.save(); x.translate(it.x, it.y); x.rotate(it.rotation); drawMixItem(x, it, mixHeight(it, p), pal, pic); x.restore();
+    if (pic) free(pic);
   }
   return cv;
 }

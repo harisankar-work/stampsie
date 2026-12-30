@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CROP, DEFAULT_LOOK } from '../../src/core/formats';
+import { autoMix, mixHeight, mixItems, mixPhotos } from '../../src/core/mixed';
+import { MIXES } from '../../src/core/formats';
 import type { Photo } from '../../src/core/types';
-import { addPhoto, emptyDoc, lookEverywhere, lookForNew, migrate, patchItem, patchPhoto, relayout, removePhotos, setPageFormat, shuffle } from '../../src/state/doc';
+import { addPhoto, emptyDoc, lookEverywhere, lookForNew, matchMix, migrate, mixIn, patchItem, patchMix, patchPhoto, relayout, removePhotos, setMixFormat, setPageFormat, shuffle, shuffleMix, styleMix } from '../../src/state/doc';
 import { History } from '../../src/state/history';
 import { samplePhotos } from '../../src/state/samples';
 
@@ -72,5 +74,48 @@ describe('undo (SAV-2)', () => {
     h.hold(true); for (let i = 61; i < 70; i++) { h.push(i); vi.advanceTimersByTime(1000); } h.hold(false);
     expect(h.undo()).toBe(60);
     for (let i = 59; i >= 10; i--) expect(h.undo()).toBe(i);
+  });
+});
+
+describe('mixed media', () => {
+  const many = Array.from({ length: 9 }, (_, i) => photo(`m${i}`, { width: i % 2 ? 1600 : 900 })), kinds = (d: typeof three) => mixItems(d).map((i) => i.kind);
+  it('lays out 1 to 9 photos in every style and shape, the same way each time (MIX-1, MIX-2)', () => {
+    for (const [style] of MIXES) for (const n of [1, 2, 4, 9]) for (const H of [524, 1250, 1778]) {
+      const some = many.slice(0, n), items = autoMix(style, some, H, 5);
+      expect(items).toEqual(autoMix(style, some, H, 5));
+      expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+      expect(new Set(items.flatMap((i) => (i.kind === 'photo' ? [i.photoId] : []))).size).toBe(n);
+      for (const i of items) if (i.kind === 'photo') {
+        const h = mixHeight(i, some.find((p) => p.id === i.photoId));
+        expect([i.x - i.size / 2, i.y - h / 2].every((v) => v >= -1) && i.x + i.size / 2 <= 1001 && i.y + h / 2 <= H + 1).toBe(true);
+      }
+    }
+  });
+  it('never moves a picture changed by hand, except on Shuffle or a new style (MIX-3)', () => {
+    const it = mixItems(three)[0]!, moved = patchMix(three, it.id, { x: 5, y: 6 }), rest = mixItems(moved).slice(1);
+    expect(mixItems(moved)[0]).toMatchObject({ x: 5, y: 6 });
+    expect(rest).toEqual(mixItems(three).slice(1));
+    expect(mixItems(addPhoto(moved, photo('d')))).toEqual(mixItems(moved));
+    expect(mixItems(matchMix(moved, false))).toEqual(mixItems(moved));
+    expect(mixItems(setMixFormat(moved, 'sq')).map((i) => i.x)).toEqual(mixItems(moved).map((i) => i.x));
+    expect(mixItems(mixIn(moved, 'a'))).toHaveLength(mixItems(moved).length + 1);
+    for (const d of [shuffleMix(moved), styleMix(moved, 'pop')]) { expect(d.mixed.touched).toBe(false); expect(mixPhotos(d).map((p) => p.id)).toEqual(['a', 'b', 'c']); }
+  });
+  it('takes the first four photos, and others when asked (MIX-4)', () => {
+    const d = many.reduce(addPhoto, emptyDoc());
+    expect(mixPhotos(d)).toHaveLength(4);
+    expect(mixPhotos(mixIn(d, 'm8')).map((p) => p.id)).toEqual(['m0', 'm1', 'm2', 'm3', 'm8']);
+  });
+  it('a removed photo leaves the picture, and an empty picture starts again (MIX-4)', () => {
+    const moved = patchMix(three, mixItems(three)[0]!.id, { x: 5 }), one = removePhotos(moved, (p) => p.id === 'a');
+    expect(mixItems(one).some((i) => 'photoId' in i && i.photoId === 'a')).toBe(false);
+    expect(one.mixed.touched).toBe(true);
+    const none = removePhotos(moved, () => true);
+    expect(mixItems(none)).toEqual([]);
+    expect(kinds(addPhoto(none, photo('z')))).toContain('photo');
+  });
+  it('opens saves from before it existed', () => {
+    const { mixed: _m, ...old } = three;
+    expect(migrate(old)!.mixed).toEqual(emptyDoc().mixed);
   });
 });

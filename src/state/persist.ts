@@ -1,6 +1,6 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { Doc } from '../core/types';
-import { migrate } from './doc';
+import { migrate, removePhotos } from './doc';
 
 let db: Promise<IDBPDatabase> | null = null;
 /** 'daakbook' is the site's first name. Browsers keep saved work under it, so it must never change. The sound and theme settings do the same. */
@@ -27,6 +27,6 @@ export async function loadDoc(): Promise<{ doc: Doc; blobs: Map<string, Blob> } 
   const ids = new Set(doc.photos.filter((p) => !blobs.has(p.blob)).map((p) => p.id));
   return {
     blobs,
-    doc: !ids.size ? doc : { ...doc, photos: doc.photos.filter((p) => !ids.has(p.id)), slambook: { ...doc.slambook, items: doc.slambook.items.filter((i) => i.kind !== 'stamp' || !ids.has(i.photoId)) } },
+    doc: ids.size ? removePhotos(doc, (p) => ids.has(p.id)) : doc,
   };
 }

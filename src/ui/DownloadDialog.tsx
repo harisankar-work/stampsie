@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { free, toBlob } from '../core/canvas';
-import { areaLimit, collectionLook, layoutCollection, lookFor, makeCollection, makeCardBack, makePostcard, makeSides, makeSlambook, makeStamp, pageSize, postcardSize, stampSize } from '../core/export';
+import { areaLimit, collectionLook, layoutCollection, lookFor, makeCollection, makeCardBack, makeMixed, makePostcard, makeSides, makeSlambook, makeStamp, pageSize, postcardSize, stampSize } from '../core/export';
 import { backOf, edgeColours } from '../core/cardback';
 import { cardInFilm, filmLength, filmSize, makePair, pairSize, tableColour } from '../core/film';
 import { pageRatio, PAPERS } from '../core/formats';
 import type { Doc, FileType, Photo, SizeId } from '../core/types';
+import { mixColours, mixItems, pieceLook } from '../core/mixed';
 import { zip } from '../core/zip';
 import { fontsFor } from '../state/actions';
 import { stampOn } from '../state/doc';
@@ -14,7 +15,7 @@ import { detailWidth, sourceFor, trueSize } from '../state/media';
 import { app, calm, current, edit, set, useApp } from '../state/store';
 import { Choices, Group, Icon, Modal, Swatches, Toggle } from './kit';
 
-type What = 'stamp' | 'all' | 'slambook' | 'collection' | 'postcard' | 'postcards';
+type What = 'stamp' | 'all' | 'slambook' | 'collection' | 'postcard' | 'postcards' | 'mixed';
 const SIZES: [SizeId, string][] = [['1080', 'HD'], ['1440', '2K'], ['2160', '4K'], ['max', 'Max']];
 type Side = 'front' | 'back' | 'film' | 'pair' | 'both';
 const SIDES: { id: Side; name: string }[] = [{ id: 'front', name: 'Front' }, { id: 'back', name: 'Back' }, { id: 'film', name: 'Flip video' }, { id: 'pair', name: 'Both sides in one picture' }, { id: 'both', name: 'Both sides (ZIP)' }];
@@ -31,6 +32,10 @@ function short(doc: Doc, what: What, photo: Photo | undefined, width: number, wo
   if (what === 'all') return doc.photos.filter((p) => lacks(p, width)).length;
   if (what === 'slambook') return doc.slambook.items.filter((i) => i.kind === 'stamp' && lacks(doc.photos.find((p) => p.id === i.photoId)!, i.size * k)).length;
   if (what === 'postcard' || what === 'postcards') return 0;
+  if (what === 'mixed') {
+    const pal = mixColours(doc), soft = mixItems(doc).flatMap((i) => { const p = 'photoId' in i ? doc.photos.find((p) => p.id === i.photoId) : undefined; return p && detailWidth(p, i.kind === 'photo' ? pieceLook(p, i, pal) : lookFor(p.look, words)) < i.size * k * 0.9 ? [p.id] : []; });
+    return new Set(soft).size;
+  }
   const { L } = layoutCollection(doc, words);
   return doc.photos.filter((p, i) => detailWidth(p, collectionLook(doc, p)) < L.cells[i]!.w * k * 0.9).length;
 }
@@ -45,6 +50,7 @@ export function DownloadDialog() {
   const area = areaLimit(), sizeFor = (size: SizeId) => {
     if (what === 'stamp' || what === 'all') { const p = what === 'stamp' ? photo : doc.photos[0]; return p ? stampSize(lookFor(p.look, noWords), p.crop, trueSize(p), size, area) : null; }
     if (what === 'postcard' || what === 'postcards') return photo ? postcardSize(doc.postcard.shape, size, side === 'pair' ? area / 2.55 : area) : null;
+    if (what === 'mixed') return pageSize(pageRatio(doc.mixed.format), size, area);
     return pageSize(what === 'slambook' ? pageRatio(doc.slambook.format) : 1000 / layoutCollection(doc, noWords).L.H, size, area);
   };
   // Until a size is chosen, start on the largest one that most of the photos fill.
@@ -101,6 +107,7 @@ export function DownloadDialog() {
       }
       else if (what === 'stamp') { blob = await finish(await makeStamp(photo!, lookFor(photo!.look, noWords), real.width, sourceFor, bg)); name = `${clean(photo!.look.caption || photo!.name)} stamp.${type}`; }
       else if (what === 'slambook') { blob = await finish(await makeSlambook(d, real.width, sourceFor, noWords)); name = `slambook.${type}`; }
+      else if (what === 'mixed') { blob = await finish(await makeMixed(d, real.width, sourceFor, noWords)); name = `mixed media.${type}`; }
       else { blob = await finish(await makeCollection(d, real.width, sourceFor, noWords)); name = `${clean(d.collection.title || 'collection')}.${type}`; }
       const f = new File([blob], name, { type: blob.type }), url = URL.createObjectURL(f);
       setFile({ url, file: f, picture: !zipped, film, note: zipped });
@@ -109,9 +116,10 @@ export function DownloadDialog() {
     setBusy(null);
   }
   const canShare = !!file && !!navigator.canShare?.({ files: [file.file] }) && matchMedia('(pointer: coarse)').matches;
-  const options: { id: What; name: string }[] = [{ id: 'stamp', name: 'This stamp' }, ...(doc.photos.length > 1 ? [{ id: 'all' as const, name: `All ${doc.photos.length} stamps (ZIP)` }] : []), { id: 'slambook', name: 'Slambook page' }, { id: 'collection', name: 'Collection' }, { id: 'postcard', name: 'Postcard' }, ...(doc.photos.length > 1 ? [{ id: 'postcards' as const, name: `All ${doc.photos.length} postcards (ZIP)` }] : [])];
+  const options: { id: What; name: string }[] = [{ id: 'stamp', name: 'This stamp' }, ...(doc.photos.length > 1 ? [{ id: 'all' as const, name: `All ${doc.photos.length} stamps (ZIP)` }] : []), { id: 'slambook', name: 'Slambook page' }, { id: 'collection', name: 'Collection' }, { id: 'postcard', name: 'Postcard' }, ...(doc.photos.length > 1 ? [{ id: 'postcards' as const, name: `All ${doc.photos.length} postcards (ZIP)` }] : []), { id: 'mixed', name: 'Mixed media' }];
   // The choices for the page you are on come first.
   if (view === 'postcard') options.sort((a, b) => Number(/postcard/.test(b.id)) - Number(/postcard/.test(a.id)));
+  if (view === 'mixed') options.unshift(options.pop()!);
   return (
     <Modal title="Download" onClose={() => set({ dialog: null })}>
       {file && !busy ? (
