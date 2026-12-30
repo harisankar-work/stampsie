@@ -7,6 +7,9 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
   await page.goto('/');
   const count = page.locator('#count'), press = page.locator('#press');
   await expect(page.locator('.bench .lever')).toBeVisible({ timeout: 15_000 }); await expect(press).toHaveText('Punch');
+  // Every pocket holds a stamp from the start, and keeps one while its stamp is in hand.
+  const blank = () => page.locator('.pages .row canvas').evaluateAll((l) => l.filter((e) => { const c = e as HTMLCanvasElement; return getComputedStyle(c).visibility !== 'visible' || getComputedStyle(c).opacity !== '1' || !c.getContext('2d')!.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3]; }).length);
+  await expect.poll(blank).toBe(0);
   // Letting go off the button punches nothing.
   const b = (await press.boundingBox())!; await page.mouse.move(b.x + 40, b.y + 20); await page.mouse.down(); await page.mouse.move(b.x + 40, b.y - 90); await page.mouse.up();
   await expect(press).toHaveText('Punch');
@@ -24,6 +27,7 @@ test('the landing page punches stamps, keeps to its width and leads to the app',
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
   await expect(count).toHaveText('Stamp of Fishing boat picked up');
   await expect(page.locator('.pages .out')).toHaveCount(1); await expect(page.locator('.ghost')).toHaveCount(0);
+  await expect.poll(blank).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, summary, nav a, a.go, .pages button')].filter((e) => e.offsetParent && (e.offsetHeight < 44 || e.offsetWidth < 44)).map((e) => e.textContent))).toEqual([]);
   for (const id of ['how', 'questions']) await expect(page.locator(`#${id}`)).toHaveCount(1);

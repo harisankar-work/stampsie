@@ -24,9 +24,15 @@ const show = (to: HTMLCanvasElement, from: HTMLCanvasElement) => { to.width = fr
 
 // ---------- the stamps in the book ----------
 const [BEACH, BOAT, CHURCH, CHAI, HILLS, FLOWER] = [0, 1, 2, 3, 4, 5] as const;
-interface Pocket { photo: Photo; look: Look; button: HTMLButtonElement; small: HTMLCanvasElement }
+/** `shown` is the stamp seen in the pocket. It changes only when a newly punched one lands on it, so a pocket is never empty. */
+interface Pocket { photo: Photo; look: Look; shown: [Photo, Look]; button: HTMLButtonElement; small: HTMLCanvasElement }
 const as = (n: number, look: Partial<Look> = {}): [Photo, Look] => [photos[n]!, { ...DEFAULT_LOOK, ...look }];
-/** A number is a pocket that starts empty and waits for that picture to be punched. */
+/** What lies in the pocket of each picture until that picture is punched. */
+const BEFORE = [
+  as(CHURCH, { edge: 'fine', filter: 'mono' }), as(CHAI, { edge: 'round', filter: 'vintage' }), as(BEACH, { layout: 'bleed', edge: 'fine' }),
+  as(HILLS, { layout: 'bleed', edge: 'scallop' }), as(CHURCH, { edge: 'round', filter: 'engrave', contrast: 30, ink: '#1d3f94' }), as(BEACH, { layout: 'air' }),
+];
+/** A number is the pocket that picture goes to once it is punched. */
 const ROWS: (number | [Photo, Look])[][] = [
   [
     as(CHAI, { layout: 'bleed', showValue: true, value: '15', font: 'oswald' }),
@@ -49,17 +55,17 @@ const ROWS: (number | [Photo, Look])[][] = [
   ],
 ];
 const rows = [...document.querySelectorAll<HTMLElement>('.pages .row')], pockets: Pocket[] = [], queue: number[] = [];
-const render = (p: Pocket, width: number) => renderStamp(pictureOf(p.photo), p.look, p.photo.crop, width, p.photo.id);
+const render = (p: Pick<Pocket, 'photo' | 'look'>, width: number) => renderStamp(pictureOf(p.photo), p.look, p.photo.crop, width, p.photo.id);
 ROWS.forEach((stamps, r) => stamps.forEach((s, c) => {
-  const [photo, look] = typeof s === 'number' ? as(s, photos[s]!.look) : s, small = document.createElement('canvas'), button = document.createElement('button'), i = pockets.length;
-  if (typeof s === 'number') { queue[s] = i; button.classList.add('out'); }
+  const shown = typeof s === 'number' ? BEFORE[s]! : s, [photo, look] = shown, small = document.createElement('canvas'), button = document.createElement('button'), i = pockets.length;
+  if (typeof s === 'number') queue[s] = i;
   button.type = 'button'; button.tabIndex = c ? -1 : 0; button.append(small); rows[r]!.append(button);
   button.addEventListener('click', () => { if (!button.classList.contains('out')) take(i); });
-  pockets.push({ photo, look, button, small });
+  pockets.push({ photo, look, shown, button, small });
 }));
 function label(p: Pocket) {
   const out = p.button.classList.contains('out');
-  p.button.setAttribute('aria-disabled', String(out)); p.button.setAttribute('aria-label', out ? 'Empty pocket' : `Pick up the stamp of ${p.photo.name}`);
+  p.button.setAttribute('aria-disabled', String(out)); p.button.setAttribute('aria-label', out ? 'Pocket of the stamp in hand' : `Pick up the stamp of ${p.photo.name}`);
 }
 /** One stop for the Tab key in each row; the arrow keys move along it. */
 for (const row of rows) row.addEventListener('keydown', (e) => {
@@ -111,7 +117,8 @@ async function fly(p: Pocket, home: boolean, slid = 0) {
 }
 function putBack(i: number, slid: number) {
   const p = pockets[i]!;
-  void fly(p, true, slid).then(() => { if (at !== i) { p.button.classList.remove('out'); label(p); } });
+  const back: Pocket['shown'] = [p.photo, p.look];
+  void fly(p, true, slid).then(() => { if (p.shown[0] !== back[0] || p.shown[1] !== back[1]) { p.shown = back; show(p.small, render(p, p.button.clientWidth * dpr())); } if (at !== i) { p.button.classList.remove('out'); label(p); } });
 }
 /** A press never waits: it finishes whatever is moving, and then does its own work. */
 function then(work: () => Promise<void> | void) { skip(); for (const a of flights) a.finish(); turn = turn.then(work); }
@@ -122,7 +129,8 @@ function clear(slid = 0) { if (at >= 0 && !waiting) putBack(at, slid); }
 const take = (i: number) => then(async () => {
   const p = pockets[i]!;
   if (at === i && !waiting) return;
-  clear(); if (waiting) turned--;
+  clear();
+  if (waiting) { const q = pockets[at]!; turned--; [q.photo, q.look] = q.shown; q.button.classList.remove('out'); label(q); }
   at = i; p.button.classList.add('out'); label(p); fit(); wait(false);
   card.setAttribute('aria-label', `Stamp of ${p.photo.name}`);
   card.style.visibility = 'hidden'; await fly(p, false); card.style.visibility = '';
@@ -137,6 +145,7 @@ function next() {
   const left = under ? end : Math.max(0, Math.min(end, p.button.offsetLeft - row.clientWidth / 2 + p.button.offsetWidth / 2)), first = at < 0;
   clear(!first && pockets[at]!.button.parentElement === row ? left - row.scrollLeft : 0);
   if (!first) row.scrollTo({ left, behavior: calm ? 'auto' : 'smooth' });
+  p.photo = photos[turned]!; p.look = p.photo.look;
   at = i; p.button.classList.add('out'); label(p); fit(); lay(); wait(true);
   card.setAttribute('aria-label', `${p.photo.name}, waiting under the puncher`);
   if (!first) $('count').textContent = `${p.photo.name} is under the puncher`;
@@ -161,26 +170,28 @@ async function fill(mine: number): Promise<void> {
   for (const p of pockets) {
     await breathe();
     if (mine !== filling) return filled;   // a newer size took over
-    show(p.small, render(p, wide)); p.small.dataset.drawn = '';
+    show(p.small, render({ photo: p.shown[0], look: p.shown[1] }, wide)); p.small.dataset.drawn = '';
   }
 }
 
 // ---------- the pictures further down ----------
 const source: Source = async (p) => { await breathe(); return { image: pictureOf(p), close: () => {} }; };
-async function drawRest() {
-  const doc = photos.reduce(addPhoto, emptyDoc()), wide = Math.round(Math.min(1600, 720 * dpr()));
-  $('end').replaceChildren(document.createElement('i'), ...[1, 2, 4, 9, 10, 12, 14, 3].map((i) => { const c = document.createElement('canvas'); show(c, pockets[i]!.small); return c; }));
-  show($<HTMLCanvasElement>('book'), await makeSlambook(doc, wide, source, false));
-  const pages = [['stock', 'Stock book', 'Our year so far'], ['album', 'Album page', 'Ten days in Goa'], ['sheet', 'Mint sheet', '']] as const;
-  for (const [mode, name, title] of pages) {
-    const li = document.createElement('li'), c = await makeCollection({ ...doc, collection: { ...doc.collection, mode, title, columns: 2 } }, Math.round(420 * dpr()), source, false);
-    c.setAttribute('aria-hidden', 'true'); li.append(c, name); $('set').append(li);
-  }
+const doc = photos.reduce(addPhoto, emptyDoc());
+async function drawBook() {
+  $('end').replaceChildren(...[0, 1, 2, 4, 9, 10, 12, 14, 3].map((i) => { const c = document.createElement('canvas'); show(c, pockets[i]!.small); return c; }));
+  show($<HTMLCanvasElement>('book'), await makeSlambook(doc, Math.round(Math.min(1600, 720 * dpr())), source, false));
   const flower = photos[FLOWER]!;
   for (const [filter, name] of FILTERS) {
     await breathe();
     const li = document.createElement('li'), c = renderStamp(pictureOf(flower), { ...DEFAULT_LOOK, filter, contrast: filter === 'engrave' ? 30 : 0 }, DEFAULT_CROP, 220 * dpr(), `look-${filter}`);
     c.setAttribute('aria-hidden', 'true'); li.append(c, name); $('looks').append(li);
+  }
+}
+async function drawSet() {
+  const pages = [['stock', 'Stock book', 'Our year so far'], ['album', 'Album page', 'Ten days in Goa'], ['sheet', 'Mint sheet', '']] as const;
+  for (const [mode, name, title] of pages) {
+    const li = document.createElement('li'), c = await makeCollection({ ...doc, collection: { ...doc.collection, mode, title, columns: 2 } }, Math.round(420 * dpr()), source, false);
+    c.setAttribute('aria-hidden', 'true'); li.append(c, name); $('set').append(li);
   }
 }
 
@@ -246,6 +257,8 @@ let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; skip(); if (drawing) room(); void turn.then(() => { fit(); if (waiting) { lay(); stamp.style.visibility = 'hidden'; } void fillPockets(); }); } });
 next();
 await fillPockets();
+// From the top of the page down, so the next picture is ready before anybody scrolls to it.
+await drawBook();
 await drawMail();
 await drawMix();
-await drawRest();
+await drawSet();
