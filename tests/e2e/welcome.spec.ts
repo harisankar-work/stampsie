@@ -57,3 +57,14 @@ test('the Punch button is on the first screen of every size', async ({ page }) =
     const b = (await page.locator('#press').boundingBox())!; expect(b.y + b.height, `${width}`).toBeLessThanOrEqual(height);
   }
 });
+
+test('the landing page makes a collage, in the style chosen, and shuffles it', async ({ page }) => {
+  await page.goto('/');
+  const mix = page.locator('#mix'), look = () => mix.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await expect(mix).toHaveAttribute('data-drawn', 'torn 1', { timeout: 15_000 }); const seen = new Set([await look()]);
+  await page.getByRole('button', { name: 'Zine' }).press('Enter'); await expect(mix).toHaveAttribute('data-drawn', 'zine 1'); seen.add(await look());
+  await expect(page.getByRole('button', { name: 'Zine' })).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('button', { name: 'Torn paper' })).toHaveAttribute('aria-pressed', 'false');
+  // Two quick presses end on the second one.
+  const again = page.getByRole('button', { name: 'Shuffle' }); await again.click(); await again.click(); await expect(mix).toHaveAttribute('data-drawn', 'zine 3'); seen.add(await look());
+  await expect(mix).toHaveAttribute('aria-label', /Zine style/); expect(seen.size).toBe(3);
+});

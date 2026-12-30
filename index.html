@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Stampsie: turn your photos into stamps to keep</title>
-    <meta name="description" content="Punch a stamp out of any photo, draw it as a postcard, stick it in a slambook or build a collection, and save it in up to 4K. No sign up. Your photos stay on your device." />
+    <meta name="description" content="Punch a stamp out of any photo, draw it as a postcard, mix it into a collage, stick it in a slambook or build a collection, and save it in up to 4K. No sign up. Your photos stay on your device." />
     <link rel="canonical" href="https://stampsie.vercel.app/" />
     <meta name="google-site-verification" content="THfISJN4N7_1cFY_gw-50HuptZvahxDatdSprBWqoSI" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Turn your photos into stamps to keep" />
-    <meta property="og:description" content="Punch a stamp out of any photo, stick it in a slambook or build a collection. Your photos stay on your device." />
+    <meta property="og:description" content="Punch a stamp out of any photo, mix it into a collage, stick it in a slambook or build a collection. Your photos stay on your device." />
     <meta property="og:image" content="https://stampsie.vercel.app/share.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#e6ebe6" data-light="#e6ebe6" data-dark="#17191f" />
@@ -93,6 +93,17 @@
         <div class="press-room"><div id="mail" role="img" aria-label="A postcard of a fishing boat, drawn in wobbly ink"></div></div>
       </section>
 
+      <section class="mix">
+        <div>
+          <h2>Tear it up, make a collage</h2>
+          <p>Your photos come out torn, cut round or sliced into strips, then layered with painted paper, tape and ink marks.</p>
+          <p>Pick a style and shuffle until you like it. In the app you can move, turn or change any piece, then save it as one picture.</p>
+          <div class="tints" id="mixes" role="group" aria-label="Style of the collage"></div>
+          <button type="button" class="again" id="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M3 17h4l3-3m4-4 3-3h4M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>Shuffle</button>
+        </div>
+        <canvas id="mix" class="rise" width="1000" height="1250" role="img" aria-label="A collage of four photos"></canvas>
+      </section>
+
       <section class="set">
         <h2>Build a collection</h2>
         <p>A trip, a birthday or a whole year fits on one page. Choose how it is kept.</p>
@@ -129,6 +140,6 @@
     </main>
     <footer><span class="mark">Stampsie</span></footer>
     <script type="module" src="/src/welcome/main.ts"></script>
-    <noscript><style>.demo, .pages, .book canvas, .press-room, .tints, .theme, #looks, #set, .last .strip { display: none; }</style></noscript>
+    <noscript><style>.demo, .pages, .book canvas, .press-room, .tints, .again, #mix, .theme, #looks, #set, .last .strip { display: none; }</style></noscript>
   </body>
 </html>
