@@ -1,14 +1,14 @@
 /** The landing page. The page itself is plain HTML; this draws its pictures with the app's own code and runs the stock book. */
-import { loadFonts, makeCollection, makeSlambook, type Source } from '../core/export';
+import { loadFonts, makeCollection, makeMixed, makeSlambook, type Source } from '../core/export';
 import type { Doodle } from '../core/doodle';
-import { aspect, cardCrop, DEFAULT_CROP, DEFAULT_LOOK, FILTERS, FONTS } from '../core/formats';
+import { aspect, cardCrop, DEFAULT_CROP, DEFAULT_LOOK, FILTERS, FONTS, MIXES } from '../core/formats';
 import { renderStamp } from '../core/stamp';
 import type { Doc, FontId, Look, Photo } from '../core/types';
 import { leverAt, playPunch, registerStage, skip } from '../motion/ceremony';
 import { layPuncher } from '../motion/lay';
 import { holdLever, pressable } from '../motion/press';
 import { PrintPress } from '../motion/printing';
-import { addPhoto, emptyDoc } from '../state/doc';
+import { addPhoto, emptyDoc, matchMix, shuffleMix, styleMix } from '../state/doc';
 import { traceFor } from '../state/doodles';
 import { prepare } from '../state/media';
 import { sampleBlob, samplePhotos } from '../state/samples';
@@ -201,6 +201,33 @@ for (const b of tints) b.addEventListener('click', () => {
   if (pictures.has(photos[BOAT]!.blob)) void drawMail();
 });
 
+// ---------- the collage ----------
+const mix = $<HTMLCanvasElement>('mix'), again = $<HTMLButtonElement>('again');
+/** In the styles' own colours, which tell them apart better than colours taken from the same four pictures. */
+let collage = matchMix(photos.reduce(addPhoto, emptyDoc()), false), mixing = 0;
+const styleName = () => MIXES.find(([id]) => id === collage.mixed.style)![1];
+async function drawMix() {
+  const mine = ++mixing, c = await makeMixed(collage, Math.round(Math.min(1400, mix.clientWidth * dpr())), source, false);
+  if (mine !== mixing) return;   // another press came first
+  show(mix, c); mix.dataset.drawn = `${collage.mixed.style} ${collage.mixed.seed}`; mix.setAttribute('aria-label', `A collage of four photos, in the ${styleName()} style`);
+}
+/** Nothing waits for the pictures: a press before they are ready is drawn when they are. */
+async function remix(next: Doc) {
+  collage = next;
+  for (const b of $('mixes').children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.mix === next.mixed.style));
+  if (photos.some((p) => !pictures.has(p.blob))) return;
+  await drawMix();
+  if (collage !== next) return;
+  $('count').textContent = `New collage, ${styleName()}`;
+  if (!calm) mix.animate([{ transform: 'scale(.97) rotate(-1.5deg)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+}
+for (const [id, name] of MIXES) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.mix = id; b.textContent = name; b.setAttribute('aria-pressed', String(id === collage.mixed.style));
+  b.addEventListener('click', () => void remix(styleMix(collage, id))); $('mixes').append(b);
+}
+again.addEventListener('click', () => void remix(shuffleMix(collage)));
+
 // ---------- things that move once, as they come into view ----------
 function watch(all: Iterable<Element>, margin: string, then: (e: Element) => void) {
   const eye = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting || e.boundingClientRect.top < 0) { then(e.target); eye.unobserve(e.target); } }, { rootMargin: margin });
@@ -220,4 +247,5 @@ addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidt
 next();
 await fillPockets();
 await drawMail();
+await drawMix();
 await drawRest();

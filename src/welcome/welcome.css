@@ -110,7 +110,16 @@ section { padding: 72px var(--edge); }
 .mail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
 .mail > :first-child { display: grid; gap: 16px; align-content: center; }
 .press-room { width: calc(100% - 64px); max-width: 420px; margin-top: 12px; aspect-ratio: 3 / 4; justify-self: center; rotate: 2deg; }
-.mail .tints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* The collage, which people can shuffle here */
+.mix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
+.mix > div:first-child { display: grid; gap: 16px; align-content: center; justify-items: start; }
+#mix { width: 100%; max-width: 520px; height: auto; justify-self: center; rotate: 1.5deg; filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--shade) 30%, transparent)); }
+.again { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 4px; border: 0; background: none; color: inherit; font: 700 1.125rem/1.5rem var(--text); cursor: pointer; touch-action: manipulation; }
+.again:hover { text-decoration: underline; text-underline-offset: 4px; }
+.again svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ease); }
+.again:active svg { transform: scale(.85); }
+
+.tints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .tints button { min-height: 48px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 4px; background: none; color: inherit; font: 700 1rem/1.5rem var(--text); cursor: pointer; touch-action: manipulation; }
 .tints [aria-pressed=false]:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .tints [aria-pressed=true] { background: var(--ink); color: var(--bg); }
@@ -163,6 +172,8 @@ footer { padding: 24px var(--edge) max(24px, env(safe-area-inset-bottom)); }
   .book { grid-template-columns: 7fr 5fr; gap: 80px; }
   .book canvas { order: -1; }
   .mail { grid-template-columns: 5fr 7fr; gap: 80px; }
+  .mix { grid-template-columns: 7fr 5fr; gap: 80px; }
+  #mix { order: -1; }
   .looks, .set { grid-template-columns: 1fr 1fr; column-gap: 64px; align-items: end; }
   #looks { grid-column: 1 / -1; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 36px calc(var(--edge) * -1) 0; padding: 0; }
   #set { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 36px; }
